@@ -6,7 +6,12 @@
   RS.catalogueByCode = Object.fromEntries(CAT.map((c) => [c.code, c]));
   const ready = (code) => !!RS.topics[code];
   const $ = (id) => document.getElementById(id);
+  // the sheet: [{ code, pages }]; MAX counts pages
   const selected = [];
+  const has = (code) => selected.some((x) => x.code === code);
+  const total = () => selected.reduce((a, x) => a + x.pages, 0);
+  const removeCode = (code) => { const i = selected.findIndex((x) => x.code === code); if (i >= 0) selected.splice(i, 1); };
+  const notesOn = () => $('notes').checked;
   let year = 7;
 
   // in an iframe (Google Sites), offer a full-screen link: some embeds block downloads
@@ -34,11 +39,11 @@
     if (!units.length) { $('units').innerHTML = '<div class="empty">No topics match that search.</div>'; return; }
     $('units').innerHTML = units.map((u) => {
       const nReady = u.objs.filter((o) => ready(o.code)).length;
-      const open = q || u.objs.some((o) => selected.includes(o.code));
+      const open = q || u.objs.some((o) => has(o.code));
       return `<details class="unit" style="--ycol:${yc(u.year)}" ${open ? 'open' : ''}>
         <summary><span class="ucode">${u.unit}</span><span class="uname">${esc(u.name)}</span><span class="ready">${nReady ? nReady + ' of ' + u.objs.length + ' ready' : 'coming soon'}</span><span class="chev" aria-hidden="true">›</span></summary>
         <div class="objs">${u.objs.map((o) => {
-          const ok = ready(o.code), on = selected.includes(o.code);
+          const ok = ready(o.code), on = has(o.code);
           const title = (RS.topics[o.code] && RS.topics[o.code].title) || o.title;
           return `<label class="obj ${ok ? '' : 'off'}"><input type="checkbox" data-code="${o.code}" ${on ? 'checked' : ''} ${ok ? '' : 'disabled'}>
             <span class="ocode">${o.code}</span>
@@ -51,45 +56,59 @@
     const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
     const code = cb.dataset.code;
     if (cb.checked) {
-      if (selected.length >= MAX) { cb.checked = false; flash(`You can choose up to ${MAX} topics. Remove one first.`); return; }
-      selected.push(code);
-    } else selected.splice(selected.indexOf(code), 1);
+      if (total() >= MAX) { cb.checked = false; flash(`Your sheet is full (${MAX} pages). Remove a page first.`); return; }
+      selected.push({ code, pages: 1 });
+    } else removeCode(code);
     renderSelected();
   });
 
   function flash(msg) { $('codeMsg').textContent = msg; }
 
   function renderSelected() {
-    $('count').textContent = `${selected.length} / ${MAX}`;
-    $('mcount').textContent = `${selected.length} / ${MAX} chosen`;
+    const n = total(), full = n >= MAX;
+    $('count').textContent = `${n} / ${MAX} pages`;
+    $('mcount').textContent = `${n} / ${MAX} pages`;
     $('make').disabled = !selected.length;
+    $('notesHelp').textContent = notesOn() ? 'On: each topic starts with notes and 2 questions. + adds a page of 4 more.' : 'Off: questions only, 4 on every page.';
     $('chips').innerHTML = selected.length
-      ? selected.map((c) => `<div class="chip"><b>${c}</b><span>${esc((RS.topics[c] && RS.topics[c].title) || RS.catalogueByCode[c].title)}</span><button aria-label="Remove ${c}" data-rm="${c}">×</button></div>`).join('')
+      ? selected.map(({ code: c, pages }) => {
+        const title = esc((RS.topics[c] && RS.topics[c].title) || RS.catalogueByCode[c].title);
+        const nq = RS.questionCount(pages, notesOn());
+        return `<div class="chip"><b>${c}</b><span>${title}</span><div class="stepper">
+          <button type="button" data-dec="${c}" aria-label="${pages > 1 ? 'One page fewer of' : 'Remove'} ${c}" title="${pages > 1 ? 'One page fewer' : 'Remove this topic'}">−</button>
+          <span class="n" aria-live="polite"><b>${pages}</b>${pages > 1 ? 'pages' : 'page'}<br>${nq} Qs</span>
+          <button type="button" data-inc="${c}" aria-label="Add a page of ${c}" title="${full ? 'Your sheet is full' : 'Add a page of questions'}" ${full ? 'disabled' : ''}>+</button>
+        </div></div>`;
+      }).join('')
       : '<div class="empty">Tick topics on the left, or add codes from a test.</div>';
-    document.querySelectorAll('#units input[type=checkbox]').forEach((cb) => (cb.checked = selected.includes(cb.dataset.code)));
+    document.querySelectorAll('#units input[type=checkbox]').forEach((cb) => (cb.checked = has(cb.dataset.code)));
     $('result').style.display = 'none';
   }
   $('chips').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-rm]'); if (!b) return;
-    selected.splice(selected.indexOf(b.dataset.rm), 1); renderSelected();
+    const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
+    if (inc) { const x = selected.find((s) => s.code === inc.dataset.inc); if (x && total() < MAX) x.pages++; }
+    else if (dec) { const x = selected.find((s) => s.code === dec.dataset.dec); if (x) { if (x.pages > 1) x.pages--; else removeCode(x.code); } }
+    else return;
+    flash(''); renderSelected();
   });
+  $('notes').addEventListener('change', renderSelected);
 
   /* ---------- codes from a test ---------- */
   function addCodes(text) {
     const found = (text.match(/\d\.\d{2}\.\d{2}[a-c]?/g) || []);
     const added = [], notReady = [], unknown = [], full = [];
     for (const c of found) {
-      if (selected.includes(c) || added.includes(c)) continue;
+      if (has(c) || added.includes(c)) continue;
       if (!RS.catalogueByCode[c]) unknown.push(c);
       else if (!ready(c)) notReady.push(c);
-      else if (selected.length >= MAX) full.push(c);
-      else { selected.push(c); added.push(c); }
+      else if (total() >= MAX) full.push(c);
+      else { selected.push({ code: c, pages: 1 }); added.push(c); }
     }
     const bits = [];
     if (added.length) bits.push(`Added ${added.join(', ')}.`);
     if (notReady.length) bits.push(`Not ready yet: ${notReady.join(', ')}.`);
     if (unknown.length) bits.push(`Not recognised: ${unknown.join(', ')}.`);
-    if (full.length) bits.push(`No room for ${full.join(', ')} (max ${MAX}).`);
+    if (full.length) bits.push(`No room for ${full.join(', ')} (max ${MAX} pages).`);
     if (!found.length) bits.push('Codes look like 7.03.05.');
     flash(bits.join(' '));
     if (added.length) { year = RS.catalogueByCode[added[0]].year; document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', +t.dataset.y === year)); }
@@ -104,21 +123,23 @@
   $('make').addEventListener('click', async () => {
     const tier = document.querySelector('input[name=tier]:checked').value;
     const sheetCode = RS.newSheetCode();
-    await make(selected.slice(), tier, sheetCode);
+    await make(selected.map((x) => ({ ...x })), tier, sheetCode, notesOn());
   });
 
-  async function make(codes, tier, sheetCode) {
+  async function make(topics, tier, sheetCode, notes = true) {
     const btn = $('make'); btn.disabled = true; btn.textContent = 'Making your PDFs…';
     try {
-      const { sheet, answers } = await RS.buildPDFs({ codes, tier, sheetCode, pupil: $('pupil').value.trim() });
+      const { sheet, answers } = await RS.buildPDFs({ topics, tier, sheetCode, notes, pupil: $('pupil').value.trim() });
       urls.forEach(URL.revokeObjectURL);
       const sUrl = URL.createObjectURL(sheet.output('blob')), aUrl = URL.createObjectURL(answers.output('blob'));
       urls = [sUrl, aUrl];
       const sName = `Revision sheet ${sheetCode}.pdf`, aName = `Revision answers ${sheetCode}.pdf`;
-      const remake = location.href.split('#')[0] + '#' + new URLSearchParams({ s: codes.join(','), t: tier, c: sheetCode }).toString();
-      $('result').innerHTML = `Sheet code <span class="code">${sheetCode}</span> · ${codes.length} page${codes.length > 1 ? 's' : ''}<br>
+      const s = topics.map((x) => x.code + (x.pages > 1 ? '*' + x.pages : '')).join(',');
+      const remake = location.href.split('#')[0] + '#' + new URLSearchParams(Object.assign({ s, t: tier, c: sheetCode }, notes ? {} : { n: '0' })).toString();
+      const pages = topics.reduce((a, x) => a + x.pages, 0);
+      $('result').innerHTML = `Sheet code <span class="code">${sheetCode}</span> · ${pages} page${pages > 1 ? 's' : ''}<br>
         <a href="${sUrl}" download="${sName}">⬇ Revision sheet</a><a href="${aUrl}" download="${aName}">⬇ Answers</a><br>
-        <span style="color:var(--muted)">Keep the answers PDF closed until you have tried both questions on a page.</span><br>
+        <span style="color:var(--muted)">Keep the answers PDF closed until you have tried the questions.</span><br>
         <a href="${remake}" style="font-weight:400;font-size:12px">Link to make this exact sheet again</a>`;
       $('result').style.display = 'block';
       clickDownload(sUrl, sName);
@@ -131,14 +152,21 @@
   }
   function clickDownload(href, name) { const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 
-  /* ---------- restore from link (#s=...&t=...&c=...) ---------- */
+  /* ---------- restore from link (#s=7.03.01*2,7.03.05&t=SC&c=CODE&n=0) ---------- */
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('s')) {
-    h.get('s').split(',').filter((c) => ready(c)).slice(0, MAX).forEach((c) => selected.push(c));
-    if (h.get('t') === 'CE') document.querySelector('input[value=CE]').checked = true;
-    if (selected.length) year = RS.catalogueByCode[selected[0]].year;
+    for (const item of h.get('s').split(',')) {
+      const [c, p] = item.split('*');
+      if (!ready(c) || has(c)) continue;
+      const pages = Math.max(1, Math.min(+p || 1, MAX - total()));
+      if (total() + pages <= MAX) selected.push({ code: c, pages });
+    }
+    const tierIn = RS.TIERS[h.get('t')] ? h.get('t') : 'SC';
+    document.querySelector(`input[name=tier][value=${tierIn}]`).checked = true;
+    if (h.get('n') === '0') $('notes').checked = false;
+    if (selected.length) year = RS.catalogueByCode[selected[0].code].year;
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', +t.dataset.y === year));
-    if (h.get('c')) { renderUnits(); renderSelected(); make(selected.slice(), h.get('t') === 'CE' ? 'CE' : 'SC', h.get('c')); }
+    if (h.get('c')) { renderUnits(); renderSelected(); make(selected.map((x) => ({ ...x })), tierIn, h.get('c'), notesOn()); }
   }
   renderUnits(); renderSelected();
   window.__RS_make = make; // used by the test harness

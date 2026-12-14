@@ -259,6 +259,14 @@
     doc.text(doc.splitTextToSize(sub, 58), R, 14.5, { align: 'right' });
   }
 
+  function slimHeader(doc, topRight, title, kicker, col) {
+    doc.setFillColor(...col); doc.rect(0, 0, W, 20, 'F');
+    font(doc, false, 8, tint(col, 0.75)); doc.text(kicker, L, 7.5);
+    font(doc, true, 13); const fs = doc.getTextWidth(title) > 128 ? 11 : 13;
+    font(doc, true, fs, [255, 255, 255]); doc.text(doc.splitTextToSize(title, 140)[0], L, 15);
+    font(doc, true, 8.5, [255, 255, 255]); doc.text(topRight, R, 7.5, { align: 'right' });
+  }
+
   function footer(doc, sheetCode, page, pages, note) {
     doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.line(L, 285, R, 285);
     font(doc, false, 7.5, GREY);
@@ -267,48 +275,79 @@
     doc.text('Sheet ' + sheetCode + '  ·  page ' + page + ' of ' + pages, R, 289.5, { align: 'right' });
   }
 
-  /* ---------- public: build both PDFs ---------- */
-  RS.buildPDFs = async function ({ codes, tier, sheetCode, pupil }) {
+  /* ---------- public: build both PDFs ----------
+     topics: [{ code, pages }] (or codes: ['7.03.01', …] for one page each). notes: true puts the notes, worked
+     example and tips on each topic's first page with 2 questions; every other page is question-only with 4. */
+  RS.buildPDFs = async function ({ codes, topics, tier, sheetCode, pupil, notes = true }) {
     const fonts = await loadFonts();
-    const tierName = tier === 'SC' ? 'Support & Core' : 'Core & Extend';
-    const items = codes.map((code) => {
+    const tierName = (RS.TIERS[tier] || RS.TIERS.SC).name;
+    const list = topics || codes.map((code) => ({ code, pages: 1 }));
+    const items = list.map(({ code, pages }) => {
       const cat = RS.catalogueByCode[code];
       const t = RS.topics[code];
-      return { code, cat, t, title: t.title || cat.title, qs: RS.questionsFor(code, tier, sheetCode) };
+      const n = RS.questionCount(pages || 1, notes);
+      return { code, cat, t, pages: pages || 1, title: t.title || cat.title, qs: RS.questionsFor(code, tier, sheetCode, n) };
     });
+    const totalPages = items.reduce((a, it) => a + it.pages, 0);
     const dateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
     /* sheet */
     const doc = newDoc(fonts, 'Revision sheet ' + sheetCode);
-    items.forEach((it, i) => {
+    let pageNo = 0;
+    const dashed = (y) => { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(L, y, R, y); doc.setLineDashPattern([], 0); };
+    for (const it of items) {
       curCode = it.code;
-      if (i) doc.addPage();
       const col = YEAR_COL[it.cat.year] || YEAR_COL[7];
-      header(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, 'REVISION SHEET  ·  ' + it.code, col, 'Unit ' + it.cat.unit + ' ' + it.cat.unitName);
-      // I can + name
-      const ican = MT.layout(doc, it.cat.text, 120, 9);
-      const icH = Math.max(10, ican.h + 4);
-      doc.setFillColor(...tint(col, 0.94)); doc.rect(L, 33, CW, icH, 'F');
-      doc.setFillColor(...col); doc.rect(L, 33, 1.2, icH, 'F');
-      MT.draw(doc, ican, L + 4, 33 + (icH - ican.h) / 2, { color: INK });
-      font(doc, false, 8.5, GREY);
-      const nameY = 33 + icH / 2 + 1.2;
-      doc.text('Name', 142, nameY);
-      doc.setDrawColor(...GREY); doc.setLineWidth(0.25); doc.line(151, nameY + 0.6, R - 2, nameY + 0.6);
-      if (pupil) { font(doc, false, 9, INK); doc.text(pupil, 152, nameY - 0.3); }
-      drawTop(doc, it.t, 33 + icH + 4, col);
-      // divider
-      doc.setDrawColor(...col); doc.setLineWidth(0.6); doc.line(L, TOP_END + 2, R, TOP_END + 2);
-      font(doc, true, 10, col); doc.setFillColor(255, 255, 255);
-      const yt = 'Your turn';
-      const tw = doc.getTextWidth(yt) + 6;
-      doc.rect(W / 2 - tw / 2, TOP_END - 1, tw, 6, 'F'); doc.text(yt, W / 2, TOP_END + 3.2, { align: 'center' });
-      const mid = (Q_TOP + Q_END) / 2;
-      drawQuestion(doc, it.qs[0], 0, Q_TOP, mid - 2, col);
-      doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(L, mid + 0.5, R, mid + 0.5); doc.setLineDashPattern([], 0);
-      drawQuestion(doc, it.qs[1], 1, mid + 3, Q_END, col);
-      footer(doc, sheetCode, i + 1, items.length, 'Answers: separate answers PDF with the same sheet code');
-    });
+      let qi = 0;
+      for (let pg = 0; pg < it.pages; pg++) {
+        if (pageNo++) doc.addPage();
+        const withNotes = notes && pg === 0;
+        const kicker = (withNotes ? 'REVISION SHEET' : 'PRACTICE') + '  ·  ' + it.code;
+        if (!withNotes) {
+          // question-only page: slim header and a name line, then four questions,
+          // each a quarter of the space (a little taller than a question on a notes page)
+          slimHeader(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col);
+          font(doc, false, 8.5, GREY); doc.text('Name', 142, 26.5);
+          doc.setDrawColor(...GREY); doc.setLineWidth(0.25); doc.line(151, 27.1, R - 2, 27.1);
+          if (pupil) { font(doc, false, 9, INK); doc.text(pupil, 152, 26.2); }
+          font(doc, false, 8.5, GREY); doc.text(it.cat.code + '  ' + (it.pages > 1 ? 'Practice page ' + (pg + 1) + ' of ' + it.pages : 'Practice page'), L, 26.5);
+          const top = 32, step = (Q_END + 2 - top) / 4;
+          for (let k = 0; k < 4; k++) {
+            const y0 = top + k * step;
+            if (k) dashed(y0 - 2.5);
+            drawQuestion(doc, it.qs[qi], qi, y0, y0 + step - 3, col); qi++;
+          }
+          footer(doc, sheetCode, pageNo, totalPages, 'Answers: separate answers PDF with the same sheet code');
+          continue;
+        }
+        header(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col, 'Unit ' + it.cat.unit + ' ' + it.cat.unitName);
+        // I can + name
+        const ican = MT.layout(doc, it.cat.text, 120, 9);
+        const icH = Math.max(10, ican.h + 4);
+        doc.setFillColor(...tint(col, 0.94)); doc.rect(L, 33, CW, icH, 'F');
+        doc.setFillColor(...col); doc.rect(L, 33, 1.2, icH, 'F');
+        MT.draw(doc, ican, L + 4, 33 + (icH - ican.h) / 2, { color: INK });
+        font(doc, false, 8.5, GREY);
+        const nameY = 33 + icH / 2 + 1.2;
+        doc.text('Name', 142, nameY);
+        doc.setDrawColor(...GREY); doc.setLineWidth(0.25); doc.line(151, nameY + 0.6, R - 2, nameY + 0.6);
+        if (pupil) { font(doc, false, 9, INK); doc.text(pupil, 152, nameY - 0.3); }
+        if (withNotes) {
+          drawTop(doc, it.t, 33 + icH + 4, col);
+          // divider
+          doc.setDrawColor(...col); doc.setLineWidth(0.6); doc.line(L, TOP_END + 2, R, TOP_END + 2);
+          font(doc, true, 10, col); doc.setFillColor(255, 255, 255);
+          const yt = 'Your turn';
+          const tw = doc.getTextWidth(yt) + 6;
+          doc.rect(W / 2 - tw / 2, TOP_END - 1, tw, 6, 'F'); doc.text(yt, W / 2, TOP_END + 3.2, { align: 'center' });
+          const mid = (Q_TOP + Q_END) / 2;
+          drawQuestion(doc, it.qs[qi], qi, Q_TOP, mid - 2, col); qi++;
+          dashed(mid + 0.5);
+          drawQuestion(doc, it.qs[qi], qi, mid + 3, Q_END, col); qi++;
+        }
+        footer(doc, sheetCode, pageNo, totalPages, 'Answers: separate answers PDF with the same sheet code');
+      }
+    }
 
     /* answers */
     const ans = newDoc(fonts, 'Answers ' + sheetCode);
@@ -330,7 +369,7 @@
       ans.setFillColor(...tint(col, 0.9)); ans.rect(L, y, CW, 7, 'F');
       ans.setFillColor(...col); ans.rect(L, y, 1.2, 7, 'F');
       font(ans, true, 9.5, col); ans.text(it.code + '   ' + it.title, L + 4, y + 4.9);
-      font(ans, false, 8, GREY); ans.text('Score:  ____ / 2', R - 2, y + 4.9, { align: 'right' });
+      font(ans, false, 8, GREY); ans.text('Score:  ____ / ' + it.qs.length, R - 2, y + 4.9, { align: 'right' });
       y += 9.5;
       for (const b of blocks) {
         if (y + b.h > 280) newPage();

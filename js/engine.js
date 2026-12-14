@@ -140,20 +140,43 @@
     return s.slice(0, 4) + '-' + s.slice(4);
   };
 
-  /** Build the two questions for one topic. tier: 'SC' or 'CE'. */
-  RS.questionsFor = function (code, tier, sheetCode) {
+  /** Question levels for each sheet type. */
+  RS.TIERS = {
+    SC: { name: 'Support & Core', levels: ['support', 'core'] },
+    CE: { name: 'Core & Extend', levels: ['core', 'extend'] },
+    C: { name: 'Core only', levels: ['core'] },
+    E: { name: 'Extend only', levels: ['extend'] },
+  };
+
+  /** Build n questions for one topic (default 2). tier: 'SC', 'CE', 'C' or 'E'.
+      With two levels, the first half are the easier level and the second half the harder one.
+      Each question has its own seed (level + its number within that level). Repeats are re-rolled. */
+  RS.questionsFor = function (code, tier, sheetCode, n = 2) {
     const t = RS.topics[code];
-    const levels = tier === 'SC' ? ['support', 'core'] : ['core', 'extend'];
-    return levels.map((lvl, i) => {
-      const r = RS.rng(sheetCode + '|' + code + '|' + lvl + '|' + i);
+    const levels = (RS.TIERS[tier] || RS.TIERS.SC).levels;
+    const per = Math.ceil(n / levels.length);
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const lvl = levels[Math.min(levels.length - 1, Math.floor(i / per))];
+      const j = i - levels.indexOf(lvl) * per;
       let q;
-      try { q = t[lvl](r); } catch (e) { console.error('Generator failed', code, lvl, e); q = { q: 'This question could not be made. Please tell your teacher the sheet code.', a: '—' }; }
+      for (let k = 0; k < 8; k++) {
+        const r = RS.rng(sheetCode + '|' + code + '|' + lvl + '|' + j + (k ? '|' + k : ''));
+        try { q = t[lvl](r); } catch (e) { console.error('Generator failed', code, lvl, e); q = { q: 'This question could not be made. Please tell your teacher the sheet code.', a: '—' }; break; }
+        const key = JSON.stringify([q.q, q.a, (q.parts || []).map((p) => [p.q, p.a])]);
+        if (!seen.has(key)) { seen.add(key); break; }
+      }
       // Years 5 and 6 are non-calculator unless a question says otherwise
       if (q.calc == null && +code[0] <= 6) q = Object.assign({}, q, { calc: false });
       q = RS.applySpace(code, lvl, q);
-      return Object.assign({ level: lvl }, q);
-    });
+      out.push(Object.assign({ level: lvl }, q));
+    }
+    return out;
   };
+
+  /** Questions per topic: the notes page holds 2, every question-only page holds 4. */
+  RS.questionCount = (pages, notes) => (notes ? 2 + 4 * (pages - 1) : 4 * pages);
 
   /* Working space for drawing questions. Default is dotted space.
      'grid'  = 5 mm squared paper (graphs, tables, nets, plans)
