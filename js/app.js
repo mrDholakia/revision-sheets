@@ -92,6 +92,11 @@
     flash(''); renderSelected();
   });
   $('notes').addEventListener('change', renderSelected);
+  // one or two files: a device setting, remembered on this device (not part of the sheet code)
+  try { if (localStorage.getItem('rs-files') === '1') $('twoFiles').checked = false; } catch (e) {}
+  const filesHelp = () => { $('filesHelp').textContent = $('twoFiles').checked ? 'On: two PDFs, the sheet and the answers' : 'Off: one PDF, answers on the last pages'; };
+  $('twoFiles').addEventListener('change', () => { filesHelp(); try { localStorage.setItem('rs-files', $('twoFiles').checked ? '2' : '1'); } catch (e) {} });
+  filesHelp();
 
   /* ---------- codes from a test ---------- */
   function addCodes(text) {
@@ -122,7 +127,7 @@
   let urls = [];
   $('make').addEventListener('click', async () => {
     const tier = document.querySelector('input[name=tier]:checked').value;
-    const topics = selected.map((x) => ({ ...x }));
+    const topics = RS.sortTopics(selected).map((x) => ({ ...x })); // curriculum order, as a rebuilt sheet uses
     const sheetCode = RS.makeSheetCode({ topics, tier, notes: notesOn() });
     await make(topics, tier, sheetCode, notesOn());
   });
@@ -130,20 +135,21 @@
   async function make(topics, tier, sheetCode, notes = true) {
     const btn = $('make'); btn.disabled = true; btn.textContent = 'Making your PDFs…';
     try {
-      const { sheet, answers } = await RS.buildPDFs({ topics, tier, sheetCode, notes, pupil: $('pupil').value.trim() });
+      const oneFile = !$('twoFiles').checked;
+      const { sheet, answers } = await RS.buildPDFs({ topics, tier, sheetCode, notes, oneFile, pupil: $('pupil').value.trim() });
       urls.forEach(URL.revokeObjectURL);
-      const sUrl = URL.createObjectURL(sheet.output('blob')), aUrl = URL.createObjectURL(answers.output('blob'));
-      urls = [sUrl, aUrl];
-      const sName = `Revision sheet ${sheetCode}.pdf`, aName = `Revision answers ${sheetCode}.pdf`;
+      const sUrl = URL.createObjectURL(sheet.output('blob')), aUrl = answers ? URL.createObjectURL(answers.output('blob')) : null;
+      urls = [sUrl, aUrl].filter(Boolean);
+      const sName = oneFile ? `Revision sheet and answers ${sheetCode}.pdf` : `Revision sheet ${sheetCode}.pdf`, aName = `Revision answers ${sheetCode}.pdf`;
       const remake = location.href.split('#')[0] + '#c=' + sheetCode;
       const pages = topics.reduce((a, x) => a + x.pages, 0);
       $('result').innerHTML = `Sheet code <span class="code">${sheetCode}</span> · ${pages} page${pages > 1 ? 's' : ''}<br>
-        <a href="${sUrl}" download="${sName}">⬇ Revision sheet</a><a href="${aUrl}" download="${aName}">⬇ Answers</a><br>
-        <span style="color:var(--muted)">Keep the answers PDF closed until you have tried the questions. To make this sheet again, type its code in “Got a sheet code?”.</span><br>
+        ${oneFile ? `<a href="${sUrl}" download="${sName}">⬇ Sheet and answers</a>` : `<a href="${sUrl}" download="${sName}">⬇ Revision sheet</a><a href="${aUrl}" download="${aName}">⬇ Answers</a>`}<br>
+        <span style="color:var(--muted)">${oneFile ? 'The answers are on the last pages. Don’t look at them' : 'Keep the answers PDF closed'} until you have tried the questions. To make this sheet again, type its code in “Got a sheet code?”.</span><br>
         <a href="${remake}" style="font-weight:400;font-size:12px">Link to make this exact sheet again</a>`;
       $('result').style.display = 'block';
       clickDownload(sUrl, sName);
-      setTimeout(() => clickDownload(aUrl, aName), 600);
+      if (aUrl) setTimeout(() => clickDownload(aUrl, aName), 600);
     } catch (e) {
       console.error(e);
       $('result').innerHTML = 'Sorry, something went wrong making the PDFs. Try again, or tell your teacher.';

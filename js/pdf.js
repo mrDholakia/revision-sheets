@@ -277,7 +277,7 @@
   /* ---------- public: build both PDFs ----------
      topics: [{ code, pages }] (or codes: ['7.03.01', …] for one page each). notes: true puts the notes, worked
      example and tips on each topic's first page with 2 questions; every other page is question-only with 4. */
-  RS.buildPDFs = async function ({ codes, topics, tier, sheetCode, pupil, notes = true }) {
+  RS.buildPDFs = async function ({ codes, topics, tier, sheetCode, pupil, notes = true, oneFile = false }) {
     const fonts = await loadFonts();
     const tierName = (RS.TIERS[tier] || RS.TIERS.SC).name;
     const list = topics || codes.map((code) => ({ code, pages: 1 }));
@@ -291,6 +291,7 @@
     const dateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
     /* sheet */
+    const ansNote = oneFile ? 'Answers: at the end of this PDF' : 'Answers: separate PDF with the same sheet code';
     const doc = newDoc(fonts, 'Revision sheet ' + sheetCode);
     let pageNo = 0;
     const dashed = (y) => { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(L, y, R, y); doc.setLineDashPattern([], 0); };
@@ -316,7 +317,7 @@
             if (k) dashed(y0 - 2.5);
             drawQuestion(doc, it.qs[qi], qi, y0, y0 + step - 3, col); qi++;
           }
-          footer(doc, sheetCode, pageNo, totalPages, 'Answers: separate PDF with the same sheet code');
+          footer(doc, sheetCode, pageNo, totalPages, ansNote);
           continue;
         }
         header(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col, 'Unit ' + it.cat.unit + ' ' + it.cat.unitName);
@@ -344,12 +345,15 @@
           dashed(mid + 0.5);
           drawQuestion(doc, it.qs[qi], qi, mid + 3, Q_END, col); qi++;
         }
-        footer(doc, sheetCode, pageNo, totalPages, 'Answers: separate PDF with the same sheet code');
+        footer(doc, sheetCode, pageNo, totalPages, ansNote);
       }
     }
 
     /* answers */
-    const ans = newDoc(fonts, 'Answers ' + sheetCode);
+    // one file: answers follow the questions in the same PDF, starting on a new page
+    const ans = oneFile ? doc : newDoc(fonts, 'Answers ' + sheetCode);
+    if (oneFile) ans.addPage();
+    const first = oneFile ? doc.getNumberOfPages() : 1;
     const ACOL = [40, 48, 64];
     const ansHeader = () => {
       header(ans, tierName, 'Answers', 'REVISION SHEET ANSWERS  ·  ' + dateStr, ACOL, 'Check this code matches your sheet: ' + sheetCode);
@@ -376,9 +380,9 @@
       }
       y += 3;
     }
-    const nA = ans.getNumberOfPages();
-    for (let p = 1; p <= nA; p++) { ans.setPage(p); footer(ans, sheetCode, p, nA, 'Answers'); }
-    return { sheet: doc, answers: ans };
+    const nA = ans.getNumberOfPages() - first + 1;
+    for (let p = 1; p <= nA; p++) { ans.setPage(first + p - 1); footer(ans, sheetCode, p, nA, 'Answers'); }
+    return oneFile ? { sheet: doc, answers: null } : { sheet: doc, answers: ans };
   };
 
   function answerBlock(doc, q, i) {
