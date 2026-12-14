@@ -140,6 +140,76 @@
     return s.slice(0, 4) + '-' + s.slice(4);
   };
 
+  /* ---------- sheet codes that carry the whole sheet ----------
+     A code holds: version (2 bits), sheet type (2), notes on/off (1), a random number (16), then for each topic its
+     position in RS.CODEBOOK (9) and pages − 1 (3). The bits are written 5 at a time as letters/digits, and the last
+     character is a check character, so a mistyped code is rejected instead of making the wrong sheet.
+     The code is also the seed for every question, so the same code always makes the same sheet and answers. */
+  const C32 = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // no 0, 1, I or O
+  const TIER_IDS = ['SC', 'CE', 'C', 'E'];
+  const VERSION = 1;
+  // Luhn mod 32 check character: catches every single wrong character and almost every swap of neighbours
+  const check = (vals) => {
+    let factor = 2, sum = 0;
+    for (let i = vals.length - 1; i >= 0; i--) {
+      const add = factor * vals[i];
+      sum += Math.floor(add / 32) + (add % 32);
+      factor = factor === 2 ? 1 : 2;
+    }
+    return (32 - (sum % 32)) % 32;
+  };
+
+  RS.encodeSheet = function ({ topics, tier, notes }, seed16) {
+    const bits = [];
+    const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+    put(VERSION, 2); put(Math.max(0, TIER_IDS.indexOf(tier)), 2); put(notes ? 1 : 0, 1); put(seed16 & 0xffff, 16);
+    for (const t of topics) {
+      const idx = RS.CODEBOOK.indexOf(t.code);
+      if (idx < 0) throw new Error('Topic not in codebook: ' + t.code);
+      put(idx, 9); put(Math.min(7, Math.max(0, (t.pages || 1) - 1)), 3);
+    }
+    while (bits.length % 5) bits.push(0);
+    const vals = [];
+    for (let i = 0; i < bits.length; i += 5) vals.push(bits.slice(i, i + 5).reduce((a, b) => a * 2 + b, 0));
+    vals.push(check(vals));
+    const s = vals.map((v) => C32[v]).join('');
+    return s.match(/.{1,4}/g).join('-');
+  };
+
+  /** Read a sheet code. Returns { topics, tier, notes, code } or { error }. */
+  RS.decodeSheet = function (input) {
+    const raw = String(input || '').toUpperCase().replace(/[\s\-–—_.]/g, '');
+    if (!raw) return { error: 'Type the sheet code from the bottom of your sheet.' };
+    if (/[01IO]/.test(raw)) return { error: 'Sheet codes never use 0, 1, I or O. Check the code on your sheet.' };
+    if (/[^0-9A-Z]/.test(raw) || raw.length < 8) return { error: 'That code does not look right. Check each character.' };
+    const vals = [...raw].map((c) => C32.indexOf(c));
+    const body = vals.slice(0, -1);
+    if (check(body) !== vals[vals.length - 1]) return { error: 'That code does not look right. Check each character, or ask for the link to the sheet.' };
+    const bits = [];
+    for (const v of body) for (let i = 4; i >= 0; i--) bits.push((v >> i) & 1);
+    let p = 0;
+    const get = (n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 2 + bits[p++]; return v; };
+    if (get(2) !== VERSION) return { error: 'That code is from an older version of the sheet maker. Use the link to the sheet instead.' };
+    const tier = TIER_IDS[get(2)], notes = get(1) === 1;
+    get(16);
+    const topics = [];
+    while (bits.length - p >= 12) {
+      const code = RS.CODEBOOK[get(9)], pages = get(3) + 1;
+      if (!code || !RS.topics[code]) return { error: 'That code does not look right. Check each character.' };
+      topics.push({ code, pages });
+    }
+    if (!topics.length || bits.slice(p).some((b) => b)) return { error: 'That code does not look right. Check each character.' };
+    const code = raw.match(/.{1,4}/g).join('-');
+    return { topics, tier, notes, code };
+  };
+
+  /** A new code for this sheet (random number + the choices). */
+  RS.makeSheetCode = function (sheet) {
+    const buf = new Uint16Array(1);
+    (window.crypto || window.msCrypto).getRandomValues(buf);
+    return RS.encodeSheet(sheet, buf[0]);
+  };
+
   /** Question levels for each sheet type. */
   RS.TIERS = {
     SC: { name: 'Support & Core', levels: ['support', 'core'] },

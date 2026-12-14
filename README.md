@@ -11,12 +11,16 @@ Pupils tick up to 8 lesson objectives (or paste codes from a test), choose
 
 Everything runs in the pupil's browser. There is no server and no API key, nothing is sent
 anywhere, and it costs nothing to run. Questions use seeded random numbers, so every sheet is
-fresh, but a sheet code plus its topics always rebuilds the same sheet (see the "Link to make
-this exact sheet again" link).
+fresh.
+
+**Sheet codes carry the whole sheet.** The code printed on a sheet (e.g. `K7QM-2RZD`) holds its topics,
+pages, level, notes setting and a random number, plus a check character. Typing it into "Got a sheet code?"
+rebuilds exactly the same sheet and answers on any device. Codes grow with the sheet: 8 characters for one
+topic, 25 for eight. `js/codebook.js` is the fixed topic list the codes refer to: **append only**.
 
 ## Files
 - `index.html`, `js/app.js`: the picker page
-- `js/engine.js`: topic registry, seeded randomness, maths formatting. **The content authoring guide is at the top.**
+- `js/engine.js`: topic registry, seeded randomness, sheet codes, maths formatting. **The content authoring guide is at the top.**
 - `js/mathtext.js`: draws maths in the PDF (powers `x^2`, fractions `{3|4}`, `**bold**`)
 - `js/pdf.js`: page layout for the sheet and the answers
 - `catalogue.js`: all 342 objectives, generated from `criteria.json` by `tools/build_catalogue.py`

@@ -270,8 +270,7 @@
   function footer(doc, sheetCode, page, pages, note) {
     doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.line(L, 285, R, 285);
     font(doc, false, 7.5, GREY);
-    doc.text('mistakes.cool  ·  Revision sheets', L, 289.5);
-    doc.text(note, W / 2, 289.5, { align: 'center' });
+    doc.text('mistakes.cool  ·  ' + note, L, 289.5);
     doc.text('Sheet ' + sheetCode + '  ·  page ' + page + ' of ' + pages, R, 289.5, { align: 'right' });
   }
 
@@ -317,7 +316,7 @@
             if (k) dashed(y0 - 2.5);
             drawQuestion(doc, it.qs[qi], qi, y0, y0 + step - 3, col); qi++;
           }
-          footer(doc, sheetCode, pageNo, totalPages, 'Answers: separate answers PDF with the same sheet code');
+          footer(doc, sheetCode, pageNo, totalPages, 'Answers: separate PDF with the same sheet code');
           continue;
         }
         header(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col, 'Unit ' + it.cat.unit + ' ' + it.cat.unitName);
@@ -345,7 +344,7 @@
           dashed(mid + 0.5);
           drawQuestion(doc, it.qs[qi], qi, mid + 3, Q_END, col); qi++;
         }
-        footer(doc, sheetCode, pageNo, totalPages, 'Answers: separate answers PDF with the same sheet code');
+        footer(doc, sheetCode, pageNo, totalPages, 'Answers: separate PDF with the same sheet code');
       }
     }
 

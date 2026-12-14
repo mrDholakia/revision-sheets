@@ -79,6 +79,8 @@
   .switch:has(input:checked) .track { background: var(--accent); }
   .switch:has(input:checked) .track::after { left: 21px; }
   .switch:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .hint { margin: -4px 0 8px; font-size: 13px; color: var(--muted); }
+  #sheetInput { text-transform: uppercase; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
   .empty { color: var(--muted); font-size: 13px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
   .tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 14px; }
   .tier { border: 2px solid var(--line); border-radius: 12px; padding: 10px; cursor: pointer; display: block; }
@@ -119,6 +121,15 @@
         </div>
         <div class="msg" id="codeMsg" role="status"></div>
       </section>
+      <section class="card" aria-labelledby="sheeth2">
+        <h2 id="sheeth2">Got a sheet code?</h2>
+        <p class="hint">Type the code from the bottom of a sheet to make the same sheet and answers again.</p>
+        <div class="codes">
+          <input type="text" id="sheetInput" placeholder="e.g. K7QM-2RZD" aria-label="Sheet code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button id="sheetGo">Make it again</button>
+        </div>
+        <div class="msg" id="sheetMsg" role="status"></div>
+      </section>
 
       <div class="tabs" role="tablist" aria-label="Year group" id="tabs"></div>
       <input type="search" class="search" id="search" placeholder="Search topics, e.g. fractions, brackets, pie chart" aria-label="Search topics">
@@ -150,6 +161,7 @@
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="catalogue.js?v=20261214"></script>
 <script src="js/engine.js?v=20261214"></script>
+<script src="js/codebook.js?v=20261214"></script>
 <script src="js/mathtext.js?v=20261214"></script>
 <script src="js/pdf.js?v=20261214"></script>
 <script src="content/y5-01.js?v=20261214"></script>

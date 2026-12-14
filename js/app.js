@@ -122,8 +122,9 @@
   let urls = [];
   $('make').addEventListener('click', async () => {
     const tier = document.querySelector('input[name=tier]:checked').value;
-    const sheetCode = RS.newSheetCode();
-    await make(selected.map((x) => ({ ...x })), tier, sheetCode, notesOn());
+    const topics = selected.map((x) => ({ ...x }));
+    const sheetCode = RS.makeSheetCode({ topics, tier, notes: notesOn() });
+    await make(topics, tier, sheetCode, notesOn());
   });
 
   async function make(topics, tier, sheetCode, notes = true) {
@@ -134,12 +135,11 @@
       const sUrl = URL.createObjectURL(sheet.output('blob')), aUrl = URL.createObjectURL(answers.output('blob'));
       urls = [sUrl, aUrl];
       const sName = `Revision sheet ${sheetCode}.pdf`, aName = `Revision answers ${sheetCode}.pdf`;
-      const s = topics.map((x) => x.code + (x.pages > 1 ? '*' + x.pages : '')).join(',');
-      const remake = location.href.split('#')[0] + '#' + new URLSearchParams(Object.assign({ s, t: tier, c: sheetCode }, notes ? {} : { n: '0' })).toString();
+      const remake = location.href.split('#')[0] + '#c=' + sheetCode;
       const pages = topics.reduce((a, x) => a + x.pages, 0);
       $('result').innerHTML = `Sheet code <span class="code">${sheetCode}</span> · ${pages} page${pages > 1 ? 's' : ''}<br>
         <a href="${sUrl}" download="${sName}">⬇ Revision sheet</a><a href="${aUrl}" download="${aName}">⬇ Answers</a><br>
-        <span style="color:var(--muted)">Keep the answers PDF closed until you have tried the questions.</span><br>
+        <span style="color:var(--muted)">Keep the answers PDF closed until you have tried the questions. To make this sheet again, type its code in “Got a sheet code?”.</span><br>
         <a href="${remake}" style="font-weight:400;font-size:12px">Link to make this exact sheet again</a>`;
       $('result').style.display = 'block';
       clickDownload(sUrl, sName);
@@ -152,9 +152,30 @@
   }
   function clickDownload(href, name) { const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 
-  /* ---------- restore from link (#s=7.03.01*2,7.03.05&t=SC&c=CODE&n=0) ---------- */
+  /* ---------- make a sheet again from its code ---------- */
+  function fromCode(text) {
+    const d = RS.decodeSheet(text);
+    if (d.error) { $('sheetMsg').textContent = d.error; return false; }
+    selected.length = 0;
+    d.topics.forEach((t) => selected.push({ ...t }));
+    document.querySelector(`input[name=tier][value=${d.tier}]`).checked = true;
+    $('notes').checked = d.notes;
+    year = RS.catalogueByCode[d.topics[0].code].year;
+    document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', +t.dataset.y === year));
+    $('sheetInput').value = d.code;
+    const pages = d.topics.reduce((a, x) => a + x.pages, 0);
+    $('sheetMsg').textContent = `Sheet ${d.code}: ${d.topics.map((t) => t.code).join(', ')} · ${pages} page${pages > 1 ? 's' : ''} · ${RS.TIERS[d.tier].name}${d.notes ? '' : ' · no notes'}.`;
+    renderUnits(); renderSelected();
+    make(d.topics.map((x) => ({ ...x })), d.tier, d.code, d.notes);
+    return true;
+  }
+  $('sheetGo').addEventListener('click', () => fromCode($('sheetInput').value));
+  $('sheetInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') fromCode($('sheetInput').value); });
+
+  /* ---------- restore from link: #c=CODE, or the older #s=7.03.01*2,7.03.05&t=SC&c=CODE&n=0 ---------- */
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('s')) {
+  if (h.get('c') && !h.get('s')) fromCode(h.get('c'));
+  else if (h.get('s')) {
     for (const item of h.get('s').split(',')) {
       const [c, p] = item.split('*');
       if (!ready(c) || has(c)) continue;
