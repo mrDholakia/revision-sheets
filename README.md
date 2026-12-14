@@ -1,5 +1,7 @@
 # Revision sheet maker (mistakes.cool)
 
+Live: https://mrdholakia.github.io/revision-sheets/
+
 Pupils tick up to 8 lesson objectives (or paste codes from a test), choose
 **Support + Core** or **Core + Extend**, and download two PDFs:
 
