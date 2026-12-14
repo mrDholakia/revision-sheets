@@ -248,23 +248,52 @@
     for (let y = y0 + 2; y <= y1; y += 5) for (let x = x0 + 2; x <= x1; x += 5) doc.circle(x, y, 0.22, 'F');
   }
 
-  function header(doc, topRight, title, kicker, col, sub) {
-    doc.setFillColor(...col); doc.rect(0, 0, W, 30, 'F');
-    font(doc, false, 8.5, tint(col, 0.75)); doc.text(kicker, L, 10);
-    const lay = MT.layout(doc, title, 120, 16, { bold: true });
-    const fs = lay.rows.length > 1 ? 13 : 16;
-    MT.text(doc, '**' + title + '**', L, 12, 125, fs, { color: [255, 255, 255] });
-    font(doc, true, 8.5, [255, 255, 255]); doc.text(topRight, R, 10, { align: 'right' });
-    font(doc, false, 8, tint(col, 0.75));
-    doc.text(doc.splitTextToSize(sub, 58), R, 14.5, { align: 'right' });
+  /* QR code: a white square at the right of the header band. size in mm, quiet zone included. */
+  function drawQR(doc, text, x, y, size) {
+    const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), quiet = 2, m = size / (n + quiet * 2);
+    doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, size, size, 1, 1, 'F');
+    doc.setFillColor(0, 0, 0);
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!q.isDark(r, c)) continue;
+        let e = c; while (e + 1 < n && q.isDark(r, e + 1)) e++; // one rectangle per run of dark modules
+        doc.rect(x + (quiet + c) * m, y + (quiet + r) * m, (e - c + 1) * m + 0.02, m + 0.02, 'F');
+        c = e;
+      }
+    }
   }
 
-  function slimHeader(doc, topRight, title, kicker, col) {
+  // qr: { url, label } to put a QR code at the right of the band (first page only)
+  function header(doc, topRight, title, kicker, col, sub, qr) {
+    const band = 30, qs = qr ? 26 : 0, rx = qr ? R - qs - 3 : R;
+    doc.setFillColor(...col); doc.rect(0, 0, W, band, 'F');
+    font(doc, false, 8.5, tint(col, 0.75)); doc.text(kicker, L, 10);
+    const tw = qr ? 100 : 120;
+    const lay = MT.layout(doc, title, tw, 16, { bold: true });
+    const fs = lay.rows.length > 1 ? 13 : 16;
+    MT.text(doc, '**' + title + '**', L, 12, tw + 5, fs, { color: [255, 255, 255] });
+    font(doc, true, 8.5, [255, 255, 255]); doc.text(topRight, rx, 10, { align: 'right' });
+    font(doc, false, 8, tint(col, 0.75));
+    doc.text(doc.splitTextToSize(sub, qr ? 44 : 58).slice(0, 3), rx, 14.5, { align: 'right' });
+    if (qr) {
+      drawQR(doc, qr.url, R - qs, 2, qs);
+      font(doc, true, 7, [255, 255, 255]); doc.text(qr.label, rx, 27, { align: 'right' });
+    }
+  }
+
+  function slimHeader(doc, topRight, title, kicker, col, qr) {
+    const qs = qr ? 18 : 0, rx = qr ? R - qs - 3 : R;
     doc.setFillColor(...col); doc.rect(0, 0, W, 20, 'F');
     font(doc, false, 8, tint(col, 0.75)); doc.text(kicker, L, 7.5);
-    font(doc, true, 13); const fs = doc.getTextWidth(title) > 128 ? 11 : 13;
-    font(doc, true, fs, [255, 255, 255]); doc.text(doc.splitTextToSize(title, 140)[0], L, 15);
-    font(doc, true, 8.5, [255, 255, 255]); doc.text(topRight, R, 7.5, { align: 'right' });
+    const tw = qr ? 112 : 140;
+    font(doc, true, 13); const fs = doc.getTextWidth(title) > tw - 12 ? 11 : 13;
+    font(doc, true, fs, [255, 255, 255]); doc.text(doc.splitTextToSize(title, tw)[0], L, 15);
+    font(doc, true, 8.5, [255, 255, 255]); doc.text(topRight, rx, 7.5, { align: 'right' });
+    if (qr) {
+      drawQR(doc, qr.url, R - qs, 1, qs);
+      font(doc, true, 7, [255, 255, 255]); doc.text(qr.label, rx, 15, { align: 'right' });
+    }
   }
 
   function footer(doc, sheetCode, page, pages, note) {
@@ -277,7 +306,7 @@
   /* ---------- public: build both PDFs ----------
      topics: [{ code, pages }] (or codes: ['7.03.01', …] for one page each). notes: true puts the notes, worked
      example and tips on each topic's first page with 2 questions; every other page is question-only with 4. */
-  RS.buildPDFs = async function ({ codes, topics, tier, sheetCode, pupil, notes = true, oneFile = false, countOnly = false, compact = false }) {
+  RS.buildPDFs = async function ({ codes, topics, tier, sheetCode, pupil, notes = true, oneFile = false, countOnly = false, compact = false, qrUrl = null }) {
     const fonts = await loadFonts();
     const tierName = (RS.TIERS[tier] || RS.TIERS.SC).name;
     const list = topics || codes.map((code) => ({ code, pages: 1 }));
@@ -294,7 +323,9 @@
     if (countOnly) oneFile = false;
 
     /* sheet */
-    const ansNote = oneFile ? 'Answers: at the end of this PDF' : 'Answers: separate PDF with the same sheet code';
+    if (qrUrl) oneFile = false;
+    const ansNote = qrUrl ? 'Answers: scan the QR code on page 1' : oneFile ? 'Answers: at the end of this PDF' : 'Answers: separate PDF with the same sheet code';
+    const qrFor = (n) => (qrUrl && n === 1 ? { url: qrUrl, label: 'Scan for answers' } : null);
     const doc = newDoc(fonts, 'Revision sheet ' + sheetCode);
     let pageNo = 0;
     const dashed = (y) => { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(L, y, R, y); doc.setLineDashPattern([], 0); };
@@ -309,7 +340,7 @@
         if (!withNotes) {
           // question-only page: slim header and a name line, then four questions,
           // each a quarter of the space (a little taller than a question on a notes page)
-          slimHeader(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col);
+          slimHeader(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col, qrFor(pageNo));
           font(doc, false, 8.5, GREY); doc.text('Name', 142, 26.5);
           doc.setDrawColor(...GREY); doc.setLineWidth(0.25); doc.line(151, 27.1, R - 2, 27.1);
           if (pupil) { font(doc, false, 9, INK); doc.text(pupil, 152, 26.2); }
@@ -323,7 +354,7 @@
           footer(doc, sheetCode, pageNo, totalPages, ansNote);
           continue;
         }
-        header(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col, 'Unit ' + it.cat.unit + ' ' + it.cat.unitName);
+        header(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col, 'Unit ' + it.cat.unit + ' ' + it.cat.unitName, qrFor(pageNo));
         // I can + name
         const ican = MT.layout(doc, it.cat.text, 120, 9);
         const icH = Math.max(10, ican.h + 4);

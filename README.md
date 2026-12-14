@@ -41,3 +41,8 @@ Any static host works. For GitHub Pages: put this folder in a repository, then
 Settings → Pages → deploy from the main branch. In Google Sites: Insert → Embed → By URL.
 Some browsers block downloads from inside an embedded frame, so the page shows an
 "Open full screen" link when it is embedded.
+
+**Answers** come four ways (a setting remembered on each device): two files with full answers, two files with
+compact answers (no repeated question text, two columns), one file with compact answers at the end, or a QR code
+in the sheet's first header. The QR opens `#a=CODE`, which rebuilds the answers on the pupil's phone.
+`lib/qrcode.js` is qrcode-generator 1.4.4 by Kazuhiko Arase (MIT).

@@ -71,16 +71,19 @@
   const plural = (n) => `${n} page${n === 1 ? '' : 's'}`;
   function sheetKey() { return JSON.stringify([RS.sortTopics(selected), tierNow(), notesOn()]); }
   function showCount() {
-    const n = total(), a = pending && pending.answers, one = !$('twoFiles').checked;
+    const n = total(), a = pending && pending.answers, mode = ansMode(), one = mode === 'one';
     let text;
     if (!n) text = '0 pages';
+    else if (mode === 'qr') text = `Sheet ${plural(n)} · answers by QR code`;
     else if (one) text = a == null ? `${plural(n)} + answers` : `${plural(n + a)} in all`;
     else text = a == null ? `Sheet ${plural(n)} · answers …` : `Sheet ${plural(n)} · answers ${plural(a)}`;
     $('count').textContent = text;
     $('mcount').textContent = text;
     $('count').title = n && a != null ? `${plural(n)} of questions and ${plural(a)} of answers` : '';
   }
-  const compactOn = () => $('compact').checked;
+  // answers: two = two files, full · twoc = two files, compact · one = one file, compact · qr = QR code on the sheet
+  const ansMode = () => document.querySelector('input[name=ans]:checked').value;
+  const compactOn = () => ansMode() === 'twoc' || ansMode() === 'one';
   function refreshCount(code, recount) {
     const key = sheetKey();
     if (!selected.length) pending = null;
@@ -127,15 +130,12 @@
   $('notes').addEventListener('change', () => renderSelected());
   document.querySelectorAll('input[name=tier]').forEach((r) => r.addEventListener('change', () => refreshCount()));
   // one or two files: a device setting, remembered on this device (not part of the sheet code)
-  try { if (localStorage.getItem('rs-files') === '1') $('twoFiles').checked = false; } catch (e) {}
-  const filesHelp = () => { $('filesHelp').textContent = $('twoFiles').checked ? 'On: two PDFs, the sheet and the answers' : 'Off: one PDF, answers on the last pages'; };
-  $('twoFiles').addEventListener('change', () => { filesHelp(); showCount(); try { localStorage.setItem('rs-files', $('twoFiles').checked ? '2' : '1'); } catch (e) {} });
-  filesHelp();
-  // compact answers: also a device setting
-  try { if (localStorage.getItem('rs-compact') === '1') $('compact').checked = true; } catch (e) {}
-  const compactHelp = () => { $('compactHelp').textContent = compactOn() ? 'On: answers and working only, in two columns' : 'Off: each answer repeats its question'; };
-  $('compact').addEventListener('change', () => { compactHelp(); try { localStorage.setItem('rs-compact', compactOn() ? '1' : '0'); } catch (e) {} refreshCount(undefined, true); });
-  compactHelp();
+  // how the answers come: a device setting, remembered on this device (not part of the sheet code)
+  try { const m = localStorage.getItem('rs-answers'); const r = m && document.querySelector(`input[name=ans][value=${m}]`); if (r) r.checked = true; } catch (e) {}
+  document.querySelectorAll('input[name=ans]').forEach((r) => r.addEventListener('change', () => {
+    try { localStorage.setItem('rs-answers', ansMode()); } catch (e) {}
+    refreshCount(undefined, true);
+  }));
 
   /* ---------- codes from a test ---------- */
   function addCodes(text) {
@@ -173,17 +173,18 @@
   async function make(topics, tier, sheetCode, notes = true) {
     const btn = $('make'); btn.disabled = true; btn.textContent = 'Making your PDFs…';
     try {
-      const oneFile = !$('twoFiles').checked;
-      const { sheet, answers } = await RS.buildPDFs({ topics, tier, sheetCode, notes, oneFile, compact: compactOn(), pupil: $('pupil').value.trim() });
+      const mode = ansMode(), oneFile = mode === 'one', qr = mode === 'qr';
+      const qrUrl = qr ? location.origin + location.pathname + '#a=' + sheetCode : null;
+      const { sheet, answers } = await RS.buildPDFs({ topics, tier, sheetCode, notes, oneFile, qrUrl, compact: compactOn(), pupil: $('pupil').value.trim() });
       urls.forEach(URL.revokeObjectURL);
-      const sUrl = URL.createObjectURL(sheet.output('blob')), aUrl = answers ? URL.createObjectURL(answers.output('blob')) : null;
+      const sUrl = URL.createObjectURL(sheet.output('blob')), aUrl = answers && !qr ? URL.createObjectURL(answers.output('blob')) : null;
       urls = [sUrl, aUrl].filter(Boolean);
       const sName = oneFile ? `Revision sheet and answers ${sheetCode}.pdf` : `Revision sheet ${sheetCode}.pdf`, aName = `Revision answers ${sheetCode}.pdf`;
       const remake = location.href.split('#')[0] + '#c=' + sheetCode;
       const pages = topics.reduce((a, x) => a + x.pages, 0);
       $('result').innerHTML = `Sheet code <span class="code">${sheetCode}</span> · ${pages} page${pages > 1 ? 's' : ''}<br>
-        ${oneFile ? `<a href="${sUrl}" download="${sName}">⬇ Sheet and answers</a>` : `<a href="${sUrl}" download="${sName}">⬇ Revision sheet</a><a href="${aUrl}" download="${aName}">⬇ Answers</a>`}<br>
-        <span style="color:var(--muted)">${oneFile ? 'The answers are on the last pages. Don’t look at them' : 'Keep the answers PDF closed'} until you have tried the questions. To make this sheet again, type its code in “Got a sheet code?”.</span><br>
+        ${aUrl ? `<a href="${sUrl}" download="${sName}">⬇ Revision sheet</a><a href="${aUrl}" download="${aName}">⬇ Answers</a>` : `<a href="${sUrl}" download="${sName}">⬇ ${oneFile ? 'Sheet and answers' : 'Revision sheet'}</a>`}<br>
+        <span style="color:var(--muted)">${qr ? 'Scan the QR code on page 1 to see the answers. Don’t scan it' : oneFile ? 'The answers are on the last pages. Don’t look at them' : 'Keep the answers PDF closed'} until you have tried the questions. To make this sheet again, type its code in “Got a sheet code?”.</span><br>
         <a href="${remake}" style="font-weight:400;font-size:12px">Link to make this exact sheet again</a>`;
       $('result').style.display = 'block';
       clickDownload(sUrl, sName);
@@ -216,9 +217,31 @@
   $('sheetGo').addEventListener('click', () => fromCode($('sheetInput').value));
   $('sheetInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') fromCode($('sheetInput').value); });
 
+  /* ---------- answers from a QR code: #a=CODE ---------- */
+  async function showAnswers(text) {
+    const box = $('qrAnswers'); // at the top of the page, so it is the first thing seen on a phone
+    const d = RS.decodeSheet(text);
+    box.style.display = 'block';
+    if (d.error) { box.textContent = d.error; return; }
+    box.innerHTML = 'Making the answers…';
+    try {
+      const { answers } = await RS.buildPDFs({ topics: d.topics, tier: d.tier, sheetCode: d.code, notes: d.notes, pupil: '' });
+      const url = URL.createObjectURL(answers.output('blob')), name = `Revision answers ${d.code}.pdf`;
+      urls.push(url);
+      box.innerHTML = `<strong>Answers for sheet <span class="code">${d.code}</span></strong><br>
+        ${d.topics.map((t) => t.code).join(', ')} · ${RS.TIERS[d.tier].name}<br>
+        <a href="${url}" target="_blank" rel="noopener">Open the answers</a><a href="${url}" download="${name}">⬇ Download</a><br>
+        <span style="color:var(--muted)">Check the code matches the one at the bottom of your sheet.</span>`;
+    } catch (e) {
+      console.error(e);
+      box.textContent = 'Sorry, something went wrong making the answers. Try again, or tell your teacher.';
+    }
+  }
+
   /* ---------- restore from link: #c=CODE, or the older #s=7.03.01*2,7.03.05&t=SC&c=CODE&n=0 ---------- */
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('c') && !h.get('s')) fromCode(h.get('c'));
+  if (h.get('a')) { /* shown below, after the page is drawn */ }
+  else if (h.get('c') && !h.get('s')) fromCode(h.get('c'));
   else if (h.get('s')) {
     for (const item of h.get('s').split(',')) {
       const [c, p] = item.split('*');
@@ -233,5 +256,6 @@
     if (h.get('c')) { renderUnits(); renderSelected(h.get('c')); make(selected.map((x) => ({ ...x })), tierIn, h.get('c'), notesOn()); }
   }
   renderUnits(); renderSelected();
+  if (h.get('a')) showAnswers(h.get('a'));
   window.__RS_make = make; // used by the test harness
 })();
