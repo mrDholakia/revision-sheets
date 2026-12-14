@@ -1,0 +1,141 @@
+/* Year 6 · Unit 6.12 Graphs in Four Quadrants */
+(function () {
+  const { topic, fmt: F } = RS;
+  const n = F.n, b = F.b, ex = F.expr;
+  const FAINT = [205, 210, 218];
+  const pt = (x, y) => '(' + n(x) + ', ' + n(y) + ')';
+  const eqn = (m, c) => 'y = ' + ex([[m, 'x'], [c, '']]);
+
+  /* ---------- grid helpers ---------- */
+  // o: { x, y, w, h (mm), x0, x1, y0, y1 (data), lx, ly (label steps) }
+  function axes(d, o) {
+    const X = (v) => o.x + ((v - o.x0) / (o.x1 - o.x0)) * o.w;
+    const Y = (v) => o.y + o.h - ((v - o.y0) / (o.y1 - o.y0)) * o.h;
+    const e = 1e-6, fs = o.fs || 5.5, lx = o.lx || 1, ly = o.ly || 1;
+    for (let v = o.x0; v <= o.x1 + e; v += 1) d.line(X(v), o.y, X(v), o.y + o.h, { color: FAINT, w: 0.15 });
+    for (let v = o.y0; v <= o.y1 + e; v += 1) d.line(o.x, Y(v), o.x + o.w, Y(v), { color: FAINT, w: 0.15 });
+    const ax = Y(0), ay = X(0);
+    d.line(o.x, ax, o.x + o.w, ax, { w: 0.4 }); d.line(ay, o.y, ay, o.y + o.h, { w: 0.4 });
+    for (let v = Math.ceil(o.x0 / lx) * lx; v <= o.x1 + e; v += lx) { if (!v) continue; d.line(X(v), ax, X(v), ax + 0.8, { w: 0.3 }); d.text(n(v), X(v), ax + 2.3, { size: fs }); }
+    for (let v = Math.ceil(o.y0 / ly) * ly; v <= o.y1 + e; v += ly) { if (!v) continue; d.line(ay - 0.8, Y(v), ay, Y(v), { w: 0.3 }); d.text(n(v), ay - 1.2, Y(v), { size: fs, align: 'right' }); }
+    d.text('x', o.x + o.w + 1.2, ax, { size: 7, align: 'left' });
+    d.text('y', ay, o.y - 2, { size: 7 });
+    return { X, Y, o };
+  }
+  const cross = (d, x, y, s = 0.8) => { d.line(x - s, y - s, x + s, y + s, { w: 0.35 }); d.line(x - s, y + s, x + s, y - s, { w: 0.35 }); };
+  // −5 to 5 grid
+  const G5 = { x: 5, y: 4, w: 34, h: 34, x0: -5, x1: 5, y0: -5, y1: 5 };
+  const gridDiagram = (G, extra) => ({ w: G.x + G.w + 4, h: G.y + G.h + 1, draw: (d) => { const g = axes(d, G); if (extra) extra(d, g); } });
+  const vLine = (d, g, a, lab) => { d.line(g.X(a), g.o.y, g.X(a), g.o.y + g.o.h, { w: 0.5 }); d.text(lab, g.X(a) + 1.5, g.Y(g.o.y1 - 0.6), { size: 7, bold: true }); };
+  const hLine = (d, g, c, lab) => { d.line(g.o.x, g.Y(c), g.o.x + g.o.w, g.Y(c), { w: 0.5 }); d.text(lab, g.o.x + 1.5, g.Y(c) - 1.7, { size: 7, bold: true }); };
+  // line y = mx + c clipped to the grid
+  function drawLine(d, g, m, c) {
+    const { x0, x1, y0, y1 } = g.o;
+    let lo = x0, hi = x1;
+    if (m !== 0) { const xa = (y0 - c) / m, xb = (y1 - c) / m; lo = Math.max(x0, Math.min(xa, xb)); hi = Math.min(x1, Math.max(xa, xb)); }
+    d.line(g.X(lo), g.Y(m * lo + c), g.X(hi), g.Y(m * hi + c), { w: 0.5 });
+  }
+  /* ruled table of values: rows of cells, first column bold */
+  const table = (rows, lw = 8, cw = 7, rh = 5.5, size = 8) => {
+    const nc = rows[0].length - 1, W = lw + cw * nc, H = rh * rows.length;
+    return {
+      w: W + 1, h: H + 1,
+      draw: (d) => {
+        for (let i = 0; i <= rows.length; i++) d.line(0.5, 0.5 + i * rh, 0.5 + W, 0.5 + i * rh, { w: 0.25 });
+        d.line(0.5, 0.5, 0.5, 0.5 + H, { w: 0.25 });
+        for (let j = 0; j <= nc; j++) d.line(0.5 + lw + j * cw, 0.5, 0.5 + lw + j * cw, 0.5 + H, { w: 0.25 });
+        rows.forEach((row, i) => {
+          d.text(String(row[0]), 0.5 + lw / 2, 0.5 + i * rh + rh / 2, { size, bold: true });
+          row.slice(1).forEach((c, j) => d.text(String(c), 0.5 + lw + j * cw + cw / 2, 0.5 + i * rh + rh / 2, { size }));
+        });
+      },
+    };
+  };
+  const range = (a, z) => { const o = []; for (let x = a; x <= z; x++) o.push(x); return o; };
+
+  topic('6.12.01', {
+    title: 'Lines parallel to the axes',
+    notes: [
+      'A **vertical** line has the equation **x = a number**. Every point on it has the same x-coordinate.',
+      'A **horizontal** line has the equation **y = a number**. Every point on it has the same y-coordinate.',
+      'The x-axis is the line y = 0. The y-axis is the line x = 0.',
+      'The lines x = a and y = b cross at the point (a, b).',
+    ],
+    example: {
+      q: 'Draw the line x = 3. Find where it meets the line y = 1.',
+      diagram: { h: 30, draw: (d) => { const g = axes(d, { x: 5, y: 3, w: 25, h: 25, x0: -1, x1: 5, y0: -3, y1: 5, fs: 5 }); d.line(g.X(3), g.o.y, g.X(3), g.o.y + g.o.h, { w: 0.5 }); d.line(g.o.x, g.Y(1), g.o.x + g.o.w, g.Y(1), { w: 0.3, dash: true }); for (const y of [-2, 0, 2, 4]) cross(d, g.X(3), g.Y(y)); d.text('x = 3', g.X(3) + 1.5, g.Y(4.4), { size: 6.5, align: 'left' }); } },
+      steps: ['Points with x = 3: (3, −2), (3, 0), (3, 2), (3, 4)', 'Join them with a ruler: the line is vertical', 'y = 1 is horizontal: they meet at x = 3, y = 1'],
+      a: 'x = 3 is vertical; it meets y = 1 at (3, 1)',
+    },
+    tips: ['x = 3 is a **vertical** line, not a horizontal one: x stays at 3 while y changes.'],
+    support: (r) => {
+      const a = r.nz(-4, 4), c = r.nz(-4, 4), k = r.nz(-5, 5), isY = r.chance(0.5);
+      return { q: 'Look at the lines A and B on the grid.', diagram: gridDiagram(G5, (d, g) => { vLine(d, g, a, 'A'); hLine(d, g, c, 'B'); }), calc: false, parts: [
+        { q: 'Write down the equation of line A.', a: 'x = ' + n(a), w: ['Line A is vertical. Every point has x = ' + n(a)] },
+        { q: 'Write down the equation of line B.', a: 'y = ' + n(c), w: ['Line B is horizontal. Every point has y = ' + n(c)] },
+        { q: 'Is the line ' + (isY ? 'y' : 'x') + ' = ' + n(k) + ' horizontal or vertical?', a: isY ? 'Horizontal' : 'Vertical' },
+      ] };
+    },
+    core: (r) => {
+      const a = r.nz(-4, 4), c = r.nz(-4, 4); let e; do { e = r.nz(-4, 4); } while (Math.abs(e - a) < 2);
+      let k; do { k = r.nz(-4, 4); } while (k === c);
+      return { q: 'Look at lines A, B and C on the grid.', diagram: gridDiagram(G5, (d, g) => { vLine(d, g, a, 'A'); hLine(d, g, c, 'B'); vLine(d, g, e, 'C'); }), calc: false, parts: [
+        { q: 'Write down the equations of lines A, B and C.', a: 'A: x = ' + n(a) + ',  B: y = ' + n(c) + ',  C: x = ' + n(e), w: ['Vertical lines are x = ..., horizontal lines are y = ...'] },
+        { q: 'Write down the coordinates of the point where lines A and B cross.', a: pt(a, c), w: ['On A, x = ' + n(a) + '.  On B, y = ' + n(c) + '.'] },
+        { q: 'Draw the line y = ' + n(k) + ' on the grid.', a: 'A horizontal line through ' + pt(0, k), w: ['Every point has y = ' + n(k)] },
+      ] };
+    },
+    extend: (r) => {
+      const a = -r.int(1, 5), w = r.pick([2, 4, 6, 8]), c = a + w, bb = -r.int(1, 4), h = r.int(2, 7), dd = bb + h;
+      return { q: 'The lines x = ' + n(a) + ', x = ' + n(c) + ', y = ' + n(bb) + ' and y = ' + n(dd) + ' make a ' + (w === h ? 'square' : 'rectangle') + '.', calc: false, parts: [
+        { q: 'Write down the coordinates of the four corners.', a: [pt(a, bb), pt(c, bb), pt(c, dd), pt(a, dd)].join(', '), w: ['Each corner has one x value and one y value: x = ' + n(a) + ' or ' + n(c) + ', y = ' + n(bb) + ' or ' + n(dd)] },
+        { q: 'Work out the area of the shape.', a: w * h + ' square units', w: ['Width = ' + n(c) + ' − ' + b(a) + ' = ' + w, 'Height = ' + n(dd) + ' − ' + b(bb) + ' = ' + h, w + ' × ' + h + ' = ' + w * h + (w === h ? ' (it is a square)' : '')] },
+        { q: 'Write the equation of the vertical line that cuts the shape exactly in half.', a: 'x = ' + n(a + w / 2), w: ['Halfway between ' + n(a) + ' and ' + n(c) + ': ' + n(a) + ' + ' + w / 2 + ' = ' + n(a + w / 2)] },
+      ] };
+    },
+  });
+
+  topic('6.12.02', {
+    title: 'Plotting y = mx + c',
+    notes: [
+      'Make a **table of values**: choose x values and work out y for each one.',
+      'Plot the points (x, y), then join them with **one ruled line**.',
+      'In y = mx + c, m is the **gradient**: y goes up by m each time x goes up by 1. A negative m slopes down.',
+      'c is the **y-intercept**: the line crosses the y-axis at (0, c).',
+    ],
+    example: {
+      q: 'Draw the graph of y = 2x − 1 for x from −2 to 2.',
+      diagram: table([['x', '−2', '−1', '0', '1', '2'], ['y', '−5', '−3', '−1', '1', '3']], 8, 8),
+      steps: ['Table of values, e.g. x = −2:  y = 2 × −2 − 1 = −5', 'Plot (−2, −5), (−1, −3), (0, −1), (1, 1) and (2, 3)', 'Join with a ruler and label the line y = 2x − 1', 'Check: y goes up 2 each time and it crosses the y-axis at (0, −1)'],
+      a: 'A straight line crossing the y-axis at (0, −1)',
+    },
+    tips: ['Take care with negatives: when x = −2, 3x + 1 = −6 + 1 = −5.', 'Do not mix up m and c: y = 2x + 3 has gradient 2 and crosses the y-axis at (0, 3), not the x-axis.'],
+    support: (r) => {
+      const c = r.int(1, 3), xs = range(0, 3), ys = xs.map((x) => x + c);
+      const G = { x: 5, y: 4, w: 18, h: 28.8, x0: -1, x1: 4, y0: -1, y1: 7, fs: 5 };
+      return { q: 'Here is a table of values for y = x + ' + c + '.\nx:   0     1     2     3\ny:   ' + c + '     ☐     ☐     ☐', diagram: gridDiagram(G), calc: false, parts: [
+        { q: 'Complete the table.', a: 'y: ' + ys.join(', '), w: ['Add ' + c + ' to each x value'] },
+        { q: 'Plot the points on the grid and join them with a ruler.', a: 'A straight line through ' + xs.map((x, i) => pt(x, ys[i])).join(', '), w: ['(0, ' + c + '): 0 across, ' + c + ' up'] },
+      ] };
+    },
+    core: (r) => {
+      const m = r.pick([2, 3, -1, -2]), c = r.nz(-3, 3), xs = range(-2, 2);
+      const ys = xs.map((x) => m * x + c), shown = r.int(0, xs.length - 1);
+      return { q: 'The line has equation ' + eqn(m, c) + '.', diagram: table([['x'].concat(xs.map(n)), ['y'].concat(ys.map((v, i) => (i === shown ? n(v) : '')))], 8, 8), calc: false, parts: [
+        { q: 'Complete the table of values.', a: 'y: ' + ys.map(n).join(', '), w: ['x = ' + n(xs[0]) + ':  y = ' + m + ' × ' + b(xs[0]) + ' ' + F.signed(c) + ' = ' + n(m * xs[0]) + ' ' + F.signed(c) + ' = ' + n(ys[0]), 'y ' + (m > 0 ? 'goes up ' + m : 'goes down ' + -m) + ' each time'] },
+        { q: 'Plot the points on a grid and join them with a ruler.', a: 'A straight line from ' + pt(xs[0], ys[0]) + ' to ' + pt(xs[xs.length - 1], ys[ys.length - 1]) },
+        { q: 'Write down where the line crosses the y-axis.', a: pt(0, c), w: ['When x = 0, y = ' + n(c)] },
+      ] };
+    },
+    extend: (r) => {
+      const m1 = r.pick([1, 2]), c1 = r.int(1, 4), m2 = r.pick([3, 4]); let c2; do { c2 = r.nz(-3, 3); } while (c2 === c1);
+      const p = r.int(4, 9), on = r.chance(0.5), q = m2 * p + c2 + (on ? 0 : r.pick([-2, -1, 1, 2]));
+      const nm = r.name();
+      return { q: 'Line P is ' + eqn(m1, c1) + '.  Line Q is ' + eqn(m2, c2) + '.', calc: false, parts: [
+        { q: 'Which line is steeper? Explain how you know.', a: 'Line Q: y goes up ' + m2 + ' for every 1 across, but on P only ' + m1, w: ['Compare the numbers in front of x: ' + m2 + ' > ' + m1] },
+        { q: nm + ' says line Q crosses the y-axis at (' + n(c2) + ', 0). Is ' + nm + ' right? Explain.', a: 'No: it crosses the y-axis at ' + pt(0, c2) + ', where x = 0', w: ['On the y-axis x = 0, so y = ' + m2 + ' × 0 ' + F.signed(c2) + ' = ' + n(c2)] },
+        { q: 'Does the point ' + pt(p, q) + ' lie on line Q? Show how you know.', a: (on ? 'Yes' : 'No') + ': when x = ' + p + ', y = ' + n(m2 * p + c2) + (on ? '' : ', not ' + n(q)), w: [m2 + ' × ' + p + ' ' + F.signed(c2) + ' = ' + n(m2 * p + c2)] },
+      ] };
+    },
+  });
+})();

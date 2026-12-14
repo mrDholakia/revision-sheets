@@ -1,0 +1,4 @@
+# development tools stay local (they contain local file paths)
+tools/
+out-*/
+_test/

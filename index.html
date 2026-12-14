@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revision sheet maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --ink: #141821; --muted: #5f6673; --line: #e2e5ea;
+    --accent: #1d4ed8; --accent-soft: #e8eefc; --ok: #168759; --warn: #be4614;
+    --y5: #0f766e; --y6: #6d28d9; --y7: #1d4ed8; --y8: #b91c1c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Lexend, system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 120px; }
+  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); margin: 0; max-width: 640px; }
+  .popout { font-size: 13px; color: var(--accent); text-decoration: none; border: 1px solid var(--accent); padding: 6px 10px; border-radius: 999px; display: none; }
+  .grid { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 10px; }
+  .codes { display: flex; gap: 8px; flex-wrap: wrap; }
+  .codes input { flex: 1 1 220px; }
+  input[type=text], input[type=search] { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-width: 0; }
+  input:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 10px 14px; color: var(--ink); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  .msg { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 1em; }
+  .tabs { display: flex; gap: 6px; margin: 16px 0 10px; flex-wrap: wrap; }
+  .tab { border-radius: 999px; padding: 8px 16px; font-weight: 600; }
+  .tab[aria-selected=true] { color: #fff; border-color: transparent; }
+  .tab[data-y="5"][aria-selected=true] { background: var(--y5); } .tab[data-y="6"][aria-selected=true] { background: var(--y6); }
+  .tab[data-y="7"][aria-selected=true] { background: var(--y7); } .tab[data-y="8"][aria-selected=true] { background: var(--y8); }
+  .search { width: 100%; margin-bottom: 10px; }
+  details.unit { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+  details.unit > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  details.unit > summary::-webkit-details-marker { display: none; }
+  .ucode { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ycol, var(--accent)); min-width: 42px; }
+  .uname { font-weight: 600; flex: 1; }
+  .ready { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .chev { transition: transform .2s; color: var(--muted); }
+  details[open] .chev { transform: rotate(90deg); }
+  .objs { border-top: 1px solid var(--line); }
+  label.obj { display: grid; grid-template-columns: 22px 64px 1fr; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; align-items: start; }
+  label.obj:last-child { border-bottom: 0; }
+  label.obj:hover { background: #fafbfc; }
+  label.obj.off { cursor: default; opacity: .55; }
+  label.obj input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--ycol, var(--accent)); }
+  .ocode { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; padding-top: 1px; }
+  .otitle { font-weight: 500; }
+  .otext { font-size: 13px; color: var(--muted); }
+  .soon { font-size: 11px; background: #eef0f3; color: var(--muted); border-radius: 999px; padding: 1px 8px; margin-left: 6px; white-space: nowrap; }
+  aside { position: sticky; top: 14px; }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; }
+  .chips { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 14px; min-height: 40px; }
+  .chip { display: flex; align-items: center; gap: 8px; background: var(--accent-soft); border-radius: 10px; padding: 7px 8px 7px 10px; font-size: 13px; }
+  .chip b { font-variant-numeric: tabular-nums; }
+  .chip span { flex: 1; }
+  .chip button { padding: 2px 8px; border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; }
+  .empty { color: var(--muted); font-size: 13px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
+  .tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 14px; }
+  .tier { border: 2px solid var(--line); border-radius: 12px; padding: 10px; cursor: pointer; display: block; }
+  .tier input { position: absolute; opacity: 0; }
+  .tier:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .tier:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .tier strong { display: block; font-size: 14px; }
+  .tier small { color: var(--muted); font-size: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+  .make { width: 100%; padding: 13px; font-size: 16px; }
+  .result { margin-top: 12px; font-size: 13px; display: none; }
+  .result a { display: inline-block; margin: 6px 8px 0 0; color: var(--accent); font-weight: 600; }
+  .code { font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .04em; }
+  .mobilebar { display: none; }
+  @media (max-width: 860px) {
+    aside { position: static; }
+    .mobilebar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px; gap: 10px; align-items: center; justify-content: space-between; z-index: 5; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Revision sheet maker</h1>
+      <p class="sub">Choose up to 8 things you want to get better at. You get one page for each: notes, a worked example and tips at the top, then two questions to try. The answers come as a separate PDF.</p>
+    </div>
+    <a class="popout" id="popout" href="#" target="_blank" rel="noopener">Open full screen ↗</a>
+  </header>
+
+  <div class="grid">
+    <main>
+      <section class="card" aria-labelledby="codesh">
+        <h2 id="codesh">Got codes from a test?</h2>
+        <div class="codes">
+          <input type="text" id="codeInput" placeholder="Type or paste codes, e.g. 7.03.05 7.03.08" aria-label="Codes from your test">
+          <button id="codeAdd">Add codes</button>
+        </div>
+        <div class="msg" id="codeMsg" role="status"></div>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Year group" id="tabs"></div>
+      <input type="search" class="search" id="search" placeholder="Search topics, e.g. fractions, brackets, pie chart" aria-label="Search topics">
+      <div id="units"></div>
+    </main>
+
+    <aside class="card" id="panel" aria-labelledby="sheeth">
+      <h2 id="sheeth">Your sheet <span class="count" id="count">0 / 8</span></h2>
+      <div class="chips" id="chips"></div>
+      <div style="font-size:13px;color:var(--muted)">Question level</div>
+      <div class="tiers" role="radiogroup" aria-label="Question level">
+        <label class="tier"><input type="radio" name="tier" value="SC" checked><strong>Support + Core</strong><small>A gentler start, then a standard question</small></label>
+        <label class="tier"><input type="radio" name="tier" value="CE"><strong>Core + Extend</strong><small>A standard question, then a challenge</small></label>
+      </div>
+      <label class="field">Your name (optional, printed on the sheet)
+        <input type="text" id="pupil" maxlength="40" autocomplete="off">
+      </label>
+      <button class="primary make" id="make" disabled>Make my PDFs</button>
+      <div class="result" id="result" role="status"></div>
+    </aside>
+  </div>
+</div>
+<div class="mobilebar"><span class="count" id="mcount">0 / 8 chosen</span><button class="primary" id="mgo">Your sheet ↓</button></div>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="catalogue.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/mathtext.js"></script>
+<script src="js/pdf.js"></script>
+<script src="content/y5-01.js"></script>
+<script src="content/y5-02.js"></script>
+<script src="content/y5-03.js"></script>
+<script src="content/y5-04.js"></script>
+<script src="content/y5-05.js"></script>
+<script src="content/y5-06.js"></script>
+<script src="content/y5-07.js"></script>
+<script src="content/y5-08.js"></script>
+<script src="content/y5-09.js"></script>
+<script src="content/y5-10.js"></script>
+<script src="content/y5-11.js"></script>
+<script src="content/y5-12.js"></script>
+<script src="content/y5-13.js"></script>
+<script src="content/y5-14.js"></script>
+<script src="content/y5-15.js"></script>
+<script src="content/y5-16.js"></script>
+<script src="content/y6-01.js"></script>
+<script src="content/y6-02.js"></script>
+<script src="content/y6-03.js"></script>
+<script src="content/y6-04.js"></script>
+<script src="content/y6-05.js"></script>
+<script src="content/y6-06.js"></script>
+<script src="content/y6-07.js"></script>
+<script src="content/y6-08.js"></script>
+<script src="content/y6-09.js"></script>
+<script src="content/y6-10.js"></script>
+<script src="content/y6-11.js"></script>
+<script src="content/y6-12.js"></script>
+<script src="content/y6-13.js"></script>
+<script src="content/y7-01.js"></script>
+<script src="content/y7-02.js"></script>
+<script src="content/y7-03.js"></script>
+<script src="content/y7-04.js"></script>
+<script src="content/y7-05.js"></script>
+<script src="content/y7-06.js"></script>
+<script src="content/y7-07.js"></script>
+<script src="content/y7-08.js"></script>
+<script src="content/y7-09.js"></script>
+<script src="content/y7-10.js"></script>
+<script src="content/y7-11.js"></script>
+<script src="content/y7-12.js"></script>
+<script src="content/y7-13.js"></script>
+<script src="content/y7-14.js"></script>
+<script src="content/y7-15.js"></script>
+<script src="content/y7-16.js"></script>
+<script src="content/y7-17.js"></script>
+<script src="content/y7-18.js"></script>
+<script src="content/y7-19.js"></script>
+<script src="content/y8-01.js"></script>
+<script src="content/y8-02.js"></script>
+<script src="content/y8-03.js"></script>
+<script src="content/y8-04.js"></script>
+<script src="content/y8-05.js"></script>
+<script src="content/y8-06.js"></script>
+<script src="content/y8-07.js"></script>
+<script src="content/y8-08.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

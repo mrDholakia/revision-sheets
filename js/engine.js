@@ -1,0 +1,186 @@
+/* Revision sheet engine: topic registry, seeded randomness and maths formatting.
+ *
+ * CONTENT AUTHORING GUIDE (read this before writing a content/*.js file)
+ * --------------------------------------------------------------------
+ * Register one topic per lesson objective code (the codes in catalogue.js):
+ *
+ *   RS.topic('7.03.05', {
+ *     title: 'Expanding single brackets',          // optional, overrides catalogue title
+ *     notes: ['Multiply **every** term inside ...', ...],   // 3–5 short bullet points
+ *     example: { q: 'Expand 3(2x + 5)', steps: ['3 × 2x = 6x', '3 × 5 = 15'], a: '6x + 15' },
+ *     tips: ['Watch out: ...', 'Check by ...'],    // 1–3 bullets: common mistakes and advice
+ *     support: r => Q,   core: r => Q,   extend: r => Q,
+ *   });
+ *
+ * Each tier function gets a seeded random helper `r` and returns a question object Q:
+ *   { q: 'Question text', a: 'Final answer', w: ['working line', ...] (optional),
+ *     parts: [{ q, a, w }] (optional: (a), (b) ... sub-questions instead of q/a),
+ *     calc: true|false (optional: calculator allowed; default not shown) }
+ * Use r.int, r.pick, r.nz ... for numbers. For a fixed bank use r.pick([...Q objects]).
+ * A diagram (optional) is { h: heightMm, draw: (d) => { ... } } on Q or example; d is a
+ * small drawing API (see pdf.js: d.line, d.poly, d.text, d.circle, d.rightAngle, d.angleArc).
+ *
+ * Maths text markup (all text fields):
+ *   x^2  x^{10}  -> superscripts        {3|4}  -> stacked fraction 3/4    2{1|3} -> mixed number
+ *   **bold**                             use × ÷ − (U+2212 minus) ≤ ≥ π √ ° freely
+ *   \n -> new line
+ */
+(function () {
+  const RS = (window.RS = window.RS || {});
+  RS.topics = {};
+
+  RS.topic = function (code, def) {
+    if (RS.topics[code]) console.warn('Duplicate topic', code);
+    RS.topics[code] = Object.assign({ code }, def);
+  };
+
+  /* ---------- seeded RNG (mulberry32 from a string hash) ---------- */
+  function hash(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return (h >>> 0) || 1;
+  }
+  RS.rng = function (seedStr) {
+    let a = hash(seedStr);
+    const next = () => {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const r = {
+      next,
+      int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
+      /** non-zero integer in [lo, hi] */
+      nz: (lo, hi) => { let v; do { v = r.int(lo, hi); } while (v === 0); return v; },
+      /** integer in [lo, hi] not in the excluded list */
+      not: (lo, hi, excl) => { let v, n = 0; do { v = r.int(lo, hi); } while (excl.includes(v) && ++n < 200); return v; },
+      pick: (arr) => arr[Math.floor(next() * arr.length)],
+      shuffle: (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+      sign: () => (next() < 0.5 ? -1 : 1),
+      chance: (p) => next() < p,
+      /** decimal with dp places in [lo, hi] */
+      dec: (lo, hi, dp) => Math.round((lo + next() * (hi - lo)) * 10 ** dp) / 10 ** dp,
+      letter: () => r.pick(['a', 'b', 'c', 'm', 'n', 'p', 'x', 'y', 'k', 't']),
+      name: () => r.pick(['Amara', 'Ben', 'Chloe', 'Dev', 'Ella', 'Finn', 'Grace', 'Hari', 'Isla', 'Jai', 'Kai', 'Leah', 'Maya', 'Noah', 'Priya', 'Sam', 'Zara']),
+    };
+    return r;
+  };
+
+  /* ---------- formatting helpers ---------- */
+  const M = '−'; // proper minus sign
+  const F = (RS.fmt = {});
+  F.MINUS = M;
+  /** number with proper minus, thousands spaces optional */
+  F.n = (v, opts = {}) => {
+    if (typeof v !== 'number') return String(v);
+    let s = opts.dp != null ? Math.abs(v).toFixed(opts.dp) : String(+Math.abs(v).toFixed(10));
+    if (opts.sep) { const [i, d] = s.split('.'); s = i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (d ? '.' + d : ''); }
+    return (v < 0 ? M : '') + s;
+  };
+  /** number in brackets if negative: (−3) */
+  F.b = (v) => (v < 0 ? '(' + F.n(v) + ')' : F.n(v));
+  /** coefficient-term: term(3,'x') = 3x, term(1,'x') = x, term(-1,'x') = −x */
+  F.term = (c, v = '') => {
+    if (!v) return F.n(c);
+    if (c === 1) return v;
+    if (c === -1) return M + v;
+    return F.n(c) + v;
+  };
+  /** linear/poly expression from [[coef, var], ...] dropping zeros: expr([[3,'x'],[-5,'']]) = 3x − 5 */
+  F.expr = (terms) => {
+    let out = '';
+    for (const [c, v] of terms) {
+      if (c === 0) continue;
+      const t = F.term(Math.abs(c), v);
+      if (!out) out = (c < 0 ? M : '') + t;
+      else out += (c < 0 ? ' ' + M + ' ' : ' + ') + t;
+    }
+    return out || '0';
+  };
+  /** a op b with signed second number shown as + / − : signed(5) = '+ 5', signed(-3) = '− 3' */
+  F.signed = (v) => (v < 0 ? M + ' ' + F.n(-v) : '+ ' + F.n(v));
+  F.gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  F.lcm = (a, b) => Math.abs(a * b) / F.gcd(a, b);
+  /** fraction markup, simplified if simplify true; whole numbers shown plainly */
+  F.frac = (n, d, simplify = true) => {
+    if (d < 0) { n = -n; d = -d; }
+    if (simplify) { const g = F.gcd(n, d) || 1; n /= g; d /= g; }
+    if (d === 1) return F.n(n);
+    return (n < 0 ? M : '') + '{' + Math.abs(n) + '|' + d + '}';
+  };
+  /** mixed number markup from improper n/d */
+  F.mixed = (n, d) => {
+    const g = F.gcd(n, d) || 1; n /= g; d /= g;
+    const neg = n < 0; n = Math.abs(n);
+    const w = Math.floor(n / d), rem = n % d;
+    const s = rem === 0 ? String(w) : (w ? w : '') + '{' + rem + '|' + d + '}';
+    return (neg ? M : '') + s;
+  };
+  /** round to dp decimal places (as number) */
+  F.round = (v, dp) => Math.round((v + Number.EPSILON) * 10 ** dp) / 10 ** dp;
+  /** round to sf significant figures (as number) */
+  F.sf = (v, sf) => { if (v === 0) return 0; const p = sf - Math.ceil(Math.log10(Math.abs(v))); return Math.round(v * 10 ** p) / 10 ** p; };
+  /** power markup: pow('a', 5) = a^{5} */
+  F.pow = (base, e) => (e === 1 ? base : base + '^{' + F.n(e) + '}');
+  /** money £3.50 */
+  F.money = (v) => '£' + v.toFixed(2);
+  F.ord = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
+
+  /* ---------- sheet codes ---------- */
+  const ALPH = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  RS.newSheetCode = function () {
+    let s = '';
+    const buf = new Uint32Array(8);
+    (window.crypto || window.msCrypto).getRandomValues(buf);
+    for (let i = 0; i < 8; i++) s += ALPH[buf[i] % ALPH.length];
+    return s.slice(0, 4) + '-' + s.slice(4);
+  };
+
+  /** Build the two questions for one topic. tier: 'SC' or 'CE'. */
+  RS.questionsFor = function (code, tier, sheetCode) {
+    const t = RS.topics[code];
+    const levels = tier === 'SC' ? ['support', 'core'] : ['core', 'extend'];
+    return levels.map((lvl, i) => {
+      const r = RS.rng(sheetCode + '|' + code + '|' + lvl + '|' + i);
+      let q;
+      try { q = t[lvl](r); } catch (e) { console.error('Generator failed', code, lvl, e); q = { q: 'This question could not be made. Please tell your teacher the sheet code.', a: '—' }; }
+      // Years 5 and 6 are non-calculator unless a question says otherwise
+      if (q.calc == null && +code[0] <= 6) q = Object.assign({}, q, { calc: false });
+      q = RS.applySpace(code, lvl, q);
+      return Object.assign({ level: lvl }, q);
+    });
+  };
+
+  /* Working space for drawing questions. Default is dotted space.
+     'grid'  = 5 mm squared paper (graphs, tables, nets, plans)
+     'blank' = plain space (constructions and protractor drawings)
+     A string applies to the whole question; { a: 'grid' } to one part. A drawing part gets 3x the usual share
+     of the space. A question or part can also set grid: true | 'grid' | 'blank' itself. */
+  const B = 'blank', G = 'grid', ALL = (k) => ({ support: k, core: k, extend: k });
+  RS.SPACE = {
+    '5.13.04': { support: B, core: { a: B }, extend: B }, '5.13.05': { support: B, core: B, extend: { b: B } },
+    '6.01.02': { core: G },
+    '6.06.02': { extend: B }, '6.06.03': { extend: { a: G } },
+    '6.07.03': ALL(B), '6.07.04': ALL(B),
+    '6.10.05': { core: G }, '6.12.02': { core: { b: G } },
+    '7.08.01': { core: G }, '7.08.06': { core: G, extend: G },
+    '7.10.06': { extend: G }, '7.17.02': { support: G, core: G }, '7.17.03': { core: G, extend: G },
+    '8.02.02': { core: G, extend: G }, '8.04.04': { core: { b: G }, extend: { a: G } },
+    '8.05.01': ALL(B), '8.05.02': ALL(B), '8.05.03': ALL(B), '8.05.04': ALL(B), '8.05.05': ALL(B), '8.05.06': ALL(B),
+    '8.06.04': { core: B, extend: B }, '8.06.05': ALL(B),
+    '8.08.01': { support: { b: G }, core: { b: G }, extend: { a: G } }, '8.08.02': { support: { a: G }, core: { b: G } },
+  };
+  RS.applySpace = function (code, lvl, q) {
+    const s = RS.SPACE[code] && RS.SPACE[code][lvl];
+    if (!s) return q;
+    if (typeof s === 'string') return q.grid != null ? q : Object.assign({}, q, { grid: s, parts: q.parts && q.parts.map((p) => (p.grid != null ? p : Object.assign({}, p, { grid: s }))) });
+    if (!q.parts) return q;
+    return Object.assign({}, q, { parts: q.parts.map((p, i) => { const k = s['abcdef'[i]]; return k && p.grid == null ? Object.assign({}, p, { grid: k }) : p; }) });
+  };
+
+  RS.LEVEL_NAMES ={ support: 'Support', core: 'Core', extend: 'Extend' };
+})();

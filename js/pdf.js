@@ -1,0 +1,380 @@
+/* Builds the revision sheet PDF (one A4 page per topic) and the separate answers PDF. */
+(function () {
+  const RS = window.RS;
+  const W = 210, H = 297, L = 15, R = 195, CW = R - L;
+  const TOP_END = 150;          // notes/examples occupy the top half down to here
+  const Q_TOP = 157, Q_END = 279;
+  const YEAR_COL = { 5: [15, 118, 110], 6: [109, 40, 217], 7: [29, 78, 216], 8: [185, 28, 28] };
+  const INK = [20, 24, 33], GREY = [95, 102, 115], FAINT = [205, 210, 218];
+  RS.warnings = [];
+  let curCode = '';
+  const warn = (msg) => RS.warnings.push(curCode + ': ' + msg);
+  const tint = (c, k) => c.map((v) => Math.round(v + (255 - v) * k));
+
+  let fontCache = null;
+  async function loadFonts() {
+    if (fontCache) return fontCache;
+    const get = async (url) => {
+      const buf = await (await fetch(url)).arrayBuffer();
+      let bin = '';
+      const bytes = new Uint8Array(buf);
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    };
+    const [reg, bold] = await Promise.all([get('fonts/DejaVuSans.ttf'), get('fonts/DejaVuSans-Bold.ttf')]);
+    return (fontCache = { reg, bold });
+  }
+
+  function newDoc(fonts, title) {
+    const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    doc.addFileToVFS('DejaVuSans.ttf', fonts.reg); doc.addFont('DejaVuSans.ttf', 'DejaVu', 'normal');
+    doc.addFileToVFS('DejaVuSans-Bold.ttf', fonts.bold); doc.addFont('DejaVuSans-Bold.ttf', 'DejaVu', 'bold');
+    doc.setFont('DejaVu', 'normal');
+    doc.setProperties({ title, creator: 'mistakes.cool revision sheets' });
+    doc.setLineHeightFactor(1.2);
+    return doc;
+  }
+
+  const font = (doc, bold, size, col = INK) => { doc.setFont('DejaVu', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...col); };
+
+  /* ---------- diagram drawing API (origin at box top-left, mm, y down) ---------- */
+  function drawApi(doc, ox, oy, col) {
+    const P = (x, y) => [ox + x, oy + y];
+    const d = {
+      line(x1, y1, x2, y2, o = {}) { doc.setDrawColor(...(o.color || INK)); doc.setLineWidth(o.w || 0.35); if (o.dash) doc.setLineDashPattern([1.2, 1], 0); doc.line(...P(x1, y1), ...P(x2, y2)); doc.setLineDashPattern([], 0); },
+      poly(pts, o = {}) {
+        doc.setDrawColor(...(o.color || INK)); doc.setLineWidth(o.w || 0.35);
+        const [x0, y0] = P(...pts[0]);
+        const segs = pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]);
+        if (o.fill) doc.setFillColor(...o.fill);
+        doc.lines(segs, x0, y0, [1, 1], o.fill ? 'FD' : 'S', o.open ? false : true);
+      },
+      circle(x, y, r, o = {}) { doc.setDrawColor(...(o.color || INK)); doc.setLineWidth(o.w || 0.35); if (o.fill) doc.setFillColor(...o.fill); doc.circle(...P(x, y), r, o.fill ? 'FD' : 'S'); },
+      text(s, x, y, o = {}) {
+        const size = o.size || 9;
+        // measure bold labels in bold, so words keep their spaces
+        const lay = MT.layout(doc, o.bold && !String(s).includes('**') ? '**' + s + '**' : s, 200, size);
+        const w = lay.w, h = lay.h;
+        let tx = ox + x, ty = oy + y - h / 2;
+        if (o.align === 'center' || !o.align) tx -= w / 2; else if (o.align === 'right') tx -= w;
+        MT.draw(doc, lay, tx, ty, { color: o.color || INK, bold: o.bold });
+      },
+      /** angle arc at (x,y) from a0 to a1 degrees (0 = east, counter-clockwise, y down handled) */
+      arc(x, y, r, a0, a1, o = {}) {
+        doc.setDrawColor(...(o.color || INK)); doc.setLineWidth(o.w || 0.3);
+        const n = 24; let prev = null;
+        for (let i = 0; i <= n; i++) {
+          const a = ((a0 + (a1 - a0) * (i / n)) * Math.PI) / 180;
+          const p = P(x + r * Math.cos(a), y - r * Math.sin(a));
+          if (prev) doc.line(...prev, ...p);
+          prev = p;
+        }
+      },
+      /** right-angle square at corner (x,y) along unit directions u and v (in degrees) */
+      rightAngle(x, y, aDeg, bDeg, s = 3) {
+        const u = [Math.cos(aDeg * Math.PI / 180), -Math.sin(aDeg * Math.PI / 180)];
+        const v = [Math.cos(bDeg * Math.PI / 180), -Math.sin(bDeg * Math.PI / 180)];
+        d.poly([[x + u[0] * s, y + u[1] * s], [x + u[0] * s + v[0] * s, y + u[1] * s + v[1] * s], [x + v[0] * s, y + v[1] * s]], { open: true, w: 0.3 });
+      },
+      grid(x, y, w, h, step = 5, o = {}) {
+        doc.setDrawColor(...(o.color || FAINT)); doc.setLineWidth(0.15);
+        for (let gx = 0; gx <= w + 0.01; gx += step) doc.line(...P(x + gx, y), ...P(x + gx, y + h));
+        for (let gy = 0; gy <= h + 0.01; gy += step) doc.line(...P(x, y + gy), ...P(x + w, y + gy));
+      },
+      col,
+    };
+    return d;
+  }
+
+  /* ---------- top half: notes, worked example, tips ---------- */
+  function measureTop(doc, t, s) {
+    const nW = 88, eW = 83;
+    const notes = (t.notes || []).map((n) => MT.layout(doc, n, nW - 5, s));
+    const notesH = 7 + notes.reduce((a, l) => a + l.h + 1.3, 0);
+    const ex = t.example || {};
+    const exQ = MT.layout(doc, ex.q || '', eW - 6, s, {});
+    const exSteps = (ex.steps || []).map((st) => MT.layout(doc, st, eW - 10, s));
+    const exA = ex.a ? MT.layout(doc, '**Answer:** ' + ex.a, eW - 6, s) : null;
+    const exD = ex.diagram ? ex.diagram.h + 2 : 0;
+    const exH = 3 + 6 + exQ.h + 1.5 + exD + exSteps.reduce((a, l) => a + l.h + 0.6, 0) + (exA ? exA.h + 1.5 : 0) + 3;
+    const tips = (t.tips || []).map((n) => MT.layout(doc, n, CW - 12, s));
+    const tipsH = tips.length ? 3 + 5.5 + tips.reduce((a, l) => a + l.h + 0.8, 0) + 2 : 0;
+    return { s, nW, eW, notes, notesH, exQ, exSteps, exA, exD, exH, tips, tipsH, total: Math.max(notesH, exH) + (tipsH ? 4 + tipsH : 0) };
+  }
+
+  function drawTop(doc, t, y0, col) {
+    const avail = TOP_END - 1 - y0;
+    let m;
+    for (const s of [10.8, 10.4, 10, 9.6, 9.2, 8.8, 8.4, 8, 7.6, 7.2]) { m = measureTop(doc, t, s); if (m.total <= avail) break; }
+    if (m.total > avail) warn('top half overflows by ' + (m.total - avail).toFixed(1) + 'mm: shorten notes/example/tips');
+    else if (m.s < 8.4) warn('top half is crowded (font ' + m.s + 'pt): consider shortening notes/example/tips');
+    // notes
+    font(doc, true, 10.5, col); doc.text('Key notes', L, y0 + 4.5);
+    let y = y0 + 7;
+    for (const l of m.notes) {
+      doc.setFillColor(...col); doc.circle(L + 1.3, y + l.rows[0].base - 1.1, 0.75, 'F');
+      MT.draw(doc, l, L + 4.5, y);
+      y += l.h + 1.3;
+    }
+    // worked example box
+    const ex = t.example || {};
+    const ex0 = 112, exTop = y0;
+    const boxH = Math.max(m.exH, m.notesH);
+    doc.setFillColor(...tint(col, 0.92)); doc.setDrawColor(...tint(col, 0.6)); doc.setLineWidth(0.3);
+    doc.roundedRect(ex0, exTop, m.eW, boxH, 2, 2, 'FD');
+    font(doc, true, 10.5, col); doc.text('Worked example', ex0 + 3, exTop + 6.5);
+    y = exTop + 9;
+    MT.draw(doc, m.exQ, ex0 + 3, y); y += m.exQ.h + 1.5;
+    if (ex.diagram) { ex.diagram.draw(drawApi(doc, ex0 + 3, y, col)); y += m.exD; }
+    for (const l of m.exSteps) {
+      doc.setDrawColor(...tint(col, 0.4)); doc.setLineWidth(0.5);
+      doc.line(ex0 + 5, y + 0.6, ex0 + 5, y + l.h - 0.4);
+      MT.draw(doc, l, ex0 + 7.5, y); y += l.h + 0.6;
+    }
+    if (m.exA) { y += 1; MT.draw(doc, m.exA, ex0 + 3, y, { color: col }); }
+    // tips
+    if (m.tips.length) {
+      let ty = y0 + Math.max(m.notesH, boxH) + 4;
+      doc.setFillColor(255, 248, 225); doc.setDrawColor(240, 200, 90); doc.setLineWidth(0.3);
+      doc.roundedRect(L, ty, CW, m.tipsH, 2, 2, 'FD');
+      font(doc, true, 10, [150, 95, 0]); doc.text('Watch out & top tips', L + 3, ty + 5.8);
+      ty += 8.5;
+      for (const l of m.tips) {
+        font(doc, true, m.s, [150, 95, 0]); doc.text('!', L + 4, ty + l.rows[0].base);
+        MT.draw(doc, l, L + 8, ty); ty += l.h + 0.8;
+      }
+    }
+  }
+
+  /* ---------- bottom half: two questions with working space ---------- */
+  function drawQuestion(doc, q, idx, y0, y1, col) {
+    const lvlName = RS.LEVEL_NAMES[q.level] || q.level;
+    const label = 'Q' + (idx + 1) + '  ·  ' + lvlName;
+    font(doc, true, 9.5);
+    const lw = doc.getTextWidth(label) + 6;
+    const lc = q.level === 'support' ? [22, 135, 90] : q.level === 'core' ? col : [190, 70, 20];
+    doc.setFillColor(...lc); doc.roundedRect(L, y0, lw, 6.2, 3.1, 3.1, 'F');
+    font(doc, true, 9.5, [255, 255, 255]); doc.text(label, L + 3, y0 + 4.4);
+    if (q.calc != null) { font(doc, false, 8, GREY); doc.text(q.calc ? 'Calculator allowed' : 'No calculator', R, y0 + 4.4, { align: 'right' }); }
+    const dW = q.diagram ? (q.diagram.w || 60) : 0;
+    // a drawing question (with parts) gets a panel of squared paper or blank space down the right-hand side;
+    // the parts sit in a column to its left, each with dotted working space
+    const kinds = q.parts ? q.parts.map((p) => spaceKind(p)) : [];
+    const qKind = q.grid != null ? spaceKind(q) : 'dots';
+    // single questions get the panel only for squared paper with no diagram (constructions keep the full width)
+    const panelKind = q.parts ? (qKind !== 'dots' ? qKind : kinds.find((k) => k !== 'dots')) : (qKind === 'grid' && !q.diagram ? 'grid' : null);
+    const PW = Math.max(q.parts ? 68 : 62, dW);
+    const textW = CW - (dW ? dW + 4 : panelKind ? PW + 4 : 0);
+    let y = y0 + 8.5;
+    const size = 10.5;
+    if (q.q) { y = MT.text(doc, q.q, L, y, textW, size) + 1; }
+    if (q.diagram) { q.diagram.draw(drawApi(doc, R - dW, y0 + 8, col)); }
+    const diagBottom = q.diagram ? y0 + 8 + q.diagram.h : y;
+    const answerLine = !q.parts;
+    if (q.parts) {
+      let colR = q.diagram ? R - dW - 4 : R;
+      if (q.diagram && diagBottom > y1) warn(q.level + ' question: diagram is too tall for the question block');
+      if (panelKind) {
+        const pTop = q.diagram ? Math.max(diagBottom + 2, y) + 1 : y0 + 7;
+        if (y1 - 1 - pTop < 24) warn(q.level + ' question: drawing panel is only ' + (y1 - 1 - pTop).toFixed(1) + 'mm tall (need 24+)');
+        workSpace(doc, panelKind, R - PW, pTop, R, y1 - 1);
+        if (panelKind === 'blank') { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.rect(R - PW, pTop + 1, PW, y1 - 2 - pTop); }
+        colR = R - PW - 4;
+      }
+      const lays = q.parts.map((p) => MT.layout(doc, p.q, colR - L - 8, size));
+      const textH = lays.reduce((a, l) => a + l.h, 0);
+      // a part that is answered in the panel only needs a little space of its own
+      const inPanel = kinds.map((k) => !!panelKind && k !== 'dots');
+      const wts = inPanel.map((b) => (b ? 0.08 : 1));
+      const free = Math.max(0, y1 - Math.max(y, 0) - textH), wSum = wts.reduce((a, b) => a + b, 0);
+      q.parts.forEach((p, i) => {
+        const gap = free * wts[i] / wSum;
+        if (!inPanel[i] && gap < (panelKind ? 8 : 9)) warn(q.level + ' question: only ' + gap.toFixed(1) + 'mm working space per part (need 9+): fewer/shorter parts');
+        font(doc, true, size); doc.setTextColor(...INK);
+        doc.text('(' + String.fromCharCode(97 + i) + ')', L, y + lays[i].rows[0].base);
+        MT.draw(doc, lays[i], L + 8, y);
+        dotGrid(doc, L + 8, y + lays[i].h + 1.5, colR, y + lays[i].h + gap - 2);
+        y += lays[i].h + gap;
+      });
+    } else {
+      if (panelKind) {
+        // squared-paper panel on the right, full height; dotted space and the answer line on the left
+        const pTop = y0 + 7;
+        workSpace(doc, 'grid', R - PW, pTop, R, y1 - 1);
+        const cR = R - PW - 4;
+        if (y1 - 9 - (y + 1) < 0) warn(q.level + ' question: text runs into the answer line beside the grid');
+        dotGrid(doc, L, y + 1, cR, y1 - 9);
+        font(doc, true, 10); doc.setTextColor(...INK); doc.text('Answer:', L, y1 - 2.5);
+        doc.setDrawColor(...GREY); doc.setLineWidth(0.3); doc.line(L + 16, y1 - 2, cR, y1 - 2);
+        return;
+      }
+      const gTop = y + 1;
+      const gRight = q.diagram ? R - dW - 4 : R;
+      if (q.diagram && diagBottom > y1 - 9) warn(q.level + ' question: diagram is too tall (' + (diagBottom - y0).toFixed(0) + 'mm from the label; max ' + (y1 - 9 - y0).toFixed(0) + 'mm)');
+      if (y1 - 9 - gTop < 14) warn(q.level + ' question: only ' + (y1 - 9 - gTop).toFixed(1) + 'mm working space (need 14+): shorten question or diagram');
+      workSpace(doc, spaceKind(q), L, gTop, gRight, y1 - 9);
+      font(doc, true, 10); doc.setTextColor(...INK); doc.text('Answer:', R - 72, y1 - 2.5);
+      doc.setDrawColor(...GREY); doc.setLineWidth(0.3); doc.line(R - 56, y1 - 2, R, y1 - 2);
+    }
+  }
+
+  /* Working space: 'dots' (default), 'grid' (5 mm squared paper, cm lines darker) or 'blank' (for constructions).
+     A question or part sets it with grid: true / 'grid' / 'blank'; otherwise it is chosen from the wording. */
+  function spaceKind(p) {
+    if (p.grid === true || p.grid === 'grid') return 'grid';
+    if (p.grid === 'blank') return 'blank';
+    if (p.grid === false || p.grid === 'dots') return 'dots';
+    return 'dots';
+  }
+  function workSpace(doc, kind, x0, y0, x1, y1) {
+    if (kind === 'grid') return squareGrid(doc, x0, y0, x1, y1);
+    if (kind === 'blank') return;
+    dotGrid(doc, x0, y0, x1, y1);
+  }
+  function squareGrid(doc, x0, y0, x1, y1) {
+    const nx = Math.floor((x1 - x0) / 5), ny = Math.floor((y1 - y0 - 1) / 5);
+    if (nx < 2 || ny < 2) return dotGrid(doc, x0, y0, x1, y1);
+    const gx = x0, gy = y0 + 1;
+    for (let pass = 0; pass < 2; pass++) {
+      doc.setDrawColor(...(pass ? [175, 182, 192] : [218, 222, 228])); doc.setLineWidth(pass ? 0.18 : 0.12);
+      for (let i = 0; i <= nx; i++) if ((i % 2 === 0) === !!pass) doc.line(gx + i * 5, gy, gx + i * 5, gy + ny * 5);
+      for (let j = 0; j <= ny; j++) if ((j % 2 === 0) === !!pass) doc.line(gx, gy + j * 5, gx + nx * 5, gy + j * 5);
+    }
+  }
+
+  function dotGrid(doc, x0, y0, x1, y1) {
+    if (y1 - y0 < 4) return;
+    doc.setFillColor(...FAINT);
+    for (let y = y0 + 2; y <= y1; y += 5) for (let x = x0 + 2; x <= x1; x += 5) doc.circle(x, y, 0.22, 'F');
+  }
+
+  function header(doc, topRight, title, kicker, col, sub) {
+    doc.setFillColor(...col); doc.rect(0, 0, W, 30, 'F');
+    font(doc, false, 8.5, tint(col, 0.75)); doc.text(kicker, L, 10);
+    const lay = MT.layout(doc, title, 120, 16, { bold: true });
+    const fs = lay.rows.length > 1 ? 13 : 16;
+    MT.text(doc, '**' + title + '**', L, 12, 125, fs, { color: [255, 255, 255] });
+    font(doc, true, 8.5, [255, 255, 255]); doc.text(topRight, R, 10, { align: 'right' });
+    font(doc, false, 8, tint(col, 0.75));
+    doc.text(doc.splitTextToSize(sub, 58), R, 14.5, { align: 'right' });
+  }
+
+  function footer(doc, sheetCode, page, pages, note) {
+    doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.line(L, 285, R, 285);
+    font(doc, false, 7.5, GREY);
+    doc.text('mistakes.cool  ·  Revision sheets', L, 289.5);
+    doc.text(note, W / 2, 289.5, { align: 'center' });
+    doc.text('Sheet ' + sheetCode + '  ·  page ' + page + ' of ' + pages, R, 289.5, { align: 'right' });
+  }
+
+  /* ---------- public: build both PDFs ---------- */
+  RS.buildPDFs = async function ({ codes, tier, sheetCode, pupil }) {
+    const fonts = await loadFonts();
+    const tierName = tier === 'SC' ? 'Support & Core' : 'Core & Extend';
+    const items = codes.map((code) => {
+      const cat = RS.catalogueByCode[code];
+      const t = RS.topics[code];
+      return { code, cat, t, title: t.title || cat.title, qs: RS.questionsFor(code, tier, sheetCode) };
+    });
+    const dateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    /* sheet */
+    const doc = newDoc(fonts, 'Revision sheet ' + sheetCode);
+    items.forEach((it, i) => {
+      curCode = it.code;
+      if (i) doc.addPage();
+      const col = YEAR_COL[it.cat.year] || YEAR_COL[7];
+      header(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, 'REVISION SHEET  ·  ' + it.code, col, 'Unit ' + it.cat.unit + ' ' + it.cat.unitName);
+      // I can + name
+      const ican = MT.layout(doc, it.cat.text, 120, 9);
+      const icH = Math.max(10, ican.h + 4);
+      doc.setFillColor(...tint(col, 0.94)); doc.rect(L, 33, CW, icH, 'F');
+      doc.setFillColor(...col); doc.rect(L, 33, 1.2, icH, 'F');
+      MT.draw(doc, ican, L + 4, 33 + (icH - ican.h) / 2, { color: INK });
+      font(doc, false, 8.5, GREY);
+      const nameY = 33 + icH / 2 + 1.2;
+      doc.text('Name', 142, nameY);
+      doc.setDrawColor(...GREY); doc.setLineWidth(0.25); doc.line(151, nameY + 0.6, R - 2, nameY + 0.6);
+      if (pupil) { font(doc, false, 9, INK); doc.text(pupil, 152, nameY - 0.3); }
+      drawTop(doc, it.t, 33 + icH + 4, col);
+      // divider
+      doc.setDrawColor(...col); doc.setLineWidth(0.6); doc.line(L, TOP_END + 2, R, TOP_END + 2);
+      font(doc, true, 10, col); doc.setFillColor(255, 255, 255);
+      const yt = 'Your turn';
+      const tw = doc.getTextWidth(yt) + 6;
+      doc.rect(W / 2 - tw / 2, TOP_END - 1, tw, 6, 'F'); doc.text(yt, W / 2, TOP_END + 3.2, { align: 'center' });
+      const mid = (Q_TOP + Q_END) / 2;
+      drawQuestion(doc, it.qs[0], 0, Q_TOP, mid - 2, col);
+      doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(L, mid + 0.5, R, mid + 0.5); doc.setLineDashPattern([], 0);
+      drawQuestion(doc, it.qs[1], 1, mid + 3, Q_END, col);
+      footer(doc, sheetCode, i + 1, items.length, 'Answers: separate answers PDF with the same sheet code');
+    });
+
+    /* answers */
+    const ans = newDoc(fonts, 'Answers ' + sheetCode);
+    const ACOL = [40, 48, 64];
+    const ansHeader = () => {
+      header(ans, tierName, 'Answers', 'REVISION SHEET ANSWERS  ·  ' + dateStr, ACOL, 'Check this code matches your sheet: ' + sheetCode);
+      font(ans, false, 8.5, GREY);
+      ans.text('Mark each answer. If it is wrong, read the working carefully and try the question again before looking at the next one.', L, 36);
+      return 41;
+    };
+    let y = ansHeader();
+    const pagesA = [];
+    const newPage = () => { ans.addPage(); y = 12; };
+    for (const it of items) {
+      const col = YEAR_COL[it.cat.year] || YEAR_COL[7];
+      const blocks = it.qs.map((q, i) => answerBlock(ans, q, i));
+      const need = 9 + blocks.reduce((a, b) => a + b.h, 0);
+      if (y + Math.min(need, 60) > 280) newPage();
+      ans.setFillColor(...tint(col, 0.9)); ans.rect(L, y, CW, 7, 'F');
+      ans.setFillColor(...col); ans.rect(L, y, 1.2, 7, 'F');
+      font(ans, true, 9.5, col); ans.text(it.code + '   ' + it.title, L + 4, y + 4.9);
+      font(ans, false, 8, GREY); ans.text('Score:  ____ / 2', R - 2, y + 4.9, { align: 'right' });
+      y += 9.5;
+      for (const b of blocks) {
+        if (y + b.h > 280) newPage();
+        b.draw(y); y += b.h;
+      }
+      y += 3;
+    }
+    const nA = ans.getNumberOfPages();
+    for (let p = 1; p <= nA; p++) { ans.setPage(p); footer(ans, sheetCode, p, nA, 'Answers'); }
+    return { sheet: doc, answers: ans };
+  };
+
+  function answerBlock(doc, q, i) {
+    const lvl = RS.LEVEL_NAMES[q.level] || q.level;
+    const W1 = CW - 22;
+    const parts = q.parts ? q.parts.map((p, k) => ({ lab: '(' + String.fromCharCode(97 + k) + ')', q: p.q, a: p.a, w: p.w })) : [{ lab: '', q: null, a: q.a, w: q.w }];
+    const recap = q.q ? MT.layout(doc, q.q, W1, 8) : null;
+    const pl = parts.map((p) => ({
+      p,
+      q: p.q ? MT.layout(doc, p.q, W1 - 8, 8) : null,
+      w: (p.w || []).map((s) => MT.layout(doc, s, W1 - 12, 9)),
+      a: MT.layout(doc, '**Answer: ' + p.a + '**', W1 - 8, 9.5),
+    }));
+    const h = 2 + (recap ? recap.h + 1 : 0) + pl.reduce((s, x) => s + (x.q ? x.q.h : 0) + x.w.reduce((a, l) => a + l.h, 0) + x.a.h + 2, 0) + 2;
+    return {
+      h,
+      draw(y) {
+        font(doc, true, 9, INK); doc.text('Q' + (i + 1), L + 2, y + 4);
+        font(doc, false, 7.5, GREY); doc.text(lvl, L + 2, y + 7.5);
+        let yy = y + 1;
+        const x = L + 20;
+        if (recap) { MT.draw(doc, recap, x, yy, { color: GREY }); yy += recap.h + 1; }
+        for (const x2 of pl) {
+          if (x2.p.lab) { font(doc, true, 9, INK); doc.text(x2.p.lab, x, yy + 3.4); }
+          const xi = x + (x2.p.lab ? 8 : 0);
+          if (x2.q) { MT.draw(doc, x2.q, xi, yy, { color: GREY }); yy += x2.q.h; }
+          for (const l of x2.w) {
+            doc.setDrawColor(...FAINT); doc.setLineWidth(0.5); doc.line(xi + 1, yy + 0.5, xi + 1, yy + l.h - 0.3);
+            MT.draw(doc, l, xi + 4, yy); yy += l.h;
+          }
+          MT.draw(doc, x2.a, xi, yy, { color: [20, 110, 60] }); yy += x2.a.h + 2;
+        }
+        doc.setDrawColor(...FAINT); doc.setLineWidth(0.2); doc.line(L + 20, y + h - 1, R, y + h - 1);
+      },
+    };
+  }
+})();
