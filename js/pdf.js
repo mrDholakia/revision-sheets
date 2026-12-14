@@ -277,7 +277,7 @@
   /* ---------- public: build both PDFs ----------
      topics: [{ code, pages }] (or codes: ['7.03.01', …] for one page each). notes: true puts the notes, worked
      example and tips on each topic's first page with 2 questions; every other page is question-only with 4. */
-  RS.buildPDFs = async function ({ codes, topics, tier, sheetCode, pupil, notes = true, oneFile = false }) {
+  RS.buildPDFs = async function ({ codes, topics, tier, sheetCode, pupil, notes = true, oneFile = false, countOnly = false, compact = false }) {
     const fonts = await loadFonts();
     const tierName = (RS.TIERS[tier] || RS.TIERS.SC).name;
     const list = topics || codes.map((code) => ({ code, pages: 1 }));
@@ -290,12 +290,15 @@
     const totalPages = items.reduce((a, it) => a + it.pages, 0);
     const dateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
+    // countOnly: lay out just the answers, to say how many pages they need before the PDFs are made
+    if (countOnly) oneFile = false;
+
     /* sheet */
     const ansNote = oneFile ? 'Answers: at the end of this PDF' : 'Answers: separate PDF with the same sheet code';
     const doc = newDoc(fonts, 'Revision sheet ' + sheetCode);
     let pageNo = 0;
     const dashed = (y) => { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(L, y, R, y); doc.setLineDashPattern([], 0); };
-    for (const it of items) {
+    for (const it of countOnly ? [] : items) {
       curCode = it.code;
       const col = YEAR_COL[it.cat.year] || YEAR_COL[7];
       let qi = 0;
@@ -364,58 +367,87 @@
     let y = ansHeader();
     const pagesA = [];
     const newPage = () => { ans.addPage(); y = 12; };
+    const COLW = (CW - 6) / 2; // compact: two columns with a 6 mm gap
     for (const it of items) {
       const col = YEAR_COL[it.cat.year] || YEAR_COL[7];
-      const blocks = it.qs.map((q, i) => answerBlock(ans, q, i));
-      const need = 9 + blocks.reduce((a, b) => a + b.h, 0);
-      if (y + Math.min(need, 60) > 280) newPage();
+      const blocks = it.qs.map((q, i) => answerBlock(ans, q, i, compact, compact ? COLW : CW));
+      const need = 9 + blocks.reduce((a, b) => a + b.h, 0) / (compact ? 2 : 1);
+      // never leave a topic heading alone at the foot of a page
+      if (y + Math.max(10 + blocks[0].h, Math.min(need, compact ? 40 : 60)) > 280) newPage();
       ans.setFillColor(...tint(col, 0.9)); ans.rect(L, y, CW, 7, 'F');
       ans.setFillColor(...col); ans.rect(L, y, 1.2, 7, 'F');
       font(ans, true, 9.5, col); ans.text(it.code + '   ' + it.title, L + 4, y + 4.9);
       font(ans, false, 8, GREY); ans.text('Score:  ____ / ' + it.qs.length, R - 2, y + 4.9, { align: 'right' });
-      y += 9.5;
-      for (const b of blocks) {
-        if (y + b.h > 280) newPage();
-        b.draw(y); y += b.h;
+      y += compact ? 8.5 : 9.5;
+      if (!compact) {
+        for (const b of blocks) {
+          if (y + b.h > 280) newPage();
+          b.draw(y); y += b.h;
+        }
+      } else {
+        // two columns, read down the left then down the right; a long topic carries on over the page
+        let rest = blocks.slice();
+        while (rest.length) {
+          if (y + rest[0].h > 280) newPage();
+          const avail = 280 - y, half = rest.reduce((a, b) => a + b.h, 0) / 2;
+          let lh = 0, k = 0;
+          while (k < rest.length && lh + rest[k].h <= avail && (k === 0 || lh + rest[k].h / 2 <= half)) lh += rest[k++].h;
+          const left = rest.slice(0, k); rest = rest.slice(k);
+          let rh = 0, m = 0;
+          while (m < rest.length && rh + rest[m].h <= avail) rh += rest[m++].h;
+          const right = rest.slice(0, m); rest = rest.slice(m);
+          let yl = y; for (const b of left) { b.draw(yl, L); yl += b.h; }
+          let yr = y; for (const b of right) { b.draw(yr, L + COLW + 6); yr += b.h; }
+          if (right.length) { ans.setDrawColor(...FAINT); ans.setLineWidth(0.2); ans.line(L + COLW + 3, y, L + COLW + 3, Math.max(yl, yr) - 1); }
+          y = Math.max(yl, yr);
+          if (rest.length) { newPage(); font(ans, true, 8, col); ans.text(it.code + '   ' + it.title + '  (continued)', L, y + 3); y += 6; }
+        }
       }
       y += 3;
     }
     const nA = ans.getNumberOfPages() - first + 1;
+    if (countOnly) return { sheetPages: totalPages, answerPages: nA };
     for (let p = 1; p <= nA; p++) { ans.setPage(first + p - 1); footer(ans, sheetCode, p, nA, 'Answers'); }
     return oneFile ? { sheet: doc, answers: null } : { sheet: doc, answers: ans };
   };
 
-  function answerBlock(doc, q, i) {
+  /* One answer. Full: the question again, working and answer, full width.
+     Compact (compact = true): no question text (it is on the sheet), in a column of width colW. */
+  function answerBlock(doc, q, i, compact = false, colW = CW) {
     const lvl = RS.LEVEL_NAMES[q.level] || q.level;
-    const W1 = CW - 22;
+    const gut = compact ? 13 : 20;
+    const W1 = colW - gut - 2;
     const parts = q.parts ? q.parts.map((p, k) => ({ lab: '(' + String.fromCharCode(97 + k) + ')', q: p.q, a: p.a, w: p.w })) : [{ lab: '', q: null, a: q.a, w: q.w }];
-    const recap = q.q ? MT.layout(doc, q.q, W1, 8) : null;
+    const lab = compact ? 6 : 8;
+    const recap = q.q && !compact ? MT.layout(doc, q.q, W1, 8) : null;
     const pl = parts.map((p) => ({
       p,
-      q: p.q ? MT.layout(doc, p.q, W1 - 8, 8) : null,
-      w: (p.w || []).map((s) => MT.layout(doc, s, W1 - 12, 9)),
-      a: MT.layout(doc, '**Answer: ' + p.a + '**', W1 - 8, 9.5),
+      q: p.q && !compact ? MT.layout(doc, p.q, W1 - lab, 8) : null,
+      w: (p.w || []).map((s) => MT.layout(doc, s, W1 - lab - 4, compact ? 8.5 : 9)),
+      a: MT.layout(doc, compact ? '**' + p.a + '**' : '**Answer: ' + p.a + '**', W1 - lab, compact ? 9 : 9.5),
     }));
-    const h = 2 + (recap ? recap.h + 1 : 0) + pl.reduce((s, x) => s + (x.q ? x.q.h : 0) + x.w.reduce((a, l) => a + l.h, 0) + x.a.h + 2, 0) + 2;
+    const gap = compact ? 1 : 2;
+    const inner = pl.reduce((s, x) => s + (x.q ? x.q.h : 0) + x.w.reduce((a, l) => a + l.h, 0) + x.a.h + gap, 0);
+    const h = Math.max(compact ? 10 : 0, 2 + (recap ? recap.h + 1 : 0) + inner + (compact ? 1 : 2));
     return {
       h,
-      draw(y) {
-        font(doc, true, 9, INK); doc.text('Q' + (i + 1), L + 2, y + 4);
-        font(doc, false, 7.5, GREY); doc.text(lvl, L + 2, y + 7.5);
+      draw(y, x0 = L) {
+        font(doc, true, 9, INK); doc.text('Q' + (i + 1), x0 + 1, y + 4);
+        font(doc, false, compact ? 6.5 : 7.5, GREY); doc.text(lvl, x0 + 1, y + 7.3);
         let yy = y + 1;
-        const x = L + 20;
+        const x = x0 + gut;
         if (recap) { MT.draw(doc, recap, x, yy, { color: GREY }); yy += recap.h + 1; }
         for (const x2 of pl) {
-          if (x2.p.lab) { font(doc, true, 9, INK); doc.text(x2.p.lab, x, yy + 3.4); }
-          const xi = x + (x2.p.lab ? 8 : 0);
+          if (x2.p.lab) { font(doc, true, compact ? 8.5 : 9, INK); doc.text(x2.p.lab, x, yy + 3.4); }
+          const xi = x + (x2.p.lab ? lab : 0);
           if (x2.q) { MT.draw(doc, x2.q, xi, yy, { color: GREY }); yy += x2.q.h; }
           for (const l of x2.w) {
             doc.setDrawColor(...FAINT); doc.setLineWidth(0.5); doc.line(xi + 1, yy + 0.5, xi + 1, yy + l.h - 0.3);
             MT.draw(doc, l, xi + 4, yy); yy += l.h;
           }
-          MT.draw(doc, x2.a, xi, yy, { color: [20, 110, 60] }); yy += x2.a.h + 2;
+          MT.draw(doc, x2.a, xi, yy, { color: [20, 110, 60] }); yy += x2.a.h + gap;
         }
-        doc.setDrawColor(...FAINT); doc.setLineWidth(0.2); doc.line(L + 20, y + h - 1, R, y + h - 1);
+        doc.setDrawColor(...FAINT); doc.setLineWidth(0.2); doc.line(x0 + gut, y + h - 0.6, x0 + colW, y + h - 0.6);
       },
     };
   }

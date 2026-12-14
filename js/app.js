@@ -1,12 +1,12 @@
 /* Picker UI for the revision sheet maker. */
 (function () {
-  const MAX = 8;
   const RS = window.RS;
+  const PER = RS.MAX_TOPIC_PAGES; // most pages of one topic; no limit on the whole sheet
   const CAT = window.CATALOGUE;
   RS.catalogueByCode = Object.fromEntries(CAT.map((c) => [c.code, c]));
   const ready = (code) => !!RS.topics[code];
   const $ = (id) => document.getElementById(id);
-  // the sheet: [{ code, pages }]; MAX counts pages
+  // the sheet: [{ code, pages }]
   const selected = [];
   const has = (code) => selected.some((x) => x.code === code);
   const total = () => selected.reduce((a, x) => a + x.pages, 0);
@@ -56,7 +56,6 @@
     const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
     const code = cb.dataset.code;
     if (cb.checked) {
-      if (total() >= MAX) { cb.checked = false; flash(`Your sheet is full (${MAX} pages). Remove a page first.`); return; }
       selected.push({ code, pages: 1 });
     } else removeCode(code);
     renderSelected();
@@ -64,20 +63,54 @@
 
   function flash(msg) { $('codeMsg').textContent = msg; }
 
-  function renderSelected() {
-    const n = total(), full = n >= MAX;
-    $('count').textContent = `${n} / ${MAX} pages`;
-    $('mcount').textContent = `${n} / ${MAX} pages`;
+  /* ---------- page totals ----------
+     The sheet code is chosen as soon as the sheet changes, so the answer pages can be counted exactly
+     (their length depends on the questions) before the PDFs are made. */
+  let pending = null, countTimer = 0;
+  const tierNow = () => document.querySelector('input[name=tier]:checked').value;
+  const plural = (n) => `${n} page${n === 1 ? '' : 's'}`;
+  function sheetKey() { return JSON.stringify([RS.sortTopics(selected), tierNow(), notesOn()]); }
+  function showCount() {
+    const n = total(), a = pending && pending.answers, one = !$('twoFiles').checked;
+    let text;
+    if (!n) text = '0 pages';
+    else if (one) text = a == null ? `${plural(n)} + answers` : `${plural(n + a)} in all`;
+    else text = a == null ? `Sheet ${plural(n)} · answers …` : `Sheet ${plural(n)} · answers ${plural(a)}`;
+    $('count').textContent = text;
+    $('mcount').textContent = text;
+    $('count').title = n && a != null ? `${plural(n)} of questions and ${plural(a)} of answers` : '';
+  }
+  const compactOn = () => $('compact').checked;
+  function refreshCount(code, recount) {
+    const key = sheetKey();
+    if (!selected.length) pending = null;
+    else if (code || recount || !pending || pending.key !== key) {
+      const keep = recount && pending && pending.key === key ? pending.code : null;
+      pending = { key, code: code || keep || RS.makeSheetCode({ topics: selected, tier: tierNow(), notes: notesOn() }), answers: null };
+      clearTimeout(countTimer);
+      const job = pending;
+      countTimer = setTimeout(async () => {
+        try {
+          const r = await RS.buildPDFs({ topics: RS.sortTopics(selected), tier: tierNow(), sheetCode: job.code, notes: notesOn(), compact: compactOn(), countOnly: true });
+          if (pending === job) { job.answers = r.answerPages; showCount(); }
+        } catch (e) { console.error(e); }
+      }, 250);
+    }
+    showCount();
+  }
+
+  function renderSelected(code) {
+    refreshCount(typeof code === 'string' ? code : undefined);
     $('make').disabled = !selected.length;
     $('notesHelp').textContent = notesOn() ? 'On: each topic starts with notes and 2 questions. + adds a page of 4 more.' : 'Off: questions only, 4 on every page.';
     $('chips').innerHTML = selected.length
       ? selected.map(({ code: c, pages }) => {
         const title = esc((RS.topics[c] && RS.topics[c].title) || RS.catalogueByCode[c].title);
-        const nq = RS.questionCount(pages, notesOn());
+        const nq = RS.questionCount(pages, notesOn()), full = pages >= PER;
         return `<div class="chip"><b>${c}</b><span>${title}</span><div class="stepper">
           <button type="button" data-dec="${c}" aria-label="${pages > 1 ? 'One page fewer of' : 'Remove'} ${c}" title="${pages > 1 ? 'One page fewer' : 'Remove this topic'}">−</button>
           <span class="n" aria-live="polite"><b>${pages}</b>${pages > 1 ? 'pages' : 'page'}<br>${nq} Qs</span>
-          <button type="button" data-inc="${c}" aria-label="Add a page of ${c}" title="${full ? 'Your sheet is full' : 'Add a page of questions'}" ${full ? 'disabled' : ''}>+</button>
+          <button type="button" data-inc="${c}" aria-label="Add a page of ${c}" title="${full ? `Most for one topic: ${PER} pages` : 'Add a page of questions'}" ${full ? 'disabled' : ''}>+</button>
         </div></div>`;
       }).join('')
       : '<div class="empty">Tick topics on the left, or add codes from a test.</div>';
@@ -86,34 +119,38 @@
   }
   $('chips').addEventListener('click', (e) => {
     const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
-    if (inc) { const x = selected.find((s) => s.code === inc.dataset.inc); if (x && total() < MAX) x.pages++; }
+    if (inc) { const x = selected.find((s) => s.code === inc.dataset.inc); if (x && x.pages < PER) x.pages++; }
     else if (dec) { const x = selected.find((s) => s.code === dec.dataset.dec); if (x) { if (x.pages > 1) x.pages--; else removeCode(x.code); } }
     else return;
     flash(''); renderSelected();
   });
-  $('notes').addEventListener('change', renderSelected);
+  $('notes').addEventListener('change', () => renderSelected());
+  document.querySelectorAll('input[name=tier]').forEach((r) => r.addEventListener('change', () => refreshCount()));
   // one or two files: a device setting, remembered on this device (not part of the sheet code)
   try { if (localStorage.getItem('rs-files') === '1') $('twoFiles').checked = false; } catch (e) {}
   const filesHelp = () => { $('filesHelp').textContent = $('twoFiles').checked ? 'On: two PDFs, the sheet and the answers' : 'Off: one PDF, answers on the last pages'; };
-  $('twoFiles').addEventListener('change', () => { filesHelp(); try { localStorage.setItem('rs-files', $('twoFiles').checked ? '2' : '1'); } catch (e) {} });
+  $('twoFiles').addEventListener('change', () => { filesHelp(); showCount(); try { localStorage.setItem('rs-files', $('twoFiles').checked ? '2' : '1'); } catch (e) {} });
   filesHelp();
+  // compact answers: also a device setting
+  try { if (localStorage.getItem('rs-compact') === '1') $('compact').checked = true; } catch (e) {}
+  const compactHelp = () => { $('compactHelp').textContent = compactOn() ? 'On: answers and working only, in two columns' : 'Off: each answer repeats its question'; };
+  $('compact').addEventListener('change', () => { compactHelp(); try { localStorage.setItem('rs-compact', compactOn() ? '1' : '0'); } catch (e) {} refreshCount(undefined, true); });
+  compactHelp();
 
   /* ---------- codes from a test ---------- */
   function addCodes(text) {
     const found = (text.match(/\d\.\d{2}\.\d{2}[a-c]?/g) || []);
-    const added = [], notReady = [], unknown = [], full = [];
+    const added = [], notReady = [], unknown = [];
     for (const c of found) {
       if (has(c) || added.includes(c)) continue;
       if (!RS.catalogueByCode[c]) unknown.push(c);
       else if (!ready(c)) notReady.push(c);
-      else if (total() >= MAX) full.push(c);
       else { selected.push({ code: c, pages: 1 }); added.push(c); }
     }
     const bits = [];
     if (added.length) bits.push(`Added ${added.join(', ')}.`);
     if (notReady.length) bits.push(`Not ready yet: ${notReady.join(', ')}.`);
     if (unknown.length) bits.push(`Not recognised: ${unknown.join(', ')}.`);
-    if (full.length) bits.push(`No room for ${full.join(', ')} (max ${MAX} pages).`);
     if (!found.length) bits.push('Codes look like 7.03.05.');
     flash(bits.join(' '));
     if (added.length) { year = RS.catalogueByCode[added[0]].year; document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', +t.dataset.y === year)); }
@@ -126,9 +163,10 @@
   /* ---------- make PDFs ---------- */
   let urls = [];
   $('make').addEventListener('click', async () => {
-    const tier = document.querySelector('input[name=tier]:checked').value;
+    const tier = tierNow();
     const topics = RS.sortTopics(selected).map((x) => ({ ...x })); // curriculum order, as a rebuilt sheet uses
-    const sheetCode = RS.makeSheetCode({ topics, tier, notes: notesOn() });
+    // use the code the page totals were counted with
+    const sheetCode = pending && pending.key === sheetKey() ? pending.code : RS.makeSheetCode({ topics, tier, notes: notesOn() });
     await make(topics, tier, sheetCode, notesOn());
   });
 
@@ -136,7 +174,7 @@
     const btn = $('make'); btn.disabled = true; btn.textContent = 'Making your PDFs…';
     try {
       const oneFile = !$('twoFiles').checked;
-      const { sheet, answers } = await RS.buildPDFs({ topics, tier, sheetCode, notes, oneFile, pupil: $('pupil').value.trim() });
+      const { sheet, answers } = await RS.buildPDFs({ topics, tier, sheetCode, notes, oneFile, compact: compactOn(), pupil: $('pupil').value.trim() });
       urls.forEach(URL.revokeObjectURL);
       const sUrl = URL.createObjectURL(sheet.output('blob')), aUrl = answers ? URL.createObjectURL(answers.output('blob')) : null;
       urls = [sUrl, aUrl].filter(Boolean);
@@ -171,7 +209,7 @@
     $('sheetInput').value = d.code;
     const pages = d.topics.reduce((a, x) => a + x.pages, 0);
     $('sheetMsg').textContent = `Sheet ${d.code}: ${d.topics.map((t) => t.code).join(', ')} · ${pages} page${pages > 1 ? 's' : ''} · ${RS.TIERS[d.tier].name}${d.notes ? '' : ' · no notes'}.`;
-    renderUnits(); renderSelected();
+    renderUnits(); renderSelected(d.code);
     make(d.topics.map((x) => ({ ...x })), d.tier, d.code, d.notes);
     return true;
   }
@@ -185,15 +223,14 @@
     for (const item of h.get('s').split(',')) {
       const [c, p] = item.split('*');
       if (!ready(c) || has(c)) continue;
-      const pages = Math.max(1, Math.min(+p || 1, MAX - total()));
-      if (total() + pages <= MAX) selected.push({ code: c, pages });
+      selected.push({ code: c, pages: Math.max(1, Math.min(+p || 1, PER)) });
     }
     const tierIn = RS.TIERS[h.get('t')] ? h.get('t') : 'SC';
     document.querySelector(`input[name=tier][value=${tierIn}]`).checked = true;
     if (h.get('n') === '0') $('notes').checked = false;
     if (selected.length) year = RS.catalogueByCode[selected[0].code].year;
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', +t.dataset.y === year));
-    if (h.get('c')) { renderUnits(); renderSelected(); make(selected.map((x) => ({ ...x })), tierIn, h.get('c'), notesOn()); }
+    if (h.get('c')) { renderUnits(); renderSelected(h.get('c')); make(selected.map((x) => ({ ...x })), tierIn, h.get('c'), notesOn()); }
   }
   renderUnits(); renderSelected();
   window.__RS_make = make; // used by the test harness

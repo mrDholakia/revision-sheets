@@ -16,7 +16,7 @@ fresh.
 **Sheet codes carry the whole sheet.** The code printed on a sheet (e.g. `K7QM-2RZD`) holds its topics,
 pages, level, notes setting and a random number, plus a check character. Typing it into "Got a sheet code?"
 rebuilds exactly the same sheet and answers on any device. Codes grow with the sheet, but topics close
-together cost little: 7 characters for one topic, about 9 for up to eight topics from one unit, at most 20. `js/codebook.js` is the fixed topic list the codes refer to: **append only**.
+together cost little: 7 characters for one topic, about 9 for eight topics from one unit. There is no page limit. `js/codebook.js` is the fixed topic list the codes refer to: **append only**.
 
 ## Files
 - `index.html`, `js/app.js`: the picker page

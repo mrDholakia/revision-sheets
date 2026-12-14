@@ -108,7 +108,7 @@
   <header class="top">
     <div>
       <h1>Revision sheet maker</h1>
-      <p class="sub">Choose the things you want to get better at, up to 8 pages. Each topic starts with notes, a worked example and tips, then two questions. Press + for a page of 4 more questions, or switch the notes off for questions only. The answers come as a separate PDF, or at the end of the same one.</p>
+      <p class="sub">Choose the things you want to get better at. Each topic starts with notes, a worked example and tips, then two questions. Press + for a page of 4 more questions, or switch the notes off for questions only. The answers come as a separate PDF, or at the end of the same one.</p>
     </div>
     <a class="popout" id="popout" href="#" target="_blank" rel="noopener">Open full screen ↗</a>
   </header>
@@ -139,12 +139,14 @@
     </main>
 
     <aside class="card" id="panel" aria-labelledby="sheeth">
-      <h2 id="sheeth">Your sheet <span class="count" id="count">0 / 8 pages</span></h2>
+      <h2 id="sheeth">Your sheet <span class="count" id="count">0 pages</span></h2>
       <div class="chips" id="chips"></div>
       <label class="switch"><span><strong>Notes and worked example</strong><small id="notesHelp">On: each topic starts with notes and 2 questions</small></span>
         <input type="checkbox" id="notes" checked><span class="track" aria-hidden="true"></span></label>
       <label class="switch"><span><strong>Answers in a separate file</strong><small id="filesHelp">On: two PDFs, the sheet and the answers</small></span>
         <input type="checkbox" id="twoFiles" checked><span class="track" aria-hidden="true"></span></label>
+      <label class="switch"><span><strong>Compact answers</strong><small id="compactHelp">Off: each answer repeats its question</small></span>
+        <input type="checkbox" id="compact"><span class="track" aria-hidden="true"></span></label>
       <div style="font-size:13px;color:var(--muted)">Question level</div>
       <div class="tiers" role="radiogroup" aria-label="Question level">
         <label class="tier"><input type="radio" name="tier" value="SC" checked><strong>Support + Core</strong><small>Gentler questions first, then standard ones</small></label>
@@ -161,70 +163,70 @@
     </aside>
   </div>
 </div>
-<div class="mobilebar"><span class="count" id="mcount">0 / 8 chosen</span><button class="primary" id="mgo">Your sheet ↓</button></div>
+<div class="mobilebar"><span class="count" id="mcount">0 pages</span><button class="primary" id="mgo">Your sheet ↓</button></div>
 
 <script src="lib/jspdf.umd.min.js"></script>
-<script src="catalogue.js?v=20261214d"></script>
-<script src="js/engine.js?v=20261214d"></script>
-<script src="js/codebook.js?v=20261214d"></script>
-<script src="js/mathtext.js?v=20261214d"></script>
-<script src="js/pdf.js?v=20261214d"></script>
-<script src="content/y5-01.js?v=20261214d"></script>
-<script src="content/y5-02.js?v=20261214d"></script>
-<script src="content/y5-03.js?v=20261214d"></script>
-<script src="content/y5-04.js?v=20261214d"></script>
-<script src="content/y5-05.js?v=20261214d"></script>
-<script src="content/y5-06.js?v=20261214d"></script>
-<script src="content/y5-07.js?v=20261214d"></script>
-<script src="content/y5-08.js?v=20261214d"></script>
-<script src="content/y5-09.js?v=20261214d"></script>
-<script src="content/y5-10.js?v=20261214d"></script>
-<script src="content/y5-11.js?v=20261214d"></script>
-<script src="content/y5-12.js?v=20261214d"></script>
-<script src="content/y5-13.js?v=20261214d"></script>
-<script src="content/y5-14.js?v=20261214d"></script>
-<script src="content/y5-15.js?v=20261214d"></script>
-<script src="content/y5-16.js?v=20261214d"></script>
-<script src="content/y6-01.js?v=20261214d"></script>
-<script src="content/y6-02.js?v=20261214d"></script>
-<script src="content/y6-03.js?v=20261214d"></script>
-<script src="content/y6-04.js?v=20261214d"></script>
-<script src="content/y6-05.js?v=20261214d"></script>
-<script src="content/y6-06.js?v=20261214d"></script>
-<script src="content/y6-07.js?v=20261214d"></script>
-<script src="content/y6-08.js?v=20261214d"></script>
-<script src="content/y6-09.js?v=20261214d"></script>
-<script src="content/y6-10.js?v=20261214d"></script>
-<script src="content/y6-11.js?v=20261214d"></script>
-<script src="content/y6-12.js?v=20261214d"></script>
-<script src="content/y6-13.js?v=20261214d"></script>
-<script src="content/y7-01.js?v=20261214d"></script>
-<script src="content/y7-02.js?v=20261214d"></script>
-<script src="content/y7-03.js?v=20261214d"></script>
-<script src="content/y7-04.js?v=20261214d"></script>
-<script src="content/y7-05.js?v=20261214d"></script>
-<script src="content/y7-06.js?v=20261214d"></script>
-<script src="content/y7-07.js?v=20261214d"></script>
-<script src="content/y7-08.js?v=20261214d"></script>
-<script src="content/y7-09.js?v=20261214d"></script>
-<script src="content/y7-10.js?v=20261214d"></script>
-<script src="content/y7-11.js?v=20261214d"></script>
-<script src="content/y7-12.js?v=20261214d"></script>
-<script src="content/y7-13.js?v=20261214d"></script>
-<script src="content/y7-14.js?v=20261214d"></script>
-<script src="content/y7-15.js?v=20261214d"></script>
-<script src="content/y7-16.js?v=20261214d"></script>
-<script src="content/y7-17.js?v=20261214d"></script>
-<script src="content/y7-18.js?v=20261214d"></script>
-<script src="content/y7-19.js?v=20261214d"></script>
-<script src="content/y8-01.js?v=20261214d"></script>
-<script src="content/y8-02.js?v=20261214d"></script>
-<script src="content/y8-03.js?v=20261214d"></script>
-<script src="content/y8-04.js?v=20261214d"></script>
-<script src="content/y8-05.js?v=20261214d"></script>
-<script src="content/y8-06.js?v=20261214d"></script>
-<script src="content/y8-07.js?v=20261214d"></script>
-<script src="content/y8-08.js?v=20261214d"></script>
-<script src="js/app.js?v=20261214d"></script>
+<script src="catalogue.js?v=20261214e"></script>
+<script src="js/engine.js?v=20261214e"></script>
+<script src="js/codebook.js?v=20261214e"></script>
+<script src="js/mathtext.js?v=20261214e"></script>
+<script src="js/pdf.js?v=20261214e"></script>
+<script src="content/y5-01.js?v=20261214e"></script>
+<script src="content/y5-02.js?v=20261214e"></script>
+<script src="content/y5-03.js?v=20261214e"></script>
+<script src="content/y5-04.js?v=20261214e"></script>
+<script src="content/y5-05.js?v=20261214e"></script>
+<script src="content/y5-06.js?v=20261214e"></script>
+<script src="content/y5-07.js?v=20261214e"></script>
+<script src="content/y5-08.js?v=20261214e"></script>
+<script src="content/y5-09.js?v=20261214e"></script>
+<script src="content/y5-10.js?v=20261214e"></script>
+<script src="content/y5-11.js?v=20261214e"></script>
+<script src="content/y5-12.js?v=20261214e"></script>
+<script src="content/y5-13.js?v=20261214e"></script>
+<script src="content/y5-14.js?v=20261214e"></script>
+<script src="content/y5-15.js?v=20261214e"></script>
+<script src="content/y5-16.js?v=20261214e"></script>
+<script src="content/y6-01.js?v=20261214e"></script>
+<script src="content/y6-02.js?v=20261214e"></script>
+<script src="content/y6-03.js?v=20261214e"></script>
+<script src="content/y6-04.js?v=20261214e"></script>
+<script src="content/y6-05.js?v=20261214e"></script>
+<script src="content/y6-06.js?v=20261214e"></script>
+<script src="content/y6-07.js?v=20261214e"></script>
+<script src="content/y6-08.js?v=20261214e"></script>
+<script src="content/y6-09.js?v=20261214e"></script>
+<script src="content/y6-10.js?v=20261214e"></script>
+<script src="content/y6-11.js?v=20261214e"></script>
+<script src="content/y6-12.js?v=20261214e"></script>
+<script src="content/y6-13.js?v=20261214e"></script>
+<script src="content/y7-01.js?v=20261214e"></script>
+<script src="content/y7-02.js?v=20261214e"></script>
+<script src="content/y7-03.js?v=20261214e"></script>
+<script src="content/y7-04.js?v=20261214e"></script>
+<script src="content/y7-05.js?v=20261214e"></script>
+<script src="content/y7-06.js?v=20261214e"></script>
+<script src="content/y7-07.js?v=20261214e"></script>
+<script src="content/y7-08.js?v=20261214e"></script>
+<script src="content/y7-09.js?v=20261214e"></script>
+<script src="content/y7-10.js?v=20261214e"></script>
+<script src="content/y7-11.js?v=20261214e"></script>
+<script src="content/y7-12.js?v=20261214e"></script>
+<script src="content/y7-13.js?v=20261214e"></script>
+<script src="content/y7-14.js?v=20261214e"></script>
+<script src="content/y7-15.js?v=20261214e"></script>
+<script src="content/y7-16.js?v=20261214e"></script>
+<script src="content/y7-17.js?v=20261214e"></script>
+<script src="content/y7-18.js?v=20261214e"></script>
+<script src="content/y7-19.js?v=20261214e"></script>
+<script src="content/y8-01.js?v=20261214e"></script>
+<script src="content/y8-02.js?v=20261214e"></script>
+<script src="content/y8-03.js?v=20261214e"></script>
+<script src="content/y8-04.js?v=20261214e"></script>
+<script src="content/y8-05.js?v=20261214e"></script>
+<script src="content/y8-06.js?v=20261214e"></script>
+<script src="content/y8-07.js?v=20261214e"></script>
+<script src="content/y8-08.js?v=20261214e"></script>
+<script src="js/app.js?v=20261214e"></script>
 </body>
 </html>
