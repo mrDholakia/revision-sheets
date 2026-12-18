@@ -48,6 +48,10 @@
   }
   const cross = (d, x, y) => { d.line(x - 0.9, y - 0.9, x + 0.9, y + 0.9, { w: 0.3 }); d.line(x - 0.9, y + 0.9, x + 0.9, y - 0.9, { w: 0.3 }); };
   const quad = (a, bb, c) => ex([[a, 'x^2'], [bb, 'x'], [c, '']]);
+  /** how many units of y the graph needs, counting the x-axis (y = 0) */
+  const span = (ys) => Math.max(0, ...ys) - Math.min(0, ...ys);
+  /** the squared-paper panel is about 12 squares wide and 9 high: at 2 units to a square, 18 units of y fit */
+  const SCALE = 'Use 1 square for 2 units on the y-axis.';
 
   topic('7.17.01', {
     title: 'Tables of values for curves',
@@ -67,16 +71,16 @@
     tips: ['When x = −2, 2x^2 = 2 × 4 = 8, not (−4)^2 = 16.', 'For y = ax^2 + c, use symmetry to check: from −3 to 3, the y-values read the same from both ends.'],
     support: (r) => {
       const v = r.int(1, 3);
-      let lab, f, w0;
-      if (v === 1) { const k = r.int(2, 3); lab = k + 'x^2'; f = (x) => k * x * x; w0 = k + ' × (−3)^2 = ' + k + ' × 9 = ' + 9 * k; }
-      else { const c = r.nz(-5, 5); lab = ex([[1, 'x^2'], [c, '']]); f = (x) => x * x + c; w0 = '(−3)^2 ' + sg(c) + ' = 9 ' + sg(c) + ' = ' + n(9 + c); }
+      let lab, f, wk;
+      if (v === 1) { const k = r.int(2, 3); lab = k + 'x^2'; f = (x) => k * x * x; wk = (x) => k + ' × (' + n(x) + ')^2 = ' + k + ' × ' + x * x + ' = ' + k * x * x; }
+      else { const c = r.nz(-5, 5); lab = ex([[1, 'x^2'], [c, '']]); f = (x) => x * x + c; wk = (x) => '(' + n(x) + ')^2 ' + sg(c) + ' = ' + x * x + ' ' + sg(c) + ' = ' + n(x * x + c); }
       const ys = XS.map(f);
       const shown = XS.map((x, i) => (x === 0 || x === 3 ? n(ys[i]) : ''));
       return {
         q: 'Complete the table of values for y = ' + lab + '.',
         diagram: { w: 64, h: 10, draw: (d) => table(d, 0, 0, [['x', ...XS.map(n)], ['y', ...shown]], 7.2, 4.8, 13.5) },
         a: 'y = ' + list(ys),
-        w: ['x = −3:  ' + w0, 'x = −1:  ' + n(ys[2]) + ';  the other values match by symmetry'],
+        w: [-3, -2, -1].map((x) => 'x = ' + n(x) + ':  ' + wk(x)).concat(['x = 1 and x = 2 give the same y as x = −1 and x = −2 (symmetry)']),
       };
     },
     core: (r) => {
@@ -120,16 +124,17 @@
     support: (r) => {
       const c = r.nz(-5, 5), ys = XS.map((x) => x * x + c);
       return {
-        q: 'For the graph of y = ' + ex([[1, 'x^2'], [c, '']]) + ':\n(a) complete a table of values for x from −3 to 3\n(b) plot the points on the grid and join them with a smooth curve\n(c) write down the coordinates of the minimum point.',
+        q: 'For the graph of y = ' + ex([[1, 'x^2'], [c, '']]) + ':\n(a) complete a table of values for x from −3 to 3\n(b) plot the points on the grid and join them with a smooth curve\n(c) write down the coordinates of the minimum point.\n' + SCALE,
         a: '(a) y = ' + list(ys) + '   (c) ' + pt(0, c),
         w: ['x = −3:  (−3)^2 ' + sg(c) + ' = 9 ' + sg(c) + ' = ' + n(ys[0]), '(b) A smooth U-shaped curve through all 7 points', '(c) The lowest point is where x = 0: y = ' + n(c)],
       };
     },
     core: (r) => {
-      const k = r.int(2, 3), c = r.nz(-6, 4), xs = k === 2 ? XS : [-2, -1, 0, 1, 2], ys = xs.map((x) => k * x * x + c);
+      // y-values (and 0) must fit in 18 units: 2x^2 + c for x from −3 to 3 already spans 18, so c is negative there
+      const k = r.int(2, 3), c = k === 2 ? r.int(-8, -1) : r.nz(-6, 4), xs = k === 2 ? XS : [-2, -1, 0, 1, 2], ys = xs.map((x) => k * x * x + c);
       const p = r.int(1, 2), V = k * p * p + c;
       return {
-        q: 'For the graph of y = ' + ex([[k, 'x^2'], [c, '']]) + ':\n(a) complete a table of values for x from ' + n(xs[0]) + ' to ' + n(xs[xs.length - 1]) + '\n(b) plot the points on the grid and draw the curve\n(c) find both values of x where y = ' + n(V) + '.',
+        q: 'For the graph of y = ' + ex([[k, 'x^2'], [c, '']]) + ':\n(a) complete a table of values for x from ' + n(xs[0]) + ' to ' + n(xs[xs.length - 1]) + '\n(b) plot the points on the grid and draw the curve\n(c) find both values of x where y = ' + n(V) + '.\n' + SCALE,
         a: '(a) y = ' + list(ys) + '   (c) x = ' + n(-p) + ' and x = ' + p,
         w: ['x = ' + n(xs[0]) + ':  ' + k + ' × ' + xs[0] * xs[0] + ' ' + sg(c) + ' = ' + n(ys[0]), '(b) A smooth U-shaped curve, symmetrical about x = 0, with minimum point ' + pt(0, c), '(c) y = ' + n(V) + ' in the table when x = ' + n(-p) + ' and x = ' + p],
       };
@@ -144,12 +149,14 @@
   });
 
   /** Pick a curve y = x^2 + bx + c and line y = mx + q meeting at x = r1, r2 (integers in [−3, 3]). */
-  function meet(r, bChoices, cLo, cHi) {
-    let r1, r2, bb, c, m, q;
+  function meet(r, bChoices, cLo, cHi, maxSpan) {
+    let r1, r2, bb, c, m, q, k = 0;
+    const fits = () => !maxSpan || span(XS.map((x) => x * x + bb * x + c).concat(XS.map((x) => m * x + q))) <= maxSpan;
     do {
       r1 = r.int(-3, 2); r2 = r.int(r1 + 1, 3); bb = r.pick(bChoices); c = r.int(cLo, cHi);
       m = bb + r1 + r2; q = c - r1 * r2;
-    } while ((m === 0 && q === 0) || Math.abs(m) > 4);
+    } while (((m === 0 && q === 0) || Math.abs(m) > 4 || !fits()) && ++k < 2000);
+    if (k >= 2000) { r1 = -1; r2 = 2; bb = bChoices[0]; c = Math.max(cLo, Math.min(cHi, -1)); m = bb + 1; q = c + 2; } // never reached in testing
     const f = (x) => x * x + bb * x + c, g = (x) => m * x + q;
     return { r1, r2, bb, c, m, q, f, g, P1: pt(r1, f(r1)), P2: pt(r2, f(r2)), curve: 'y = ' + quad(1, bb, c), line: 'y = ' + ex([[m, 'x'], [q, '']]) };
   }
@@ -181,18 +188,18 @@
       };
     },
     core: (r) => {
-      const G = meet(r, [0], -4, 3);
+      const G = meet(r, [0], -4, 3, 18);
       return {
-        q: 'Here are two equations:  ' + G.curve + '  and  ' + G.line + '.\n(a) Complete a table of values for each equation for x from −3 to 3.\n(b) Draw both graphs on the same axes on the grid.\n(c) Write down the coordinates of the two points where they cross.',
+        q: 'Here are two equations:  ' + G.curve + '  and  ' + G.line + '.\n(a) Complete a table of values for each equation for x from −3 to 3.\n(b) Draw both graphs on the same axes on the grid. ' + SCALE + '\n(c) Write down the coordinates of the two points where they cross.',
         a: '(c) ' + G.P1 + ' and ' + G.P2,
         w: ['(a) Curve: y = ' + list(XS.map(G.f)), 'Line: y = ' + list(XS.map(G.g)), '(c) The y-values are equal at x = ' + n(G.r1) + ' and x = ' + n(G.r2)],
       };
     },
     extend: (r) => {
-      const G = meet(r, [-2, -1, 1, 2], -3, 3);
+      const G = meet(r, [-2, -1, 1, 2], -3, 3, 18);
       const A2 = G.bb - G.m, C2 = G.c - G.q, eq = ex([[1, 'x^2'], [A2, 'x'], [C2, '']]) + ' = 0';
       return {
-        q: 'Here are two equations:  ' + G.curve + '  and  ' + G.line + '.\n(a) Draw both graphs on the same axes for x from −3 to 3, on the grid. Find the coordinates of the two points where they cross.\n(b) Use your answer to solve ' + eq + '. Explain how you know.',
+        q: 'Here are two equations:  ' + G.curve + '  and  ' + G.line + '.\n(a) Draw both graphs on the same axes for x from −3 to 3, on the grid. ' + SCALE + ' Find the coordinates of the two points where they cross.\n(b) Use your answer to solve ' + eq + '. Explain how you know.',
         a: '(a) ' + G.P1 + ' and ' + G.P2 + '   (b) x = ' + n(G.r1) + ' or x = ' + n(G.r2),
         w: ['Curve: y = ' + list(XS.map(G.f)), 'Line: y = ' + list(XS.map(G.g)), 'Equal y-values at x = ' + n(G.r1) + ' and x = ' + n(G.r2), '(b) Where they cross, ' + quad(1, G.bb, G.c) + ' = ' + ex([[G.m, 'x'], [G.q, '']]) + '; rearranging gives ' + eq, 'Check x = ' + n(G.r2) + ':  ' + n(G.r2 * G.r2) + (A2 * G.r2 !== 0 ? ' ' + sg(A2 * G.r2) : '') + (C2 !== 0 ? ' ' + sg(C2) : '') + ' = 0 ✓'],
       };

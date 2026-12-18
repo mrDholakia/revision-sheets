@@ -399,7 +399,7 @@
       let h, m, k; do { h = r.int(2, 6); m = r.int(2, 7); k = r.int(2, 7); } while (m === k || gcd(m, k) !== 1 || h * m * k > 120);
       return { calc: false, parts: [
         { q: 'One lighthouse flashes every ' + a + ' seconds. Another flashes every ' + b + ' seconds. They flash together now. After how many seconds will they next flash together? Use prime factors.', a: L + ' seconds', w: vennW(a, b, V).concat(['LCM = ' + prod(V.onlyA.concat(V.both, V.onlyB)) + ' = ' + L]) },
-        { q: 'Two numbers have an HCF of ' + h + ' and an LCM of ' + h * m * k + '. One of the numbers is ' + h * m + '. Find the other number.', a: String(h * k), w: ['HCF × LCM = the two numbers multiplied', h + ' × ' + h * m * k + ' = ' + h * h * m * k, h * h * m * k + ' ÷ ' + h * m + ' = ' + h * k] },
+        { q: 'Two numbers have an HCF of ' + h + ' and an LCM of ' + h * m * k + '. One of the numbers is ' + h * m + '. Find the other number.', a: String(h * k), w: ['Think of the Venn diagram. The overlap multiplies to the HCF: ' + h, 'LCM = everything in the diagram = ' + h * m + ' × the primes only in the other number', 'Only in the other number: ' + h * m * k + ' ÷ ' + h * m + ' = ' + k, 'Other number = overlap × its own part = ' + h + ' × ' + k + ' = ' + h * k] },
       ] };
     },
   });

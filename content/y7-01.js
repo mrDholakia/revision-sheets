@@ -68,7 +68,8 @@
       const items = r.shuffle([{ v: fv, s: F.frac(fv, 100), w: F.frac(fv, 100) + ' = ' + fv + '%' }, { v: dv, s: n(dv / 100), w: n(dv / 100) + ' = ' + dv + '%' }, { v: pv, s: pv + '%' }]);
       const order = items.slice().sort((x, y) => x.v - y.v).map((x) => x.s).join(',  ');
       return { calc: false, parts: [
-        { q: 'Write ' + raw(p, 8) + ' as a decimal and as a percentage.', a: dec + ' = ' + pc + '%', w: ['Short division: ' + p + ' ÷ 8 = ' + dec, dec + ' × 100% = ' + pc + '%'] },
+        r.chance(0.5) ? { q: 'Write ' + raw(p, 8) + ' as a decimal and as a percentage.', a: dec + ' = ' + pc + '%', w: ['Short division: ' + p + ' ÷ 8 = ' + dec, dec + ' × 100% = ' + pc + '%'] }
+          : { q: 'Write ' + raw(ra, rb) + ' as a decimal.', a: rs, w: ['Short division: ' + ra + ' ÷ ' + rb + ' = ' + rs, 'The digits repeat forever: it is a recurring decimal'] },
         { q: 'Write these in order, smallest first:   ' + items.map((x) => x.s).join(',   '), a: order, w: ['Change them all to percentages:'].concat(items.filter((x) => x.w).map((x) => x.w)) },
       ] };
     },
@@ -229,7 +230,7 @@
       const q = r.pick([3, 4, 5, 7, 8]), A = mixed(r, 1, 4, [q]), B = mixed(r, 1, 3, [q]);
       const q2 = r.pick([2, 3, 4]), C = mixed(r, 1, 4, [q2]), D = mixed(r, 1, 3, [q2 * 2]);
       const s1 = addW(A.N, q, B.N, q, '+'), s2 = addW(C.N, C.q, D.N, D.q, '+');
-      return { calc: false, q: 'Work out. Give each answer as a mixed number.', parts: [
+      return { calc: false, q: 'Work out. Give each answer in its simplest form, as a mixed number where possible.', parts: [
         { q: A.s + ' + ' + B.s, a: ans(s1.n, s1.d), w: ['Improper: ' + A.imp + ' + ' + B.imp].concat(s1.w) },
         { q: C.s + ' + ' + D.s, a: ans(s2.n, s2.d), w: ['Improper: ' + C.imp + ' + ' + D.imp].concat(s2.w.slice(1)) },
       ] };
@@ -239,7 +240,7 @@
       let A, B; do { A = mixed(r, 1, 4, qs); B = mixed(r, 1, 3, qs); } while (A.q === B.q || lcm(A.q, B.q) > 24);
       let C, D; do { C = mixed(r, 3, 6, qs); D = mixed(r, 1, 2, qs); } while (C.q === D.q || lcm(C.q, D.q) > 24 || D.p / D.q <= C.p / C.q);
       const s1 = addW(A.N, A.q, B.N, B.q, '+'), s2 = addW(C.N, C.q, D.N, D.q, '−');
-      return { calc: false, q: 'Work out. Give each answer as a mixed number in its simplest form.', parts: [
+      return { calc: false, q: 'Work out. Give each answer in its simplest form, as a mixed number where possible.', parts: [
         { q: A.s + ' + ' + B.s, a: ans(s1.n, s1.d), w: ['Improper: ' + A.imp + ' + ' + B.imp].concat(s1.w.slice(1)) },
         { q: C.s + ' − ' + D.s, a: ans(s2.n, s2.d), w: ['Improper: ' + C.imp + ' − ' + D.imp].concat(s2.w.slice(1)) },
       ] };
@@ -248,7 +249,7 @@
       const qs = [2, 3, 4, 5, 6, 8];
       let A, T; do { A = mixed(r, 1, 4, qs); T = mixed(r, 5, 8, qs); } while (A.q === T.q || lcm(A.q, T.q) > 24);
       const s = addW(T.N, T.q, A.N, A.q, '−');
-      let P, Q; do { P = mixed(r, 3, 7, [2, 3, 4, 5, 8]); Q = mixed(r, 1, 3, [2, 3, 4, 5, 8]); } while (P.q === Q.q);
+      let P, Q; do { P = mixed(r, 4, 7, [2, 3, 4, 5, 8]); Q = mixed(r, 1, 3, [2, 3, 4, 5, 8]); } while (P.q === Q.q);
       const sum = addW(P.N, P.q, Q.N, Q.q, '+'), [sn, sd] = red(sum.n, sum.d);
       return { calc: false, parts: [
         { q: 'Find the missing number:   ' + A.s + ' + ☐ = ' + T.s, a: ans(s.n, s.d), w: ['☐ = ' + T.s + ' − ' + A.s + ' = ' + T.imp + ' − ' + A.imp].concat(s.w.slice(1)) },
@@ -271,7 +272,7 @@
       const A = mixed(r, 1, 4, [2, 3, 4, 5, 6]), k = r.int(2, 5);
       const B = mixed(r, 1, 3, [2, 3, 4, 5]), [p, q] = prop(r, [2, 3, 4, 5, 6, 7]);
       const m1 = mulW(A.N, A.q, k, 1), m2 = mulW(B.N, B.q, p, q);
-      return { calc: false, q: 'Work out. Give each answer as a mixed number.', parts: [
+      return { calc: false, q: 'Work out. Give each answer in its simplest form, as a mixed number where possible.', parts: [
         { q: A.s + ' × ' + k, a: ans(m1.n, m1.d), w: ['Improper: ' + A.imp + ' × ' + raw(k, 1)].concat(m1.w) },
         { q: B.s + ' × ' + raw(p, q), a: ans(m2.n, m2.d), w: ['Improper: ' + B.imp + ' × ' + raw(p, q)].concat(m2.w) },
       ] };
@@ -293,7 +294,7 @@
       let g, c, jn, jd; do { g = prop(r, [3, 4, 5, 8]); c = r.int(4, 12); [jn, jd] = red(c * g[0], g[1]); } while (jd === 1 || jn < 2 * jd);
       return { calc: false, parts: [
         { q: 'Find the missing mixed number:   ' + A.s + ' × ☐ = ' + ans(pn, pd), a: X.s, w: ['☐ = ' + ans(pn, pd) + ' ÷ ' + A.s + ' = ' + raw(pn, pd) + ' ÷ ' + A.imp].concat(dv.w) },
-        { q: 'A jug holds ' + ans(jn, jd) + ' litres of juice. How many glasses holding ' + raw(g[0], g[1]) + ' litre each can be filled?', a: c + ' glasses', w: [ans(jn, jd) + ' ÷ ' + raw(g[0], g[1]) + ' = ' + raw(jn, jd) + ' × ' + raw(g[1], g[0]), '= ' + raw(jn * g[1], jd * g[0]) + ' = ' + c] },
+        { q: 'A barrel holds ' + ans(jn, jd) + ' litres of juice. How many bottles holding ' + raw(g[0], g[1]) + ' litre each can be filled from it?', a: c + ' bottles', w: [ans(jn, jd) + ' ÷ ' + raw(g[0], g[1]) + ' = ' + raw(jn, jd) + ' × ' + raw(g[1], g[0]), '= ' + raw(jn * g[1], jd * g[0]) + ' = ' + c] },
       ] };
     },
   });
@@ -312,11 +313,11 @@
       let A, B, C, L, res;
       do {
         L = r.pick([4, 6, 8]); const ds = [2, 3, 4, 6, 8].filter((x) => L % x === 0);
-        A = mixed(r, 2, 4, ds); B = mixed(r, 1, 3, ds); C = mixed(r, 1, 2, ds);
+        A = mixed(r, 2, 4, ds); B = mixed(r, 1, 3, ds); C = mixed(r, 0, 0, ds); C.s = C.imp;   // C is a proper fraction
         res = A.N * L / A.q + B.N * L / B.q - C.N * L / C.q;
       } while (res <= 0 || (A.q === B.q && B.q === C.q));
       const conv = (m) => raw(m.N * L / m.q, L);
-      return { calc: false, q: 'Work out ' + A.s + ' + ' + B.s + ' − ' + C.s + '. Give your answer as a mixed number.', a: ans(res, L), w: ['Improper: ' + A.imp + ' + ' + B.imp + ' − ' + C.imp, 'Over ' + L + ': ' + conv(A) + ' + ' + conv(B) + ' − ' + conv(C), '= ' + raw(res, L) + tidy(res, L)] };
+      return { calc: false, q: 'Work out ' + A.s + ' + ' + B.s + ' − ' + C.s + '. Give your answer in its simplest form, as a mixed number where possible.', a: ans(res, L), w: ['Improper: ' + A.imp + ' + ' + B.imp + ' − ' + C.imp, 'Over ' + L + ': ' + conv(A) + ' + ' + conv(B) + ' − ' + conv(C), '= ' + raw(res, L) + tidy(res, L)] };
     },
     core: (r) => {
       if (r.chance(0.5)) {
@@ -326,18 +327,18 @@
           L = lcm(lcm(A.q, B.q), C.q); res = A.N * L / A.q + B.N * L / B.q - C.N * L / C.q;
         } while (res <= 0 || L < 6 || L > 12);
         const conv = (m) => raw(m.N * L / m.q, L);
-        return { calc: false, q: 'Work out ' + A.s + ' + ' + B.s + ' − ' + C.s + '. Give your answer as a mixed number.', a: ans(res, L), w: ['Improper: ' + A.imp + ' + ' + B.imp + ' − ' + C.imp, 'LCM is ' + L + ': ' + conv(A) + ' + ' + conv(B) + ' − ' + conv(C), '= ' + raw(res, L) + tidy(res, L)] };
+        return { calc: false, q: 'Work out ' + A.s + ' + ' + B.s + ' − ' + C.s + '. Give your answer in its simplest form, as a mixed number where possible.', a: ans(res, L), w: ['Improper: ' + A.imp + ' + ' + B.imp + ' − ' + C.imp, 'LCM is ' + L + ': ' + conv(A) + ' + ' + conv(B) + ' − ' + conv(C), '= ' + raw(res, L) + tidy(res, L)] };
       }
       const A = mixed(r, 1, 2, [2, 3, 4, 5]), B = mixed(r, 1, 2, [2, 3, 4, 5]), [p, q] = prop(r, [3, 4, 5, 7]);
       const m = mulW(B.N, B.q, p, q), [mn, md] = red(m.n, m.d), s = addW(A.N, A.q, mn, md, '+');
-      return { calc: false, q: 'Work out ' + A.s + ' + ' + B.s + ' × ' + raw(p, q) + '. Give your answer as a mixed number.', a: ans(s.n, s.d), w: ['Multiply first: ' + B.imp + ' × ' + raw(p, q) + ' ' + m.w[m.w.length - 1], 'Then add: ' + A.imp + ' + ' + raw(mn, md)].concat(s.w.slice(-1)) };
+      return { calc: false, q: 'Work out ' + A.s + ' + ' + B.s + ' × ' + raw(p, q) + '. Give your answer in its simplest form, as a mixed number where possible.', a: ans(s.n, s.d), w: ['Multiply first: ' + B.imp + ' × ' + raw(p, q) + ' ' + m.w[m.w.length - 1], 'Then add: ' + A.imp + ' + ' + raw(mn, md)].concat(s.w.slice(-1)) };
     },
     extend: (r) => {
       if (r.chance(0.5)) {
         const A = mixed(r, 1, 3, [2, 3, 4, 5]); let B, C; do { B = mixed(r, 1, 2, [2, 3, 4]); C = mixed(r, 0, 1, [3, 4, 5, 6]); } while (B.q === C.q);
         const s = addW(B.N, B.q, C.N, C.q, '+'), [sn, sd] = red(s.n, s.d), m = mulW(A.N, A.q, sn, sd);
         const Cs = C.w ? C.s : raw(C.p, C.q);
-        return { calc: false, q: 'Work out ' + A.s + ' × (' + B.s + ' + ' + Cs + '). Give your answer as a mixed number.', a: ans(m.n, m.d), w: ['Brackets first: ' + B.imp + ' + ' + C.imp + ' = ' + raw(sn, sd), 'Multiply: ' + A.imp + ' × ' + raw(sn, sd)].concat(m.w) };
+        return { calc: false, q: 'Work out ' + A.s + ' × (' + B.s + ' + ' + Cs + '). Give your answer in its simplest form, as a mixed number where possible.', a: ans(m.n, m.d), w: ['Brackets first: ' + B.imp + ' + ' + C.imp + ' = ' + raw(sn, sd), 'Multiply: ' + A.imp + ' × ' + raw(sn, sd)].concat(m.w) };
       }
       let A, B, W, an, ad, dv;
       do {
@@ -380,7 +381,7 @@
       }
       const p0 = r.pick([4, 6, 8]), p1 = r.pick([3, 5, 10, 12].filter((x) => x !== p0)), C = mixed(r, 1, 3, [2, 3, 4]);
       const [un, ud] = red(C.N, C.q * p0);
-      return { calc: false, q: 'A recipe for ' + p0 + ' people uses ' + C.s + ' cups of sugar. How much sugar is needed for ' + p1 + ' people?', a: ans(un * p1, ud) + ' cups', w: ['One person: ' + C.imp + ' ÷ ' + p0 + ' = ' + raw(un, ud) + ' cup', p1 + ' people: ' + p1 + ' × ' + raw(un, ud) + ' = ' + raw(un * p1, ud) + tidy(un * p1, ud)] };
+      return { calc: false, q: 'A recipe for ' + p0 + ' people uses ' + C.s + ' cups of sugar. How much sugar is needed for ' + p1 + ' people?', a: ans(un * p1, ud) + (un * p1 <= ud ? ' cup' : ' cups'), w: ['One person: ' + C.imp + ' ÷ ' + p0 + ' = ' + raw(un, ud) + ' cup', p1 + ' people: ' + p1 + ' × ' + raw(un, ud) + ' = ' + raw(un * p1, ud) + tidy(un * p1, ud)] };
     },
     extend: (r) => {
       const nm = r.name();

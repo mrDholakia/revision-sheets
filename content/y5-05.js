@@ -130,7 +130,7 @@
   topic('5.05.01', {
     title: 'Counting lines of symmetry',
     notes: [
-      'A **line of symmetry** (mirror line) splits a shape into two halves that match exactly.',
+      'A **line of symmetry** (mirror line) splits a shape into two halves that match exactly when folded.',
       'Fold test: if you fold along the line, the two halves sit on top of each other.',
       'Check vertical, horizontal **and** diagonal lines.',
       'A **regular** polygon has as many lines of symmetry as it has sides.',
@@ -161,13 +161,13 @@
       const PN = { 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon' };
       const nm = r.name();
       const claim = r.pick([
-        { q: nm + ' says a rectangle has 4 lines of symmetry, because the diagonals cut it in half. Is ' + nm + ' right? Explain.', a: 'No. A rectangle has 2 lines of symmetry. Folding along a diagonal cuts it into two halves that do not match.', w: ['Fold along a diagonal: the two triangles do not sit on top of each other.', 'Only the vertical and horizontal lines work: 2 lines.'] },
+        { q: nm + ' says a rectangle has 4 lines of symmetry, because the diagonals cut it in half. Is ' + nm + ' right? Explain.', a: 'No. A rectangle has 2 lines of symmetry. A diagonal makes two identical triangles, but they do not sit on top of each other when you fold.', w: ['Fold along a diagonal: the two triangles do not sit on top of each other.', 'Only the vertical and horizontal lines work: 2 lines.'] },
         { q: nm + ' says every triangle has at least one line of symmetry. Is ' + nm + ' right? Explain.', a: 'No. A scalene triangle (all sides different) has no lines of symmetry.', w: ['Equilateral: 3 lines. Isosceles: 1 line.', 'Scalene: no fold makes the halves match, so 0 lines.'] },
         { q: nm + ' says a parallelogram has 2 lines of symmetry, like a rectangle. Is ' + nm + ' right? Explain.', a: 'No. A parallelogram (that is not a rectangle or rhombus) has 0 lines of symmetry.', w: ['Fold it down the middle: the slanted halves do not match.', 'Fold along a diagonal: they do not match either.'] },
         { q: nm + ' says a square has 2 lines of symmetry. Is ' + nm + ' right? Explain.', a: 'No. A square has 4 lines of symmetry: vertical, horizontal and both diagonals.', w: ['Vertical and horizontal: 2 lines.', 'The diagonals also work for a square: 2 more, so 4.'] },
       ]);
       return { calc: false, parts: [
-        { q: 'A regular polygon has ' + k + ' lines of symmetry. Each side is ' + s + ' cm long. Name the polygon and work out its perimeter.', a: 'Regular ' + PN[k] + ', perimeter ' + k * s + ' cm', w: ['Lines of symmetry = number of sides, so it has ' + k + ' sides: a ' + PN[k] + '.', 'Perimeter = ' + k + ' × ' + s + ' = ' + k * s + ' cm'] },
+        { q: 'A regular polygon has ' + k + ' lines of symmetry. Each side is ' + s + ' cm long. Name the polygon and work out its perimeter.', a: 'Regular ' + PN[k] + ', perimeter ' + k * s + ' cm', w: ['Lines of symmetry = number of sides, so it has ' + k + ' sides: ' + (k === 8 ? 'an ' : 'a ') + PN[k] + '.', 'Perimeter = ' + k + ' × ' + s + ' = ' + k * s + ' cm'] },
         claim,
       ] };
     },
@@ -197,10 +197,15 @@
       const W = cols * u, H = rows * u, ox = (60 - W) / 2;
       const cellXY = (c) => (vert ? [c[0], c[1]] : [c[1], c[0]]);
       const sideWord = vert ? 'to the right of' : 'below';
-      return { q: 'The dashed line is a mirror line. Copy the pattern and shade squares to complete it.', calc: false,
+      // key: every new square, by row (or column) and distance from the line
+      const lanes = [...new Set(cells.map((c) => c[1]))].sort((p, q) => p - q);
+      const listAnd = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]);
+      const lane = vert ? 'row' : 'column';
+      const newSquares = lanes.map((k) => lane + ' ' + (k + 1) + ': ' + listAnd(cells.filter((c) => c[1] === k).map(dist).sort((p, q) => p - q).map(ord))).join(';  ');
+      return { q: 'The dashed line is a mirror line. Shade squares on the grid to complete the pattern.', calc: false,
         parts: [
           { q: 'Square A is the ' + ord(dist(A)) + ' square from the line. Where is its reflection?', a: 'The ' + ord(dist(A)) + ' square ' + sideWord + ' the line, in the same ' + (vert ? 'row' : 'column'), w: ['Count the same number of squares on the other side of the line.'] },
-          { q: 'How many squares are shaded in the finished pattern?', a: String(2 * cells.length), w: [cells.length + ' squares now, and each one gets a reflection: ' + cells.length + ' × 2 = ' + 2 * cells.length] },
+          { q: 'How many squares are shaded in the finished pattern?', a: String(2 * cells.length), w: ['New squares ' + sideWord + ' the line, counting from the line (' + lane + ' 1 is ' + (vert ? 'the top row' : 'the left column') + '):', newSquares, cells.length + ' squares now, and each one gets a reflection: ' + cells.length + ' × 2 = ' + 2 * cells.length] },
         ],
         diagram: { w: 60, h: H + 2, draw: (d) => {
           for (const c of cells) { const [cx, cy] = cellXY(c); d.poly([[ox + cx * u, 1 + cy * u], [ox + (cx + 1) * u, 1 + cy * u], [ox + (cx + 1) * u, 1 + (cy + 1) * u], [ox + cx * u, 1 + (cy + 1) * u]], { fill: SHADE, color: SHADE }); }
@@ -231,7 +236,7 @@
       let a, b, c, y, p3;
       do { a = r.int(0, 6); b = a + 2 * r.int(1, 4); y = r.int(1, 8); } while (b > 10);
       c = (a + b) / 2;
-      do { p3 = [r.int(Math.max(0, 2 * c - 10), Math.min(10, 2 * c)), r.int(1, 8)]; } while (p3[0] === c);
+      do { p3 = [r.int(Math.max(0, 2 * c - 10), Math.min(10, 2 * c)), r.int(1, 8)]; } while (p3[0] === c || (p3[1] === y && (p3[0] === a || p3[0] === b)));
       const P = vert ? [a, y] : [y, a], P2 = vert ? [b, y] : [y, b], Q = vert ? p3 : [p3[1], p3[0]];
       const m = vert ? { t: 'x', v: c } : { t: 'y', v: c };
       const img = refl(Q, m);
@@ -265,7 +270,7 @@
       const s = r.pick(SYM.filter((x) => !/regular|plus|L shape|S shape/.test(x.name)));
       return { calc: false, parts: [
         { q: 'The smallest turn that makes a shape look exactly the same is ' + 360 / k + '°. What is its order of rotational symmetry?', a: 'Order ' + k, w: ['Order = 360° ÷ smallest turn', '360 ÷ ' + 360 / k + ' = ' + k] },
-        { q: 'Write the number of lines of symmetry and the order of rotational symmetry of ' + (/^[aeiou]/.test(s.name) ? 'an ' : 'a ') + s.name + '.', a: s.lines + (s.lines === 1 ? ' line' : ' lines') + ', order ' + s.order, w: ['Lines: ' + SYM_WHY[s.name] + '.', s.order === 1 ? 'It only fits after a full turn: order 1.' : 'It fits ' + s.order + ' times in a full turn: order ' + s.order + '.'] },
+        { q: 'Write the number of lines of symmetry and the order of rotational symmetry of ' + (/^[aeiou]/.test(s.name) ? 'an ' : 'a ') + s.name + (s.name === 'right-angled triangle' ? ' with three different side lengths' : '') + '.', a: s.lines + (s.lines === 1 ? ' line' : ' lines') + ', order ' + s.order, w: ['Lines: ' + SYM_WHY[s.name] + '.', s.order === 1 ? 'It only fits after a full turn: order 1.' : 'It fits ' + s.order + ' times in a full turn: order ' + s.order + '.'] },
       ] };
     },
     extend: (r) => {
@@ -277,7 +282,7 @@
         { q: 'Name a quadrilateral with 2 lines of symmetry and order 2. Give two answers.', a: 'A rectangle and a rhombus', w: ['Rectangle: vertical and horizontal lines, fits after a half turn.', 'Rhombus: both diagonals, fits after a half turn.'] },
       ]);
       return { calc: false, parts: [
-        { q: 'A regular polygon fits onto itself every ' + 360 / k + '° as it turns. Name the polygon and write how many lines of symmetry it has.', a: 'Regular ' + PN[k] + '; ' + k + ' lines of symmetry', w: ['Order = 360 ÷ ' + 360 / k + ' = ' + k, 'Regular polygon: order = number of sides = ' + k + ', so it is a ' + PN[k] + '.', 'Lines of symmetry = number of sides = ' + k] },
+        { q: 'A regular polygon fits onto itself every ' + 360 / k + '° as it turns. Name the polygon and write how many lines of symmetry it has.', a: 'Regular ' + PN[k] + '; ' + k + ' lines of symmetry', w: ['Order = 360 ÷ ' + 360 / k + ' = ' + k, 'Regular polygon: order = number of sides = ' + k + ', so it is ' + (k === 8 ? 'an ' : 'a ') + PN[k] + '.', 'Lines of symmetry = number of sides = ' + k] },
         ask,
       ] };
     },
@@ -288,7 +293,7 @@
     title: 'Plotting coordinates',
     notes: [
       'Coordinates give the exact position of a point: **(x, y)**.',
-      'Start at the **origin** (0, 0). Go **along** the x-axis first, then **up** the y-axis.',
+      'To **plot** a point, start at the **origin** (0, 0). Go **along** the x-axis first, then **up** the y-axis. Mark it with a small cross.',
       'Memory aid: "along the corridor, then up the stairs".',
       'A point on the x-axis has y = 0. A point on the y-axis has x = 0.',
     ],
@@ -296,19 +301,25 @@
     tips: ['Do not swap the numbers: (3, 1) is **not** the same point as (1, 3).', 'Count the lines, not the squares, when you read along an axis.'],
     support: (r) => {
       const G = plane({ x1: 8, y1: 7, s: 4 });
-      const pts = [];
-      while (pts.length < 3) { const p = [r.int(1, 8), r.int(1, 7)]; if (!pts.some((q) => (q[0] === p[0] && q[1] === p[1]) || (q[0] === p[1] && q[1] === p[0]) || Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) < 2)) pts.push(p); }
-      return { q: 'Write the coordinates of the points A, B and C.', calc: false, a: 'A ' + co(pts[0]) + ',  B ' + co(pts[1]) + ',  C ' + co(pts[2]),
-        w: pts.map((p, i) => 'ABC'[i] + ': ' + p[0] + ' along, ' + p[1] + ' up'),
-        diagram: { w: G.w, h: G.h, draw: (d) => { G.draw(d); pts.forEach((p, i) => G.dot(d, p, 'ABC'[i])); } } };
+      // A and B are printed for reading; C and D are plotted by the pupil. No two points are close or are swaps of each other.
+      const pts = [], spare = [[2, 5], [6, 3], [4, 1], [7, 6]];
+      for (let t = 0; pts.length < 4; t++) { const p = t < 300 ? [r.int(1, 8), r.int(1, 7)] : spare[pts.length]; if (t >= 300 || !pts.some((q) => (q[0] === p[0] && q[1] === p[1]) || (q[0] === p[1] && q[1] === p[0]) || Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) < 2)) pts.push(p); }
+      if (pts.length === 4 && pts.some((p, i) => pts.some((q, j) => j < i && q[0] === p[0] && q[1] === p[1]))) pts.splice(0, 4, ...spare);
+      return { q: 'Use the grid.', calc: false,
+        parts: [
+          { q: 'Write the coordinates of the points A and B.', a: 'A ' + co(pts[0]) + ',  B ' + co(pts[1]), w: [0, 1].map((i) => 'AB'[i] + ': ' + pts[i][0] + ' along, ' + pts[i][1] + ' up') },
+          { q: 'Plot the points C ' + co(pts[2]) + ' and D ' + co(pts[3]) + ' on the grid. Mark each with a small cross and its letter.', a: 'C is ' + pts[2][0] + ' along and ' + pts[2][1] + ' up.  D is ' + pts[3][0] + ' along and ' + pts[3][1] + ' up.', w: ['Start at (0, 0). Go along first, then up.', 'Each cross is where two grid lines meet.'] },
+        ],
+        diagram: { w: G.w, h: G.h, draw: (d) => { G.draw(d); [0, 1].forEach((i) => G.dot(d, pts[i], 'AB'[i])); } } };
     },
     core: (r) => {
-      const x1 = r.int(1, 4), x2 = x1 + r.int(2, 6), y1 = r.int(1, 4), y2 = y1 + r.int(2, 5);
+      const x1 = r.int(1, 4), x2 = x1 + r.int(2, 6), y1 = r.int(1, 4), y2 = y1 + r.int(2, Math.min(5, 8 - y1)); // fits the printed 10 by 8 grid
       const corners = [[x1, y1], [x1, y2], [x2, y2], [x2, y1]];
       const miss = r.int(0, 3), given = [1, 2, 3].map((k) => corners[(miss + k) % 4]);
-      const ax = r.int(0, 5), gap = 2 * r.int(1, 4), ay = r.int(1, 9);
-      return { calc: false, parts: [
-        { q: 'Three corners of a rectangle are at ' + coList(given) + '. Find the coordinates of the fourth corner.', a: co(corners[miss]), w: ['The x-coordinates are ' + x1 + ' and ' + x2 + '; the y-coordinates are ' + y1 + ' and ' + y2 + '.', 'The missing corner uses the pair not yet used: ' + co(corners[miss])] },
+      const ax = r.int(0, 4), gap = 2 * r.int(1, 3), ay = r.int(1, 8);
+      const G = plane({ x1: 10, y1: 8, s: 4 });
+      return { q: 'Use the grid.', calc: false, diagram: { w: G.w, h: G.h, draw: (d) => G.draw(d) }, parts: [
+        { q: 'Plot the points ' + coList(given) + '. They are three corners of a rectangle. Plot the fourth corner and write its coordinates.', a: co(corners[miss]) + '. The four crosses make a rectangle ' + (x2 - x1) + ' squares wide and ' + (y2 - y1) + ' squares tall', w: ['Plot each point: along first, then up.', 'The x-coordinates are ' + x1 + ' and ' + x2 + '; the y-coordinates are ' + y1 + ' and ' + y2 + '.', 'The missing corner uses the pair not yet used: ' + co(corners[miss])] },
         { q: 'P is at ' + co([ax, ay]) + ' and Q is at ' + co([ax + gap, ay]) + '. Find the point exactly halfway between P and Q.', a: co([ax + gap / 2, ay]), w: ['y stays ' + ay + '.', 'The gap is ' + gap + ', half is ' + gap / 2 + ', and ' + ax + ' + ' + gap / 2 + ' = ' + (ax + gap / 2)] },
       ] };
     },
@@ -372,7 +383,7 @@
     extend: (r) => {
       const p = [r.int(3, 6), r.int(4, 7)], a = r.int(1, 3), b = r.int(1, 3), c = r.int(a + 1, a + 4);
       const end = [p[0] - a + c, p[1] - b];
-      const P = [r.int(1, 4), r.int(1, 6)], dx = r.nz(-1, 5), dy = r.nz(-3, 3);
+      const P = [r.int(1, 4), r.int(1, 6)], dx = r.nz(-1, 5), dy = r.nz(-Math.min(3, P[1]), 3); // stay in the first quadrant
       const Pd = add(P, [dx, dy]);
       const Q = [P[0] + r.int(1, 3), P[1] + r.int(1, 3)], Qd = add(Q, [dx, dy]);
       return { calc: false, parts: [
@@ -424,13 +435,22 @@
       }
     },
     extend: (r) => {
-      let tri;
-      do { const a = r.int(1, 4), b = r.int(a + 1, 7); tri = [[a, b], [a, b + r.int(1, 2)], [a + r.int(1, 3), b + r.int(1, 2)]]; } while (!inBox(tri, 0, 9, 0, 9) || tri[2][0] >= tri[2][1]);
-      const img = tri.map(([x, y]) => [y, x]);
+      // a mirror line that passes through the triangle: corners on both sides of the line (or on it)
+      const vert = r.chance(0.5);
+      let x0 = 2, wd = 4, mv0 = 4, x1 = 3;
+      for (let t = 0; t < 200; t++) {
+        const X0 = r.int(1, 5), W = r.int(2, 4), V = r.int(X0 + 1, X0 + W - 1), X1 = r.int(X0, X0 + W);
+        if (2 * V - (X0 + W) < 0 || 2 * V - X0 > (vert ? 10 : 9) || (2 * V === 2 * X0 + W && X1 === V)) continue;
+        x0 = X0; wd = W; mv0 = V; x1 = X1; break;
+      }
+      const y0 = r.int(1, 5), ht = r.int(2, 3), sw = (q) => (vert ? q : [q[1], q[0]]);
+      const tri = [[x0, y0], [x0 + wd, y0], [x1, y0 + ht]].map(sw), m0 = { t: vert ? 'x' : 'y', v: mv0 };
+      const img = tri.map((q) => refl(q, m0));
+      const work0 = (q) => ((vert ? q[0] : q[1]) === mv0 ? co(q) + ' is on the mirror line, so it stays where it is' : reflWork(q, m0));
       const p = [r.int(1, 4), r.int(5, 8)], v = r.int(5, 7), k = r.int(Math.ceil(p[1] / 2), p[1] - 1);
       const p1 = [2 * v - p[0], p[1]], p2 = [p1[0], 2 * k - p1[1]];
       return { calc: false, parts: [
-        { q: 'A triangle has corners ' + coList(tri) + '. Reflect it in the diagonal mirror line y = x (through (0, 0), (1, 1), (2, 2) …). Give the new corners.', a: coList(img), w: ['Reflecting in y = x swaps the coordinates: (x, y) becomes (y, x).', tri.map((q, i) => co(q) + ' → ' + co(img[i])).join(';  ')] },
+        { q: 'A triangle has corners ' + coList(tri) + '. ' + lineName(m0).replace(/^a/, 'A') + ' passes through the triangle. Reflect the triangle in this line. Give the new corners.', a: coList(img), w: tri.map(work0) },
         { q: 'The point ' + co(p) + ' is reflected in a vertical mirror line through ' + v + ' on the x-axis. The image is then reflected in a horizontal mirror line through ' + k + ' on the y-axis. Where does it end up?', a: co(p2), w: [reflWork(p, { t: 'x', v }), reflWork(p1, { t: 'y', v: k })] },
       ] };
     },

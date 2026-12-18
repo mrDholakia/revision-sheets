@@ -32,7 +32,7 @@
       const club = r.pick(['club', 'choir', 'team']);
       return { calc: false, parts: [
         { q: 'The ratio of ' + g1 + ' to ' + g2 + ' at a show is ' + rat(p, q) + '. What fraction are ' + g2 + '?', a: F.frac(q, p + q), w: ['Total parts: ' + p + ' + ' + q + ' = ' + (p + q), g2[0].toUpperCase() + g2.slice(1) + ': ' + q + ' out of ' + (p + q)] },
-        { q: 'In a ' + club + ', ' + F.frac(a, b) + ' of the members are boys and the rest are girls. Write the ratio of boys to girls.', a: rat(a, b - a), w: [a + ' parts out of ' + b + ' are boys', b + ' − ' + a + ' = ' + (b - a) + ' parts are girls'] },
+        { q: 'In a ' + club + ', ' + F.frac(a, b) + ' of the members are boys and the rest are girls. Write the ratio of boys to girls.', a: rat(a, b - a), w: ['Boys: ' + a + ' out of ' + b + ' equal parts', 'Girls: ' + b + ' − ' + a + ' = ' + (b - a) + ' out of ' + b + ' parts'] },
       ] };
     },
     extend: (r) => {
@@ -123,7 +123,7 @@
       const p = r.pick([4, 5, 6, 8]); let q; do { q = r.int(3, 12); } while (q % p === 0 || p % q === 0);
       const f = r.pick([20, 25, 30, 40, 50]), m = r.pick([30, 40, 50, 60, 75]);
       return { calc: false, parts: [
-        { q: n1 + ' and ' + n2 + ' share some sweets in the ratio ' + rat(a, b) + '. ' + n2 + ' gets ' + Dff + ' more sweets than ' + n1 + '. How many sweets are there altogether?', a: String((a + b) * u), w: [n2 + ' has ' + b + ' − ' + a + ' = ' + (b - a) + ' more parts', (b - a) + ' parts = ' + Dff + ', so one part = ' + u, (a + b) + ' parts = ' + (a + b) + ' × ' + u + ' = ' + (a + b) * u] },
+        { q: n1 + ' and ' + n2 + ' share some sweets in the ratio ' + rat(a, b) + '. ' + n2 + ' gets ' + Dff + ' more sweets than ' + n1 + '. How many sweets are there altogether?', a: String((a + b) * u), w: [n2 + ' has ' + b + ' − ' + a + ' = ' + (b - a) + ' more part' + (b - a === 1 ? '' : 's'), b - a === 1 ? 'That one part = ' + Dff : (b - a) + ' parts = ' + Dff + ', so one part = ' + u, (a + b) + ' parts = ' + (a + b) + ' × ' + u + ' = ' + (a + b) * u] },
         { q: 'A recipe for ' + p + ' people uses ' + f * p + ' g of flour and ' + m * p + ' ml of milk. How much of each is needed for ' + q + ' people?', a: f * q + ' g of flour and ' + m * q + ' ml of milk', w: ['For 1 person: ' + f * p + ' ÷ ' + p + ' = ' + f + ' g,  ' + m * p + ' ÷ ' + p + ' = ' + m + ' ml', 'For ' + q + ': ' + f + ' × ' + q + ' = ' + f * q + ' g,  ' + m + ' × ' + q + ' = ' + m * q + ' ml'] },
       ] };
     },

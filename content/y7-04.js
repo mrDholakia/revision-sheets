@@ -245,7 +245,7 @@
       ] };
     },
     core: (r) => {
-      const pts = trendPts(r, 'positive', 7).map(([x, y]) => [x, y === 30 ? 31 : y]);
+      const pts = trendPts(r, 'positive', 7).map(([x, y]) => [x, y >= 27 && y <= 33 ? (y < 30 ? 26 : 34) : y]);   // every cross is clearly above or below 30
       const idx = r.shuffle([0, 1, 2, 3, 4, 5, 6]), shown = idx.slice(0, 4).map((i) => pts[i]), add = sorted(idx.slice(4)).map((i) => pts[i]);
       const above = pts.filter((p) => p[1] > 30).length;
       return { q: 'The graph shows 4 pupils\u2019 revision and scores.', diagram: scatterDiagram(shown, 'Hours of revision', 'Test score'), calc: false, parts: [
@@ -262,7 +262,7 @@
       const L = ['A', 'B', 'C', 'D', 'E', 'F'], who = L[k];
       return { q: 'Pupils\u2019 (hours of revision, test score):\n' + data.map((p, i) => L[i] + ' (' + p[0] + ', ' + p[1] + ')').slice(0, 3).join('     ') + '\n' + data.map((p, i) => L[i] + ' (' + p[0] + ', ' + p[1] + ')').slice(3).join('     '), diagram: scatterDiagram([], 'Hours of revision', 'Test score'), calc: false, parts: [
         { q: 'Plot the six points on the scatter graph.', a: 'Crosses at ' + data.map((p) => '(' + p[0] + ', ' + p[1] + ')').join(', ') },
-        { q: 'Which pupil does not follow the pattern? Explain.', a: 'Pupil ' + who + ': revised for ' + xo + ' hours and scored ' + yo + ', which is much ' + (hi ? 'higher' : 'lower') + ' than the trend (more revision usually gives a higher score)' },
+        { q: 'Which pupil does not follow the pattern? Explain.', a: 'Pupil ' + who + ': revised for ' + xo + (xo === 1 ? ' hour' : ' hours') + ' and scored ' + yo + ', which is much ' + (hi ? 'higher' : 'lower') + ' than the trend (more revision usually gives a higher score)' },
       ] };
     },
   });
@@ -287,7 +287,7 @@
   const PAIRS = [
     ['the height of a person and their shoe size', 'positive'], ['the outside temperature and the number of ice creams sold', 'positive'], ['the age of a tree and its height', 'positive'], ['the distance of a taxi ride and the fare', 'positive'],
     ['the outside temperature and the number of coats sold', 'negative'], ['the age of a car and its value', 'negative'], ['the speed of a car and the time taken for a journey', 'negative'], ['the outside temperature and the cost of heating a house', 'negative'],
-    ['a pupil’s house number and their test score', 'none'], ['a person’s shoe size and their maths mark', 'none'], ['the day of the month you were born and your height', 'none'], ['the colour of a car and its top speed', 'none'],
+    ['a pupil’s house number and their test score', 'none'], ['a person’s shoe size and their maths mark', 'none'], ['the day of the month you were born and your height', 'none'], ['the number of doors on a house and the height of its owner', 'none'],
   ];
 
   topic('7.04.06', {
@@ -377,11 +377,25 @@
     },
     extend: (r) => {
       let xs; do { xs = sorted(r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 6)); } while (sum(xs) % 6 || xs[0] > 2 || xs[5] < 8);
-      const ys = xs.map((x) => Math.round(8 + 3.6 * x + r.int(-3, 3)));
-      ys[0] += 9; ys[5] -= 9; while (sum(ys) % 6) ys[r.int(1, 4)]++;
+      // one end point is moved well off the trend, so the joined line is too flat and misses the middle points
+      const lineAt = (ys, x) => ys[0] + ((ys[5] - ys[0]) * (x - xs[0])) / (xs[5] - xs[0]);
+      const bad = (ys) => {
+        const my = sum(ys) / 6, mx = sum(xs) / 6, mid = [1, 2, 3, 4].map((i) => ys[i] - lineAt(ys, xs[i]));
+        const up = mid.filter((v) => v > 1.5).length, dn = mid.filter((v) => v < -1.5).length;
+        let sxy = 0, sxx = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; });
+        const drawn = (ys[5] - ys[0]) / (xs[5] - xs[0]);   // the true trend must be clearly steeper than the joined line
+        return Math.abs(my - lineAt(ys, mx)) >= 4 && (up === 4 || dn === 4) && drawn > 0 && sxy / sxx >= 1.4 * drawn;
+      };
+      let ys, hi, tries = 0;
+      do {
+        hi = r.chance(0.5); ys = xs.map((x) => Math.round(8 + 3.6 * x + r.int(-3, 3)));
+        if (hi) ys[0] += r.int(14, 17); else ys[5] -= r.int(14, 17);
+        while (sum(ys) % 6) ys[r.int(1, 4)]++;
+      } while (!bad(ys) && ++tries < 300);
+      if (!bad(ys)) { xs = [1, 3, 4, 6, 7, 9]; ys = [27, 18, 22, 31, 33, 43]; hi = true; }
       const mx = sum(xs) / 6, my = sum(ys) / 6, nm = r.name();
       return { q: nm + '\u2019s line joins the first and last points.\n' + tableLines('x', xs, 'y', ys), diagram: scatterDiagram(xs.map((x, i) => [x, ys[i]]), 'x', 'y', (d, g) => d.line(g.X(xs[0]), g.Y(ys[0]), g.X(xs[5]), g.Y(ys[5]), { w: 0.45 })), calc: false, parts: [
-        { q: 'Explain why this is not a good line of best fit.', a: 'It only uses two points, which do not follow the trend, instead of all the points. It is too flat' },
+        { q: 'Explain why this is not a good line of best fit.', a: 'It only uses two points instead of all of them, and one of those two does not follow the trend. It is too flat: the other points are all ' + (hi ? 'below' : 'above') + ' it' },
         { q: 'Work out the mean point. Describe a better line.', a: '(' + n(mx) + ', ' + n(my) + '). One ruled line through it, steeper than ' + nm + '’s, with about half the points on each side', w: ['Mean x = ' + sum(xs) + ' ÷ 6 = ' + n(mx), 'Mean y = ' + sum(ys) + ' ÷ 6 = ' + n(my)] },
       ] };
     },
@@ -396,10 +410,11 @@
     const L = r.pick(LBF), f = (x) => L.c + L.m * x;
     const ctx = L.m > 0
       ? { xl: 'Hours of revision', yl: 'Test score', yq: (x) => 'the score for ' + x + ' hours', xq: (y) => 'the hours for a score of ' + y, ya: (v) => 'About ' + n(v) + ' marks', xa: (v) => 'About ' + v + ' hours', per: 'hour', far: (x) => x + ' hours' }
-      : { xl: 'Age of car (years)', yl: 'Value (£1000s)', yq: (x) => 'the value of a ' + x + '-year-old car', xq: (y) => 'the age of a car worth £' + n(y) + ' 000', ya: (v) => 'About £' + n(v * 1000, { sep: true }), xa: (v) => 'About ' + v + ' years', per: 'year', far: (x) => 'a ' + x + '-year-old car' };
+      : { xl: 'Age of car (years)', yl: 'Value (£1000s)', yq: (x) => 'the value of ' + (x === 8 ? 'an ' : 'a ') + x + '-year-old car', xq: (y) => 'the age of a car worth £' + n(y) + ' 000', ya: (v) => 'About £' + n(v * 1000, { sep: true }), xa: (v) => 'About ' + v + ' years', per: 'year', far: (x) => 'a ' + x + '-year-old car' };
     const pts = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((x) => [x, Math.max(1, Math.min(49, Math.round(f(x) + r.int(-4, 4))))]);
-    const diag = scatterDiagram(r.shuffle(pts).slice(0, 8), ctx.xl, ctx.yl, (d, g) => d.line(g.X(0), g.Y(f(0)), g.X(10), g.Y(f(10)), { w: 0.45 }));
-    return { L, f, ctx, diag };
+    const shown = r.shuffle(pts).slice(0, 8), sx = shown.map((p) => p[0]);
+    const diag = scatterDiagram(shown, ctx.xl, ctx.yl, (d, g) => d.line(g.X(0), g.Y(f(0)), g.X(10), g.Y(f(10)), { w: 0.45 }));
+    return { L, f, ctx, diag, lo: Math.min(...sx), hi: Math.max(...sx) };
   }
 
   topic('7.04.08', {
@@ -419,10 +434,10 @@
       ] };
     },
     core: (r) => {
-      const { f, ctx, diag } = lbf(r), [xa, xb] = r.shuffle([2, 4, 6, 8]), far = r.pick([20, 25, 30]);
+      const { f, ctx, diag, lo, hi } = lbf(r), [xa, xb] = r.shuffle([2, 4, 6, 8]), far = r.pick([20, 25, 30]);
       return { q: 'The graph shows a line of best fit.', diagram: diag, parts: [
         { q: 'Estimate\n(i) ' + ctx.yq(xa) + '\n(ii) ' + ctx.xq(f(xb)) + '.', a: '(i) ' + ctx.ya(f(xa)) + '   (ii) ' + ctx.xa(xb), w: ['(i) Up from ' + xa + ' to the line, then across: ' + n(f(xa)), '(ii) Across from ' + n(f(xb)) + ' to the line, then down: ' + xb] },
-        { q: 'Why is the line unreliable for ' + ctx.far(far) + '?', a: far + ' is far outside the data (1 to 9), so the trend may not continue' },
+        { q: 'Why is the line unreliable for ' + ctx.far(far) + '?', a: far + ' is far outside the data (' + lo + ' to ' + hi + '), so the trend may not continue' },
       ] };
     },
     extend: (r) => {

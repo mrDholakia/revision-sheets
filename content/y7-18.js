@@ -54,7 +54,7 @@
         const both = SPECIAL[A].terms.filter((t) => t >= 4 && t <= 150 && SPECIAL[B].terms.includes(t));
         if (!both.length) continue;
         v = r.pick(both); lo = Math.max(2, v - r.int(3, 15)); hi = v + r.int(3, 20);
-        common = SPECIAL[A].terms.filter((t) => t > lo && t < hi && SPECIAL[B].terms.includes(t));
+        common = SPECIAL[A].terms.filter((t) => t >= lo && t <= hi && SPECIAL[B].terms.includes(t)); // the end numbers must not fit either, in case "between" is read as including them
         if (common.length === 1) break;
       }
       const inA = [...new Set(SPECIAL[A].terms.filter((t) => t > lo && t < hi))];
@@ -94,7 +94,7 @@
       ] };
     },
     extend: (r) => {
-      const m = r.pick([2, 3]), c = r.nz(-3, 4), s0 = r.int(2, 6);
+      const m = r.pick([2, 3]), c = r.nz(-3, 4), s0 = r.not(2, 6, m === 2 ? [-c] : [-c / 2]); // not the start that gives the same number every time
       const ts = [s0]; for (let i = 0; i < 3; i++) ts.push(ts[i] * m + c);
       const x = r.int(1, 9), t3 = 9 * x + 4;
       const f = r.int(2, 12), d = r.int(2, 9), L = f + 3 * d;
@@ -307,7 +307,7 @@
       ] };
     },
     core: (r) => {
-      const Q = patternQ(r), k = r.int(15, 40), N = r.int(12, 40);
+      const Q = patternQ(r), k = r.int(15, 40), N = r.not(12, 40, [k]);
       return { q: 'Patterns of ' + Q.P.made + ':', diagram: Q.diagram, parts: [
         { q: 'Find the nth term.', a: Q.rule, w: ['Sequence: ' + list([1, 2, 3].map(Q.at)) + ', difference ' + Q.P.d, 'Zeroth term: ' + Q.at(1) + ' − ' + Q.P.d + ' = ' + Q.P.c] },
         { q: 'How many ' + Q.P.unit + ' are in pattern ' + k + '?', a: String(Q.at(k)), w: [Q.P.d + ' × ' + k + ' + ' + Q.P.c + ' = ' + Q.at(k)] },

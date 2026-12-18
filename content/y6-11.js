@@ -67,7 +67,11 @@
       ] };
     },
     core: (r) => {
-      const a = r.int(3, 12), b = a + r.int(2, 9), h = (a + b) % 2 ? r.pick([4, 6, 8, 10]) : r.int(3, 11), sl = h + r.int(1, 3), u = r.pick(['cm', 'm']);
+      // the slanting side, the height and the overhang on that side make a right-angled triangle (3-4-5 family or 5-12-13),
+      // and the overhang is less than b − a, so the lengths fit the trapezium drawn
+      let a, b, ov, h, sl, t0 = 0;
+      do { [ov, h, sl] = r.pick([[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13]]); a = r.int(3, 12); b = a + ov + r.int(1, 3); } while ((a + b) % 2 && h % 2 && ++t0 < 200);
+      const u = r.pick(['cm', 'm']);
       const p = r.int(4, 15), q = r.int(3, 8) * 2;
       return { q: 'Not drawn accurately.', diagram: { w: 60, h: 32, draw: (d) => trapezium(d, a + ' ' + u, b + ' ' + u, h + ' ' + u, { slant: sl + ' ' + u }) }, calc: false, parts: [
         { q: 'Find the area of the trapezium.', a: N(((a + b) / 2) * h) + sq(u), w: ['(' + a + ' + ' + b + ') ÷ 2 = ' + N((a + b) / 2), N((a + b) / 2) + ' × ' + h + ' = ' + N(((a + b) / 2) * h), 'The slanting side ' + sl + ' ' + u + ' is not needed'] },
@@ -99,7 +103,7 @@
     },
     tips: ['For a triangle, **double** the area before you divide, or your answer will be half what it should be.', 'Check: put your answer back into the formula.'],
     support: (r) => {
-      const l = r.int(3, 12), w = r.int(2, 9), s = r.int(3, 12);
+      const l = r.int(3, 12), w = r.int(2, l - 1), s = r.int(3, 12);
       return { q: 'Find the missing lengths. Not drawn accurately.', diagram: { w: 40, h: 26, draw: (d) => { rect(d, 4, 5, 26, 16, { fill: FILL, top: l + ' cm', side: '? cm' }); lab(d, 'Area = ' + l * w + ' cm^2', 17, 13, { size: 7 }); } }, calc: false, parts: [
         { q: 'The rectangle has area ' + l * w + ' cm^2. Find its width.', a: w + ' cm', w: [l * w + ' ÷ ' + l + ' = ' + w] },
         { q: 'A square has area ' + s * s + ' cm^2. How long is each side?', a: s + ' cm', w: ['Which number times itself is ' + s * s + '?', s + ' × ' + s + ' = ' + s * s] },
@@ -170,8 +174,8 @@
     sector: (d) => { const pts = [[CX, CY]]; for (let a = 290; a <= 340; a += 5) pts.push(at(a)); d.poly(pts, { fill: SHADE }); return at(315, CR * 0.6); },
   };
   const DESC = {
-    radius: 'from the centre to the edge of the circle', diameter: 'across the circle through the centre', chord: 'a straight line joining two points on the circumference',
-    arc: 'part of the circumference', sector: 'a slice between two radii and an arc, like a slice of pizza', circumference: 'the distance all the way round the circle',
+    radius: 'a straight line from the centre to the edge of the circle', diameter: 'a straight line across the circle through the centre', chord: 'a straight line joining two points on the circumference, which does not have to pass through the centre',
+    arc: 'a curved section of the circumference', sector: 'a slice between two radii and an arc, like a slice of pizza', circumference: 'the distance all the way round the circle',
   };
   const partsDiagram = (names) => ({ w: 60, h: 38, draw: (d) => {
     if (names.includes('sector')) PARTS.sector(d);
@@ -205,7 +209,7 @@
       return { calc: false, parts: [
         { q: 'A circle has radius ' + N(rr) + ' cm. Find its diameter.', a: N(2 * rr) + ' cm', w: ['2 × ' + N(rr) + ' = ' + N(2 * rr)] },
         { q: 'A circle has diameter ' + dd + ' mm. Find its radius.', a: N(dd / 2) + ' mm', w: [dd + ' ÷ 2 = ' + N(dd / 2)] },
-        { q: 'Which part of a circle is ' + DESC[part] + '?', a: part.charAt(0).toUpperCase() + part.slice(1) },
+        { q: 'What is the name for ' + DESC[part] + '?', a: part.charAt(0).toUpperCase() + part.slice(1) },
       ] };
     },
     extend: (r) => {
@@ -249,7 +253,7 @@
     extend: (r) => {
       const rr = r.pick([1, 2, 3, 5]), m = r.pick([2, 3]), A1 = F.round(PI * rr * rr, 4), A2 = F.round(PI * m * m * rr * rr, 4), nm = r.name();
       const side = r.pick([4, 6, 10, 20]), cr = side / 2, CA = F.round(PI * cr * cr, 4);
-      return { calc: false, parts: [
+      return { q: 'Use π ≈ 3.14.', calc: false, parts: [
         { q: nm + ' says: "If you multiply the radius by ' + m + ', the area is multiplied by ' + m + '." Use circles with radius ' + rr + ' cm and ' + m * rr + ' cm to show ' + nm + ' is wrong.', a: N(A1) + ' cm^2 and ' + N(A2) + ' cm^2: the area is ' + m * m + ' times as big', w: ['3.14 × ' + rr + ' × ' + rr + ' = ' + N(A1), '3.14 × ' + m * rr + ' × ' + m * rr + ' = ' + N(A2), N(A2) + ' ÷ ' + N(A1) + ' = ' + m * m + ' (' + m + ' × ' + m + ')'] },
         { q: 'A circle fits exactly inside a square with sides of ' + side + ' cm. Is its area more or less than ' + side * side + ' cm^2? Work it out.', a: 'Less: ' + N(CA) + ' cm^2', w: ['r = ' + side + ' ÷ 2 = ' + cr, '3.14 × ' + cr + ' × ' + cr + ' = 3.14 × ' + cr * cr + ' = ' + N(CA), 'The square is ' + side + ' × ' + side + ' = ' + side * side] },
       ] };
@@ -285,7 +289,7 @@
       ] };
     },
     extend: (r) => {
-      const rr = r.pick([2, 4, 5, 10]), dd = 2 * rr, A = F.round((PI * rr * rr) / 2, 4), arc = F.round((PI * dd) / 2, 4), P = F.round(arc + dd, 4);
+      const rr = r.pick([2, 3, 4, 5, 6, 8, 10]), dd = 2 * rr, A = F.round((PI * rr * rr) / 2, 4), arc = F.round((PI * dd) / 2, 4), P = F.round(arc + dd, 4);
       return { q: 'The shape is a semicircle with diameter ' + dd + ' cm. Use π ≈ 3.14.', diagram: { w: 44, h: 26, draw: (d) => { const pts = []; for (let a = 0; a <= 180; a += 6) pts.push([20 + 16 * Math.cos(rad(a)), 20 - 16 * Math.sin(rad(a))]); d.poly(pts, { fill: FILL }); lab(d, dd + ' cm', 20, 22.6, { size: 7.5 }); } }, calc: false, parts: [
         { q: 'Find the area of the semicircle.', a: N(A) + ' cm^2', w: ['Whole circle: 3.14 × ' + rr + ' × ' + rr + ' = ' + N(PI * rr * rr), 'Half: ' + N(PI * rr * rr) + ' ÷ 2 = ' + N(A)] },
         { q: 'Find the perimeter of the semicircle.', a: N(P) + ' cm', w: ['Curved edge: 3.14 × ' + dd + ' ÷ 2 = ' + N(arc), 'Add the straight edge: ' + N(arc) + ' + ' + dd + ' = ' + N(P)] },

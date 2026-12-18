@@ -59,7 +59,7 @@
       return { parts: [
         both({ q: 'Write ' + raw(t, 1000) + ' as a decimal.', a: th(t), w: ['3 decimal places for thousandths: ' + th(t)] },
           { q: 'Write ' + a + ' tenths and ' + c + ' thousandths as a decimal.', a: th(a * 100 + c), w: ['No hundredths, so put a 0 in that column: ' + th(a * 100 + c)] }),
-        { q: 'What is the value of the digit ' + dg + ' in ' + th(N) + '?', a: dg + ' ' + PLACE[pos - 1] + ' = ' + th(dg * [100, 10, 1][pos - 1]), w: ['The ' + dg + ' is in the ' + PLACE[pos - 1] + ' column.'] },
+        { q: 'What is the value of the digit ' + dg + ' in ' + th(N) + '?', a: dg + ' ' + (dg === 1 ? PLACE[pos - 1].slice(0, -1) : PLACE[pos - 1]) + ' = ' + th(dg * [100, 10, 1][pos - 1]), w: ['The ' + dg + ' is in the ' + PLACE[pos - 1] + ' column.'] },
       ] };
     },
     core: (r) => {
@@ -118,7 +118,7 @@
       const s1 = w2 * 1000 + a * 100 + c, s2 = w2 * 1000 + a * 100 + b * 10;
       return { calc: false, parts: [
         { q: 'Put these in order from smallest to largest:   ' + items.map(th).join(',   '), a: sorted.map(th).join(',  '), w: ['Give each 3 decimal places: ' + items.map((v) => fx(v, 3)).join(', '), 'Compare tenths, then hundredths, then thousandths.'] },
-        { q: 'Write < or > :   ' + th(s1) + '  ☐  ' + th(s2), a: th(s1) + ' < ' + th(s2), w: [th(s2) + ' = ' + fx(s2, 3) + ': ' + b + ' hundredths beats 0 hundredths'] },
+        { q: 'Write < or > :   ' + th(s1) + '  ☐  ' + th(s2), a: th(s1) + ' < ' + th(s2), w: [th(s2) + ' = ' + fx(s2, 3) + ': ' + b + (b === 1 ? ' hundredth' : ' hundredths') + ' beats 0 hundredths'] },
       ] };
     },
     extend: (r) => {
@@ -393,6 +393,9 @@
   const val = (m, e) => n(m / 10 ** e);
   const mv = (m, e, k) => (k >= 0 ? val(m * 10 ** k, e) : val(m, e - k)); // multiply by 10^k
 
+  /** 11 to 99, not a multiple of 10, so that one decimal place really shows (4.7, never 4.0) */
+  const notTen = (r) => { let v; do { v = r.int(11, 99); } while (v % 10 === 0); return v; };
+
   topic('5.06.09', {
     title: 'Multiplying and dividing by 10, 100, 1000',
     notes: [
@@ -404,21 +407,21 @@
     example: { q: 'Calculate 3.2 × 100 and 45 ÷ 1000.', steps: ['× 100: digits move 2 places left. 3 units → 3 hundreds, 2 tenths → 2 tens', 'Put a zero in the empty units column: 320', '÷ 1000: digits move 3 places right. 4 tens → 4 hundredths, 5 units → 5 thousandths', 'Put a zero in the tenths column: 0.045'], a: '320 and 0.045' },
     tips: ['Do not just add a zero: 3.2 × 10 is 32, not 3.20.', '× and ÷ undo each other: if ☐ × 1000 = 52, then ☐ = 52 ÷ 1000.'],
     support: (r) => {
-      const a = r.int(11, 99), b = r.int(11, 99), c = r.int(11, 99);
+      const a = notTen(r), b = r.int(11, 99), c = notTen(r); // a and c must be decimals, not 4.0
       return { q: 'Calculate', parts: [
         both({ q: val(a, 1) + ' × 10', a: val(a, 0), w: ['Digits move 1 place left'] }, { q: b + ' ÷ 100', a: val(b, 2), w: ['Digits move 2 places right'] }),
         { q: val(c, 1) + ' × 100', a: String(c * 10), w: ['Digits move 2 places left; zero in the units column'] },
       ] };
     },
     core: (r) => {
-      const a = r.int(11, 99), c = r.int(11, 99), d = r.int(1, 9); let b; do { b = r.int(11, 99); } while (b % 10 === 0);
+      const a = notTen(r), c = r.int(11, 99), d = r.int(1, 9); let b; do { b = r.int(11, 99); } while (b % 10 === 0);
       return { calc: false, parts: [
         both({ q: val(a, 1) + ' × 100', a: String(a * 10), w: [val(a, 1) + ' × 100: 2 places left, zero in the units: ' + a * 10] }, { q: b + ' ÷ 1000', a: val(b, 3), w: [b + ' ÷ 1000: 3 places right, zero in the tenths: ' + val(b, 3)] }, 'Calculate'),
         both({ q: '☐ × 1000 = ' + c, a: val(c, 3), w: ['Inverse: ' + c + ' ÷ 1000 = ' + val(c, 3)] }, { q: val(d, 1) + ' ÷ 10', a: val(d, 2), w: ['1 place right: ' + val(d, 2)] }, 'Find'),
       ] };
     },
     extend: (r) => {
-      const a = r.int(11, 99), kg = r.int(1001, 9999), ml = r.int(11, 999), nm = r.name();
+      const a = notTen(r), kg = r.int(1001, 9999), ml = r.int(11, 999), nm = r.name();
       let x; do { x = r.int(11, 99); } while (x % 10 === 0); // must be a decimal, not 8.0
       return { calc: false, parts: [
         { q: 'Start with ' + val(a, 1) + '. Multiply by 100, then divide by 1000. What is the answer?', a: val(a, 2), w: [val(a, 1) + ' × 100 = ' + a * 10, a * 10 + ' ÷ 1000 = ' + val(a, 2)] },
@@ -556,7 +559,7 @@
       const v1 = p1 * A1 / 100, v2 = p2 * A2 / 100;
       const C = r.int(2, 9) * 100;
       return { calc: false, parts: [
-        { q: 'Which is bigger:   ' + p1 + '% of ' + A1 + '   or   ' + p2 + '% of ' + A2 + '?   Show your working.', a: (v1 > v2 ? p1 + '% of ' + A1 : p2 + '% of ' + A2) + ' (' + n(v1) + ' and ' + n(v2) + ')', w: [p1 + '% of ' + A1 + ' = ' + n(v1), p2 + '% of ' + A2 + ' = ' + n(v2)] },
+        { q: 'Which is bigger:   ' + p1 + '% of ' + A1 + '   or   ' + p2 + '% of ' + A2 + '?   Show your working.', a: (v1 > v2 ? p1 + '% of ' + A1 : p2 + '% of ' + A2) + ' (' + n(v1) + ' and ' + n(v2) + ')', w: [pctW(p1, A1).join(';   '), pctW(p2, A2).join(';   '), n(v1 > v2 ? v1 : v2) + ' is bigger than ' + n(v1 > v2 ? v2 : v1)] },
         { q: 'Find 99% of ' + C + '.', a: n(C * 0.99), w: ['1% of ' + C + ' = ' + C + ' ÷ 100 = ' + C / 100, '99% = 100% − 1% = ' + C + ' − ' + C / 100 + ' = ' + n(C - C / 100)] },
       ] };
     },
@@ -584,10 +587,12 @@
     },
     core: (r) => {
       const d = r.pick([10, 20, 25, 50, 5]), P = r.int(2, 9) * 20, save = P * d / 100, sale = P - save;
-      const note = [10, 20, 50, 100, 200].find((x) => x > sale), nm = r.name();
+      // one note up to £50 (the biggest UK note); above that, pay with £50 notes
+      const k50 = Math.floor(sale / 50) + 1, note = sale < 50 ? [10, 20, 50].find((x) => x > sale) : 50 * k50, nm = r.name();
+      const paid = sale < 50 ? 'a £' + note + ' note' : ['', '', 'two', 'three', 'four'][k50] + ' £50 notes';
       const [p, q] = r.pick([[1, 4], [1, 5], [3, 10], [2, 5], [3, 4]]); const T = q * r.int(3, 12), share = p * T / q;
       return { calc: false, parts: [
-        { q: 'A jacket costs £' + P + '. In a sale there is ' + d + '% off. ' + nm + ' pays with a £' + note + ' note. How much change does ' + nm + ' get?', a: '£' + n(note - sale), w: [d + '% of £' + P + ' = £' + n(save), 'Sale price: £' + P + ' − £' + n(save) + ' = £' + n(sale), 'Change: £' + note + ' − £' + n(sale) + ' = £' + n(note - sale)] },
+        { q: 'A jacket costs £' + P + '. In a sale there is ' + d + '% off. ' + nm + ' pays with ' + paid + '. How much change does ' + nm + ' get?', a: '£' + n(note - sale), w: [d + '% of £' + P + ' = £' + n(save), 'Sale price: £' + P + ' − £' + n(save) + ' = £' + n(sale), (sale < 50 ? '' : k50 + ' × £50 = £' + note + '.  ') + 'Change: £' + note + ' − £' + n(sale) + ' = £' + n(note - sale)] },
         { q: raw(p, q) + ' of ' + T + ' cakes are chocolate. What percentage is this? How many cakes are chocolate?', a: pc(p, q) + '%;  ' + share + ' cakes', w: [raw(p, q) + ' = ' + pc(p, q) + '%', T + ' ÷ ' + q + ' × ' + p + ' = ' + share] },
       ] };
     },

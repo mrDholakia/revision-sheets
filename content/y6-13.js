@@ -212,7 +212,7 @@
       const a = nz10(r, 1001, 9999), bb = nz10(r, 101, 999), c = nz10(r, 11, 99);
       const A = rsf(a, 0, 1), B = rsf(bb, 0, 2), C = rsf(c, -3, 1);
       return { calc: false, q: 'Round', parts: [
-        { q: a + ' to 1 significant figure', a: A.s, w: A.w },
+        { q: big(a) + ' to 1 significant figure', a: A.s, w: A.w },
         { q: bb + ' to 2 significant figures', a: B.s, w: B.w },
         { q: show(c, -3) + ' to 1 significant figure', a: C.s, w: C.w },
       ] };
@@ -227,7 +227,7 @@
       const d = r.int(2, 9), k = r.int(2, 3), unit = 10 ** k;
       return { calc: false, parts: [
         { q: 'Round ' + show(c, -4) + ' to (i) 1 significant figure   (ii) 1 decimal place.', a: '(i) ' + C1.s + '   (ii) ' + C2.s, w: ['(i) ' + C1.w[0], '(ii) The digit after the 1st decimal place is 0: round down, so ' + C2.s] },
-        { q: 'A whole number rounds to ' + d * unit + ' to 1 significant figure. What is the smallest it could be? What is the largest?', a: 'Smallest ' + (d * unit - unit / 2) + ',  largest ' + (d * unit + unit / 2 - 1), w: [(d * unit - unit / 2) + ' rounds up to ' + d * unit, (d * unit + unit / 2 - 1) + ' rounds down to ' + d * unit + ', but ' + (d * unit + unit / 2) + ' would round up to ' + (d + 1) * unit] },
+        { q: 'A whole number rounds to ' + big(d * unit) + ' to 1 significant figure. What is the smallest it could be? What is the largest?', a: 'Smallest ' + big(d * unit - unit / 2) + ',  largest ' + big(d * unit + unit / 2 - 1), w: [big(d * unit - unit / 2) + ' rounds up to ' + big(d * unit), big(d * unit + unit / 2 - 1) + ' rounds down to ' + big(d * unit) + ', but ' + big(d * unit + unit / 2) + ' would round up to ' + big((d + 1) * unit)] },
       ] };
     },
   });

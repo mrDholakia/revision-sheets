@@ -55,7 +55,7 @@
       'Fraction of the total = {angle|360}, then simplify.',
     ],
     example: { q: 'A pie chart shows the favourite sports of 60 pupils: swimming 90°, tennis 120°, football 150°. How many chose each sport?', steps: ['Degrees for one pupil: 360 ÷ 60 = 6°', 'Swimming 90 ÷ 6 = 15,  tennis 120 ÷ 6 = 20', 'Football 150 ÷ 6 = 25.  Check: 15 + 20 + 25 = 60'], a: 'Swimming 15, tennis 20, football 25' },
-    tips: ['Work out each amount from the angle. Do not guess from how big a sector looks.', 'A 180° sector is half the circle, so it shows half of the total.'],
+    tips: ['Work out each amount from the angle. Do not guess from how big a sector looks.', 'A 180° sector is half the circle, so it shows half of the total.', 'If the total is **more** than 360, each degree stands for more than one item: for 720 people, 1° stands for 2 people.'],
     support: (r) => {
       const D = pieData(r, 3), [A, B] = r.shuffle(D.items);
       return { q: 'The pie chart shows ' + D.what + '.', diagram: pieDiagram(D.items.map((it) => ({ name: it.name, angle: it.angle, label: it.angle + '°' }))), calc: false, parts: [
@@ -73,15 +73,21 @@
       ] };
     },
     extend: (r) => {
-      const T = r.pick([30, 36, 40, 45, 60, 72, 90, 120]), per = 360 / T, f = r.int(Math.ceil(30 / per), Math.floor(T / 3)), a = f * per;
-      const ang = r.pick([90, 120, 180, 60]), k = 360 / ang, t1 = k * r.int(4, 12); let t2; do { t2 = k * r.int(4, 12); } while (t2 === t1);
+      // one question in four has a total that is a multiple of 360, so that 1° stands for 2 or 3 people
+      const many = r.chance(0.25) ? r.pick([2, 3]) : 0, T = many ? 360 * many : r.pick([30, 36, 40, 45, 60, 72, 90, 120]), per = 360 / T;
+      const f = many ? many * r.int(30, 120) : r.int(Math.ceil(30 / per), Math.floor(T / 3)), a = Math.round(f * per);
+      // class sizes from 18 to 32
+      const ang = r.pick([90, 120, 180, 60]), k = 360 / ang, size = () => k * r.int(Math.ceil(18 / k), Math.floor(32 / k)), t1 = size(); let t2; do { t2 = size(); } while (t2 === t1);
       const nm = r.name();
       return { calc: false, parts: [
-        { q: 'In a pie chart, a sector showing ' + f + ' people has an angle of ' + n(a) + '°. How many people does the whole pie chart show?', a: n(T), w: ['One person: ' + n(a) + ' ÷ ' + f + ' = ' + n(per) + '°', '360 ÷ ' + n(per) + ' = ' + T] },
+        { q: 'In a pie chart, a sector showing ' + f + ' people has an angle of ' + n(a) + '°. How many people does the whole pie chart show?', a: n(T), w: many ? ['1° stands for ' + f + ' ÷ ' + n(a) + ' = ' + many + ' people', '360 × ' + many + ' = ' + T] : ['One person: ' + n(a) + ' ÷ ' + f + ' = ' + n(per) + '°', '360 ÷ ' + n(per) + ' = ' + T] },
         { q: 'Class A has ' + t1 + ' pupils and Class B has ' + t2 + '. In both pie charts the football sector is ' + ang + '°. ' + nm + ' says the same number chose football in each class. Is ' + nm + ' right? Explain.', a: 'No: ' + ang + '° is {1|' + k + '} of the circle. A: ' + t1 + ' ÷ ' + k + ' = ' + t1 / k + ',  B: ' + t2 + ' ÷ ' + k + ' = ' + t2 / k, w: ['{' + ang + '|360} = {1|' + k + '}', 'The same angle stands for different numbers when the totals are different'] },
       ] };
     },
   });
+
+  // blank circle with its centre and a starting radius, for drawing a pie chart
+  const BLANK = { w: 40, h: 38, draw: (d) => { d.circle(20, 19, 17, { w: 0.4 }); d.circle(20, 19, 0.5, { fill: [20, 24, 33] }); d.line(20, 19, 20, 2, { w: 0.4 }); } };
 
   topic('5.15.02', {
     title: 'Drawing pie charts',
@@ -103,16 +109,17 @@
     },
     core: (r) => {
       const D = pieData(r, 4, [18, 20, 24, 30, 36, 40, 45, 60, 72, 90]);
-      return { q: 'Draw a pie chart to show ' + D.what.replace(/\d+ /, '') + ':\n' + D.items.map((it) => it.name + ' ' + it.f).join(',   '), diagram: { w: 40, h: 38, draw: (d) => { d.circle(20, 19, 17, { w: 0.4 }); d.circle(20, 19, 0.5, { fill: [20, 24, 33] }); d.line(20, 19, 20, 2, { w: 0.4 }); } }, calc: false, parts: [
+      return { q: 'Draw a pie chart to show ' + D.what.replace(/\d+ /, '') + ':\n' + D.items.map((it) => it.name + ' ' + it.f).join(',   '), diagram: BLANK, calc: false, parts: [
         { q: 'Work out the angle for each sector.', a: D.items.map((it) => it.name + ' ' + it.angle + '°').join(', '), w: ['Total ' + D.T + ':  360 ÷ ' + D.T + ' = ' + n(D.per) + '° each'].concat(D.items.map((it) => it.name + ': ' + it.f + ' × ' + n(D.per) + ' = ' + it.angle + '°')) },
         { q: 'Draw the pie chart in the circle.', a: 'Sectors of ' + D.items.map((it) => it.angle + '°').join(', ') + ' (they add to 360°), each measured from the last line and labelled' },
       ] };
     },
     extend: (r) => {
       const D = pieData(r, 4), [A, B, C, Z] = D.items;
-      return { q: 'A pie chart shows ' + D.what.replace(/\d+ /, '') + '. ' + A.name + ' is ' + A.angle + '° and stands for ' + A.f + ' pupils. ' + B.name + ' is ' + B.angle + '° and ' + C.name + ' is ' + C.angle + '°. The rest chose ' + Z.name + '.', calc: false, parts: [
-        { q: 'How many pupils are there altogether?', a: n(D.T), w: ['One pupil: ' + A.angle + ' ÷ ' + A.f + ' = ' + n(D.per) + '°', '360 ÷ ' + n(D.per) + ' = ' + D.T] },
-        { q: 'How many pupils ' + D.ctx.verb(Z.name) + '?', a: n(Z.f), w: [Z.name + ': 360° − ' + A.angle + '° − ' + B.angle + '° − ' + C.angle + '° = ' + Z.angle + '°', Z.angle + ' ÷ ' + n(D.per) + ' = ' + Z.f] },
+      // one frequency is missing: find it, work out the angles, then draw the chart
+      return { q: 'A pie chart will show ' + D.what + ':\n' + [A, B, C].map((it) => it.name + ' ' + it.f).join(',   ') + '.   The rest ' + D.ctx.verb(Z.name) + '.', diagram: BLANK, calc: false, parts: [
+        { q: 'How many pupils ' + D.ctx.verb(Z.name) + '? Work out the angle for each sector.', a: Z.f + ' pupils.  ' + D.items.map((it) => it.name + ' ' + it.angle + '°').join(', '), w: [Z.name + ': ' + D.T + ' − ' + A.f + ' − ' + B.f + ' − ' + C.f + ' = ' + Z.f, '360 ÷ ' + D.T + ' = ' + n(D.per) + '° for one pupil'].concat(D.items.map((it) => it.name + ': ' + it.f + ' × ' + n(D.per) + ' = ' + it.angle + '°')) },
+        { q: 'Draw the pie chart in the circle.', a: 'Sectors of ' + D.items.map((it) => it.angle + '°').join(', ') + ' (they add to 360°), each measured from the last line and labelled' },
       ] };
     },
   });

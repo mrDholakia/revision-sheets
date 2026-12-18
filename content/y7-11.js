@@ -5,6 +5,8 @@
   const FILL = [226, 235, 250], FILL2 = [236, 228, 248];
   const lab = (d, s, x, y, o = {}) => d.text(s, x, y, Object.assign({ size: 8 }, o));
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  /** a ÷ b (whole numbers) cut off after 2 decimal places, with … only when the decimal really carries on */
+  const cut = (a, b) => n(Math.floor((a * 100) / b + 1e-9) / 100) + ((a * 100) % b ? '…' : '');
   const rad = (a) => (a * Math.PI) / 180;
   const NAME = { 3: 'equilateral triangle', 4: 'square', 5: 'pentagon', 6: 'hexagon', 7: 'heptagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon' };
   const poly = (k) => (NAME[k] ? (k > 4 ? 'regular ' : '') + NAME[k] : 'regular polygon with ' + k + ' sides');
@@ -73,6 +75,33 @@
     for (const [q, text] of Object.entries(labels)) mark(d, V, span[q][0], span[q][1], text, { r: 2.8 });
   }
 
+  /** Rays from the point V with the angles between them (anticlockwise, in order) labelled. */
+  function aroundPoint(d, V, len, start, angs, labels) {
+    let a = start;
+    angs.forEach((sw, i) => { const P = at(V, a, len); d.line(V[0], V[1], P[0], P[1]); mark(d, V, a, sw, labels[i], { r: 2.6, size: 7.5, dist: clamp(3.6 / Math.sin(rad(Math.min(sw, 150) / 2)) + 1, 6.5, 11) }); a += sw; });
+    d.circle(V[0], V[1], 0.5, { fill: [30, 30, 30] });
+  }
+  /** Corners (maths units, y up) of a quadrilateral ABCD, anticlockwise from bottom-left, with the given angles. */
+  function quadPts(A, B, C, Dg) {
+    // try several lengths for the left side and keep the shape whose shortest side is longest (room for the labels)
+    let best = null, bestMin = 0;
+    for (let l = 0.3; l < 1.75; l += 0.05) {
+      const Dp = [l * Math.cos(rad(A)), l * Math.sin(rad(A))], Bp = [1.3, 0];
+      const u = [Math.cos(rad(180 - B)), Math.sin(rad(180 - B))], v = [Math.cos(rad(A + Dg - 180)), Math.sin(rad(A + Dg - 180))];
+      const det = u[0] * -v[1] + v[0] * u[1]; if (Math.abs(det) < 1e-6) continue;
+      const ex = Dp[0] - Bp[0], ey = Dp[1] - Bp[1], s = (ex * -v[1] + v[0] * ey) / det, t = (u[0] * ey - u[1] * ex) / det;
+      const m = Math.min(l, s, t, 1.3) / Math.max(l, s, t, 1.3);
+      if (s > 0 && t > 0 && m > bestMin) { bestMin = m; best = [[0, 0], Bp, [Bp[0] + s * u[0], Bp[1] + s * u[1]], Dp]; }
+    }
+    return best || [[0, 0], [1.3, 0], [1.2, 0.9], [0.1, 0.8]];
+  }
+  /** Draw a quadrilateral in the box with its angles labelled (text '' = right-angle mark, null = no mark). */
+  function quadDraw(d, pts, labels, bx, by, bw, bh) {
+    const T = fit([pts], bw, bh, 2.5), P = pts.map(T).map((q) => [q[0] + bx, q[1] + by]);
+    d.poly(P, { fill: FILL });
+    P.forEach((V, i) => { const U = P[(i + 3) % 4], W = P[(i + 1) % 4]; if (labels[i] === '') markAngle(d, V, U, W, '', { square: true }); else if (labels[i] != null) markAngle(d, V, U, W, labels[i], { r: 2.6, size: 7.5 }); });
+  }
+
   /* ---------- 7.11.01 ---------- */
   const DESCR = [
     ['A quadrilateral with exactly one pair of parallel sides', 'trapezium'],
@@ -85,6 +114,8 @@
     ['A quadrilateral with opposite sides equal and parallel, no right angles and two different side lengths', 'parallelogram'],
     ['A quadrilateral with four equal sides and four right angles', 'square'],
     ['A triangle with one angle of 90°', 'right-angled triangle'],
+    ['A quadrilateral whose diagonals are equal in length and cut each other in half at right angles', 'square'],
+    ['A quadrilateral with four equal sides whose diagonals cross at right angles but are not equal in length', 'rhombus'],
   ];
   const SYM = [['square', 4], ['rectangle', 2], ['rhombus', 2], ['kite', 1], ['parallelogram', 0], ['equilateral triangle', 3], ['isosceles triangle', 1], ['regular hexagon', 6], ['isosceles trapezium', 1], ['regular pentagon', 5]];
   const TF = [
@@ -96,20 +127,23 @@
     ['The diagonals of every rectangle cross at right angles.', 'False: that only happens when the rectangle is a square.'],
     ['A kite has exactly one line of symmetry.', 'True (unless it is a rhombus): the line through the corners where the equal sides meet.'],
     ['A parallelogram has a line of symmetry.', 'False: a parallelogram that is not a rectangle or rhombus has no lines of symmetry.'],
+    ['The diagonals of every rhombus cross at right angles.', 'True: each diagonal is a line of symmetry, so they meet at 90°.'],
+    ['The diagonals of every rectangle are equal in length.', 'True: a rectangle has two lines of symmetry, and each one swaps the two diagonals.'],
+    ['The diagonals of every parallelogram are equal in length.', 'False: they are only equal when the parallelogram is a rectangle.'],
   ];
   topic('7.11.01', {
     title: 'Properties of triangles and quadrilaterals',
     notes: [
-      'Equilateral: 3 equal sides, all angles 60°. Isosceles: 2 equal sides and 2 equal angles. Scalene: no equal sides.',
-      'Square: 4 equal sides, 4 right angles. Rectangle: opposite sides equal, 4 right angles.',
-      'Rhombus: 4 equal sides, diagonals cross at right angles. Parallelogram: opposite sides equal and parallel.',
-      'Kite: 2 pairs of equal adjacent sides. Trapezium: exactly one pair of parallel sides.',
+      'Equilateral: 3 equal sides, all angles 60°. Isosceles: 2 equal sides and 2 equal angles. Scalene: no equal sides. Right-angled: one angle of 90°.',
+      'Square: 4 equal sides, 4 right angles (4 lines of symmetry). Rectangle: opposite sides equal, 4 right angles (2 lines).',
+      'Rhombus: 4 equal sides, diagonals cross at right angles (2 lines). Parallelogram: opposite sides equal and parallel (0 lines).',
+      'Kite: 2 pairs of equal adjacent sides (1 line). Trapezium: exactly one pair of parallel sides.',
       'A square is also a rectangle and a rhombus, because it has all their properties.',
     ],
     example: { q: 'A quadrilateral has four equal sides, no right angles, and diagonals that cut each other in half at right angles. Name it.', steps: ['Four equal sides: a square or a rhombus.', 'No right angles, so it is not a square.'], a: 'a rhombus' },
     tips: ['In an isosceles triangle the two equal angles are at the ends of the third side.', 'If you know one angle of an isosceles triangle, check whether it is the top angle or a base angle.'],
     support: (r) => {
-      const items = r.shuffle(DESCR).slice(0, 2);
+      const sh = r.shuffle(DESCR), items = [sh[0], sh.find((it) => it[1] !== sh[0][1])];
       return { q: 'Name each shape.', calc: false, parts: items.map(([q, a]) => ({ q, a })) };
     },
     core: (r) => {
@@ -151,6 +185,18 @@
       const th = r.int(35, 80), q0 = r.pick(['UR', 'UL', 'LL', 'LR']);
       const opp = { UR: 'LL', LL: 'UR', UL: 'LR', LR: 'UL' }[q0], adj = r.pick({ UR: ['UL', 'LR'], LL: ['UL', 'LR'], UL: ['UR', 'LL'], LR: ['UR', 'LL'] }[q0]);
       const g = val(q0, th);
+      if (r.chance(0.4)) {
+        // angles around a point
+        const pa = r.int(19, 30) * 5, pb = r.int(18, 28) * 5 + r.pick([0, 2, 3]), pc = 360 - pa - pb;
+        const f1 = r.int(15, 22) * 5, f2 = r.int(12, 20) * 5 + r.pick([0, 1, 4]), f3 = r.int(10, 16) * 5, f4 = 360 - f1 - f2 - f3;
+        const o3 = r.shuffle([[pa, D(pa)], [pb, D(pb)], [pc, 'x']]), o4 = r.shuffle([[f1, D(f1)], [f2, D(f2)], [f3, D(f3)], [f4, 'y']]), s3 = r.int(0, 11) * 30, s4 = r.int(0, 11) * 30;
+        return { q: 'In each diagram, straight lines meet at a point. Not drawn accurately.', calc: false,
+          diagram: { w: 64, h: 32, draw: (d) => { aroundPoint(d, [15, 16], 13, s3, o3.map((v) => v[0]), o3.map((v) => v[1])); aroundPoint(d, [48, 16], 13, s4, o4.map((v) => v[0]), o4.map((v) => v[1])); } },
+          parts: [
+            { q: 'Work out angle x. Give a reason.', a: 'x = ' + D(pc) + ' (angles around a point add up to 360°)', w: ['360° − ' + D(pa) + ' − ' + D(pb) + ' = ' + D(pc)] },
+            { q: 'Work out angle y.', a: 'y = ' + D(f4), w: [D(f1) + ' + ' + D(f2) + ' + ' + D(f3) + ' = ' + D(f1 + f2 + f3), '360° − ' + D(f1 + f2 + f3) + ' = ' + D(f4)] },
+          ] };
+      }
       return {
         q: 'Two straight lines cross. Not drawn accurately.', calc: false,
         diagram: { w: 50, h: 34, draw: (d) => crossing(d, 50, 34, clamp(th, 40, 75), { [q0]: D(g), [opp]: 'x', [adj]: 'y' }) },
@@ -161,6 +207,27 @@
       };
     },
     core: (r) => {
+      if (r.chance(0.4)) {
+        // missing angle in a quadrilateral
+        let qa, qb, qc, qd, n = 0; do { qa = r.int(62, 118); qb = r.int(62, 118); qc = r.int(62, 118); qd = 360 - qa - qb - qc; } while ((qd < 50 || qd > 130) && ++n < 100);
+        if (qd < 50 || qd > 130) { qa = 78; qb = 104; qc = 95; qd = 83; }
+        const ra = r.int(11, 25) * 5 + r.pick([1, 2, 3]);
+        // first shape: its angles in order round the shape, x at a random corner; second shape: two right angles on the left or on the right
+        // (of a few random orders, keep the one whose shortest side is longest, so the labels do not collide)
+        const side = (P) => Math.min(...P.map((p, i) => Math.hypot(P[(i + 1) % 4][0] - p[0], P[(i + 1) % 4][1] - p[1]))) / Math.max(...P.map((p, i) => Math.hypot(P[(i + 1) % 4][0] - p[0], P[(i + 1) % 4][1] - p[1])));
+        let ord = null, P1 = null;
+        for (let k = 0; k < 6; k++) { const o = r.shuffle([[qa, D(qa)], [qb, D(qb)], [qc, D(qc)], [qd, 'x']]), P = quadPts(...o.map((v) => v[0])); if (!P1 || side(P) > side(P1)) { ord = o; P1 = P; } }
+        const top = 1.4 - 1 / Math.tan(rad(ra)), flip = r.chance(0.5), yTop = r.chance(0.5);
+        const P2 = flip ? [[1.4, 0], [1.4, 1], [1.4 - top, 1], [0, 0]] : [[0, 0], [1.4, 0], [top, 1], [0, 1]];
+        const L2 = flip ? ['', '', yTop ? 'y' : D(180 - ra), yTop ? D(ra) : 'y'] : ['', yTop ? D(ra) : 'y', yTop ? 'y' : D(180 - ra), ''];
+        const given = yTop ? ra : 180 - ra, yv = 180 - given;
+        return { q: 'The diagram shows two quadrilaterals. Not drawn accurately.', calc: false,
+          diagram: { w: 66, h: 32, draw: (d) => { quadDraw(d, P1, ord.map((v) => v[1]), 0, 0, 33, 32); quadDraw(d, P2, L2, 35, 2, 31, 28); } },
+          parts: [
+            { q: 'Work out angle x. Give a reason.', a: 'x = ' + D(qd) + ' (angles in a quadrilateral add up to 360°)', w: [D(qa) + ' + ' + D(qb) + ' + ' + D(qc) + ' = ' + D(qa + qb + qc), '360° − ' + D(qa + qb + qc) + ' = ' + D(qd)] },
+            { q: 'Work out angle y.', a: 'y = ' + D(yv), w: ['The square corners are right angles','90° + 90° + ' + D(given) + ' = ' + D(180 + given), '360° − ' + D(180 + given) + ' = ' + D(yv)] },
+          ] };
+      }
       const th = r.int(38, 78), rel = r.pick(['corresponding', 'alternate', 'co-interior']);
       let gq, xq;
       if (rel === 'corresponding') { gq = r.pick(['UR', 'UL', 'LL', 'LR']); xq = gq; }
@@ -245,7 +312,7 @@
       const e = yes ? r.pick([45, 40, 30, 24, 20]) : r.pick([25, 35, 50, 70, 80, 100, 26, 55]);
       return { calc: false, parts: [
         { q: 'Each interior angle of a regular polygon is ' + D(i) + '. How many sides does it have?', a: String(k), w: ['Exterior angle = 180° − ' + D(i) + ' = ' + D(180 - i), 'n = 360° ÷ ' + D(180 - i) + ' = ' + k] },
-        { q: 'Can a regular polygon have an exterior angle of ' + D(e) + '? Explain your answer.', a: yes ? 'Yes: 360° ÷ ' + e + '° = ' + 360 / e + ', a whole number of sides.' : 'No: 360° ÷ ' + e + '° = ' + n(F.round(360 / e, 2)) + (Number.isInteger(36000 / e) ? '' : '…') + ', which is not a whole number of sides.' },
+        { q: 'Can a regular polygon have an exterior angle of ' + D(e) + '? Explain your answer.', a: yes ? 'Yes: 360° ÷ ' + e + '° = ' + 360 / e + ', a whole number of sides.' : 'No: 360° ÷ ' + e + '° = ' + cut(360, e) + ', which is not a whole number of sides.' },
       ] };
     },
   });
@@ -376,9 +443,10 @@
     tips: ['Use n − 2 triangles, not n.', 'Check that your missing angle looks sensible in the diagram.'],
     support: (r) => {
       const [a, b] = r.shuffle([5, 6, 7, 8, 9, 10]);
-      return { q: 'Work out the sum of the interior angles of a', calc: false, parts: [
-        { q: PLAIN[a] + '.', a: D((a - 2) * 180), w: ['(' + a + ' − 2) × 180° = ' + (a - 2) + ' × 180° = ' + D((a - 2) * 180)] },
-        { q: PLAIN[b] + '.', a: D((b - 2) * 180), w: ['(' + b + ' − 2) × 180° = ' + (b - 2) + ' × 180° = ' + D((b - 2) * 180)] },
+      const an = (k) => (k === 8 ? 'an ' : 'a ') + PLAIN[k] + '.';
+      return { q: 'Work out the sum of the interior angles of', calc: false, parts: [
+        { q: an(a), a: D((a - 2) * 180), w: ['(' + a + ' − 2) × 180° = ' + (a - 2) + ' × 180° = ' + D((a - 2) * 180)] },
+        { q: an(b), a: D((b - 2) * 180), w: ['(' + b + ' − 2) × 180° = ' + (b - 2) + ' × 180° = ' + D((b - 2) * 180)] },
       ] };
     },
     core: (r) => {
@@ -413,7 +481,7 @@
   });
 
   /* ---------- 7.11.07 ---------- */
-  const PAIRS = [[6, 4], [5, 4], [8, 4], [6, 6], [5, 5], [3, 4], [8, 8], [10, 5], [12, 4], [6, 3], [5, 3], [9, 6], [10, 4], [12, 6]];
+  const PAIRS = [[6, 4], [5, 4], [8, 4], [6, 6], [5, 5], [3, 4], [8, 8], [10, 5], [12, 4], [5, 3], [9, 6], [10, 4], [12, 6]];
   const TRIPLES = [[3, 8, 24], [3, 9, 18], [3, 10, 15], [3, 12, 12], [4, 5, 20], [4, 6, 12], [4, 8, 8], [5, 5, 10], [6, 6, 6]];
   const nm = (k) => (k === 3 ? 'an equilateral triangle' : k === 4 ? 'a square' : 'a regular ' + (PLAIN[k] || k + '-sided polygon'));
   topic('7.11.07', {
@@ -459,7 +527,7 @@
       const pk = r.pick([5, 8, 10, 12]);
       return { calc: false, parts: [
         { q: desc + ' and one other regular polygon fit together exactly around a point. How many sides does the other polygon have?', a: String(k3), w: [D(intr(given[0])) + ' + ' + D(intr(given[1])) + ' = ' + D(intr(given[0]) + intr(given[1])), 'Gap = 360° − ' + D(intr(given[0]) + intr(given[1])) + ' = ' + D(gap) + ' (angles around a point)', 'Interior ' + D(gap) + ', so exterior ' + D(180 - gap) + ', n = 360° ÷ ' + D(180 - gap) + ' = ' + k3] },
-        { q: 'Explain why regular ' + PLAIN[pk] + 's cannot fit together around a point on their own.', a: 'Each interior angle is ' + D(intr(pk)) + ' and 360° ÷ ' + D(intr(pk)) + ' = ' + n(F.round(360 / intr(pk), 2)) + (Number.isInteger(36000 / intr(pk)) ? '' : '…') + ', which is not a whole number, so they leave a gap or overlap.' },
+        { q: 'Explain why regular ' + PLAIN[pk] + 's cannot fit together around a point on their own.', a: 'Each interior angle is ' + D(intr(pk)) + ' and 360° ÷ ' + D(intr(pk)) + ' = ' + cut(360, intr(pk)) + ', which is not a whole number, so they leave a gap or overlap.' },
       ] };
     },
   });

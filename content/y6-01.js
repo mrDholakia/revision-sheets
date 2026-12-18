@@ -141,7 +141,7 @@
     core: (r) => {
       const k = 6, wk = range(0, k - 1), ys = [r.int(1, 3) * 2];
       for (let i = 1; i < k; i++) ys.push(ys[i - 1] + r.int(1, 4) * 2);
-      const i = r.int(0, k - 2), mid = (ys[i] + ys[i + 1]) / 2, nm = r.name();
+      const i = r.int(1, k - 2), mid = (ys[i] + ys[i + 1]) / 2, nm = r.name();
       return { q: nm + ' measured a sunflower every week.\nWeek:   ' + wk.join('     ') + '\nHeight (cm):   ' + ys.join('    '), calc: false, parts: [
         { q: 'Draw a line graph to show this. Choose a sensible scale for the height.', a: 'Weeks 0–' + (k - 1) + ' across; height up to at least ' + Math.ceil(ys[k - 1] / 10) * 10 + ' cm in 5s or 10s; points joined with a ruler', w: ['Biggest height is ' + ys[k - 1] + ' cm', 'Label the axes and add a title'] },
         { q: 'Use your graph to estimate the height after ' + i + '{1|2} weeks.', a: 'About ' + N(mid) + ' cm', w: ['Halfway between ' + ys[i] + ' cm and ' + ys[i + 1] + ' cm', '(' + ys[i] + ' + ' + ys[i + 1] + ') ÷ 2 = ' + N(mid)] },

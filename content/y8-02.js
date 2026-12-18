@@ -101,10 +101,10 @@
     },
     tips: ['Plot the intercept on the **y-axis**, not the x-axis.', 'If your points are not in a straight line, check the table: one value is wrong.'],
     support: (r) => {
-      const m = r.nz(-5, 6), c = r.nz(-7, 9), m2 = -r.int(1, 4), c2 = r.int(1, 9);
+      const m = r.nz(-5, 6), c = r.nz(-7, 9), m2 = r.int(1, 2), c2 = r.int(1, 3), ys = [0, 1, 2].map((x) => m2 * x + c2);
       return { parts: [
         { q: 'Write down the gradient and the y-intercept of ' + yeq(m, c) + '.', a: 'Gradient ' + n(m) + '; y-intercept ' + pt(0, c), w: ['Compare with y = mx + c: m = ' + n(m) + ', c = ' + n(c)] },
-        { q: 'Does the line ' + yeq(m2, c2) + ' slope up or down? Where does it cross the y-axis?', a: 'Down (gradient ' + n(m2) + '); crosses at ' + pt(0, c2), w: ['The gradient is negative, so the line slopes down from left to right'] },
+        { q: 'Complete a table of values for ' + yeq(m2, c2) + ' for x = 0, 1 and 2. Draw the line on the grid.', grid: 'grid', a: 'y = ' + list(ys) + '; a straight line through ' + [0, 1, 2].map((x) => pt(x, ys[x])).join(', '), w: ['e.g. x = 2:  ' + (m2 === 1 ? '2' : m2 + ' × 2') + ' + ' + c2 + ' = ' + ys[2], 'Plot the 3 points and join them with a ruler. The line crosses the y-axis at ' + pt(0, c2)] },
       ] };
     },
     core: (r) => {

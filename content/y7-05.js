@@ -57,7 +57,7 @@
       const A = r.int(31, 89), C = r.int(11, A - 6);
       return { calc: false, parts: [
         { q: 'Work out ' + x + ' × ' + y, a: n(x * y), w: [x + ' × ' + Math.floor(y / 10) * 10 + ' = ' + x * Math.floor(y / 10) * 10 + ',   ' + x + ' × ' + (y % 10) + ' = ' + x * (y % 10), x * Math.floor(y / 10) * 10 + ' + ' + x * (y % 10) + ' = ' + x * y] },
-        { q: 'Work out ' + h(q * d) + ' ÷ ' + d, a: h(q), w: ['Short division, keeping the point in line: ' + h(q * d) + ' ÷ ' + d + ' = ' + h(q), 'Check: ' + h(q) + ' × ' + d + ' = ' + h(q * d) + ' ✓'] },
+        { q: 'Work out ' + M + h(q * d) + ' ÷ ' + d, a: M + h(q), w: ['Short division, keeping the point in line: ' + h(q * d) + ' ÷ ' + d + ' = ' + h(q), 'Different signs give a negative answer: ' + M + h(q)] },
         { q: 'Work out ' + M + t(A) + ' + ' + t(C), a: n(-(A - C) / 10), w: ['Different signs: ' + t(A) + ' − ' + t(C) + ' = ' + t(A - C) + ', and ' + M + t(A) + ' is further from zero than ' + t(C), 'So the answer is negative: ' + n(-(A - C) / 10)] },
       ] };
     },
@@ -110,7 +110,7 @@
       ] };
     },
     extend: (r) => {
-      const B = r.int(2, 4), C = r.int(2, 5), vv = r.int(2, 5) * r.sign(), A = vv + B * C, D = r.int(2, 9);
+      const B = r.int(2, 4), C = r.int(2, 5), s0 = r.int(2, 5) * r.sign(), vv = s0 + B * C < 1 ? -s0 : s0, A = vv + B * C, D = r.int(2, 9);
       const kk = r.int(2, 5), tt = r.int(2, 5);
       const p = r.int(3, 6), rr = r.int(2, 4), ss = r.int(2, 3), den = rr * ss;
       const ans = r.int(Math.floor((p * p) / den) + 1, Math.floor((p * p) / den) + 5), q = ans * den - p * p;
@@ -172,7 +172,7 @@
       const p1 = puzzle(r, 4, false), p2 = puzzle(r, 4, true);
       const a = r.int(2, 6), bb = r.int(2, 5), c = r.int(1, 9), T = (a + bb) ** 2 - c;
       return { calc: false, q: 'Put one pair of brackets into each calculation to make it correct.', parts: [bq(p1), bq(p2),
-        { q: a + ' + ' + bb + '^2 − ' + c + ' = ' + T, a: '(' + a + ' + ' + bb + ')^2 − ' + c + ' = ' + T, w: ['No brackets: ' + a + ' + ' + bb * bb + ' − ' + c + ' = ' + (a + bb * bb - c) + ' ✗', '(' + a + ' + ' + bb + ')^2 = ' + (a + bb) + '^2 = ' + (a + bb) ** 2 + ', then − ' + c + ' = ' + T + ' ✓'] }] };
+        { q: a + ' + ' + bb + '^2 − ' + c + ' = ' + T, a: '(' + a + ' + ' + bb + ')^2 − ' + c + ' = ' + T, w: ['No brackets: ' + a + ' + ' + bb * bb + ' − ' + c + ' = ' + n(a + bb * bb - c) + ' ✗', '(' + a + ' + ' + bb + ')^2 = ' + (a + bb) + '^2 = ' + (a + bb) ** 2 + ', then − ' + c + ' = ' + T + ' ✓'] }] };
     },
     extend: (r) => {
       const p1 = puzzle(r, 4, true);
@@ -185,7 +185,7 @@
       } while (all.filter((x) => x.v === best.v).length > 1 || best.v === flat(ns, os));
       return { calc: false, parts: [
         Object.assign(bq(p1), { q: 'Put one pair of brackets in to make this correct:\n' + show(p1.ns, p1.os, -1, -1) + ' = ' + p1.T }),
-        { q: 'Insert one pair of brackets into ' + show(ns, os, -1, -1) + ' to make the answer as large as possible. What is the largest answer?', a: show(ns, os, best.i, best.j) + ' = ' + best.v, w: ['No brackets: ' + n(flat(ns, os)), 'Try every position: ' + all.map((x) => n(x.v)).join(', '), 'Largest: ' + show(ns, os, best.i, best.j) + ' = ' + best.v] },
+        { q: 'Insert one pair of brackets into ' + show(ns, os, -1, -1) + ' to make the answer as large as possible. What is the largest answer?', a: show(ns, os, best.i, best.j) + ' = ' + n(best.v), w: ['No brackets: ' + n(flat(ns, os)), 'Try every position: ' + all.map((x) => n(x.v)).join(', '), 'Largest: ' + show(ns, os, best.i, best.j) + ' = ' + n(best.v)] },
       ] };
     },
   });
@@ -264,7 +264,7 @@
       const shown = xs.map((x, i) => (i % 2 ? ord(x) : sf(x)));
       const order = xs.map((x, i) => ({ x, s: shown[i] })).sort((p, q) => val(p.x) - val(q.x));
       const sm = r.int(1, 9), sp = -r.int(2, 5), w = num(sm, sp - 1);
-      const g = mk(sig(r, 2), -r.int(5, 8));
+      const g = mk(sig(r, 2), -r.int(5, 6));
       return { calc: false, parts: [
         { q: 'Write these in order, smallest first.\n' + shown.join(',    '), a: order.map((o) => o.s).join(',  '), w: ['Write them all as ordinary numbers: ' + order.map((o) => ord(o.x)).join(', ')] },
         { q: 'Write 0.' + sm + ' × 10^{' + n(sp) + '} in standard form.', a: sf(w), w: ['0.' + sm + ' = ' + sm + ' × 10^{' + M + '1}', sm + ' × 10^{' + M + '1} × 10^{' + n(sp) + '} = ' + sf(w)] },
@@ -298,7 +298,7 @@
       ] };
     },
     extend: (r) => {
-      const ctx = r.pick([['The distance from the Earth to the Sun is', 'km', 3, 8], ['The population of a country is', 'people', 2, 7], ['A star is', 'km away', 2, 13]]);
+      const ctx = r.pick([['A space probe has travelled', 'km', 3, 8], ['The population of a country is', 'people', 2, 7], ['A star is', 'km away', 2, 14]]);
       const x = mk(sig(r, ctx[2]), ctx[3]);
       const A = sig(r, 2), p = r.int(3, 5), q = p + r.int(2, 4);
       const s1 = sf(mk(A, p)), s2 = sf(mk(A, q));
@@ -335,8 +335,8 @@
       ] };
     },
     extend: (r) => {
-      const ctx = r.pick([['A bacterium is', 'm long'], ['A grain of pollen weighs', 'g'], ['The thickness of a sheet of paper is', 'm']]);
-      const x = mk(sig(r, 2), -r.int(4, 7));
+      const ctx = r.pick([['A bacterium is', 'm long', 11, 99, 6, 6], ['A grain of pollen weighs', 'g', 11, 99, 7, 8], ['The thickness of a sheet of paper is', 'm', 11, 19, 4, 4]]);
+      const x = mk(r.not(ctx[2], ctx[3], [20, 30, 40, 50, 60, 70, 80, 90]), -r.int(ctx[4], ctx[5]));
       const A = sig(r, 1), p = -r.int(2, 3), q = p - r.int(2, 3);
       return { calc: false, parts: [
         { q: ctx[0] + ' ' + sf(x) + ' ' + ctx[1] + '. Write this as an ordinary number.', a: ord(x) + ' ' + ctx[1], w: ['Move the digits ' + places(-parts(x).p) + ' (smaller)'] },
@@ -359,20 +359,20 @@
     support: (r) => {
       const x = mk(sig(r, 2), r.int(2, 5)), y = mk(r.int(2, 9), r.int(2, 4)), q = mk(sig(r, 2), r.int(1, 4)), d = mk(r.int(2, 9), r.int(1, 3)), dd = mul(q, d);
       return { calc: true, q: 'Use your calculator. Give each answer in standard form.', parts: [
-        { q: bsf(x) + ' × ' + bsf(y), a: sf(mul(x, y)), w: ['Display: ' + ord(mul(x, y))] },
-        { q: bsf(dd) + ' ÷ ' + bsf(d), a: sf(q), w: ['Display: ' + ord(q)] },
+        { q: bsf(x) + ' × ' + bsf(y), a: sf(mul(x, y)), w: ['As an ordinary number: ' + ord(mul(x, y))] },
+        { q: bsf(dd) + ' ÷ ' + bsf(d), a: sf(q), w: ['As an ordinary number: ' + ord(q)] },
       ] };
     },
     core: (r) => {
       const x = mk(sig(r, 2), r.int(3, 6)), y = mk(sig(r, 2), -r.int(2, 4));
       const q = mk(sig(r, 2), r.int(2, 6)), d = mk(sig(r, 2), -r.int(1, 3)), dd = mul(q, d);
       return { calc: true, q: 'Use your calculator. Give each answer in standard form.', parts: [
-        { q: bsf(x) + ' × ' + bsf(y), a: sf(mul(x, y)), w: ['Display: ' + ord(mul(x, y)), '= ' + sf(mul(x, y))] },
-        { q: bsf(dd) + ' ÷ ' + bsf(d), a: sf(q), w: ['Display: ' + ord(q), '= ' + sf(q)] },
+        { q: bsf(x) + ' × ' + bsf(y), a: sf(mul(x, y)), w: ['As an ordinary number: ' + ord(mul(x, y)), '= ' + sf(mul(x, y))] },
+        { q: bsf(dd) + ' ÷ ' + bsf(d), a: sf(q), w: ['As an ordinary number: ' + ord(q), '= ' + sf(q)] },
       ] };
     },
     extend: (r) => {
-      const m = mk(sig(r, 2), -r.int(22, 26)), cnt = mk(r.int(2, 9), r.int(20, 24)), tot = mul(m, cnt);
+      const am = sig(r, 2), m = mk(am, am > 39 ? -23 : -r.int(22, 23)), cnt = mk(r.int(2, 9), r.int(20, 24)), tot = mul(m, cnt);
       const each = mk(sig(r, 2), r.int(1, 3)), people = mk(sig(r, 2), r.int(5, 7)), total = mul(each, people);
       return { calc: true, parts: [
         { q: 'An atom has a mass of ' + sf(m) + ' g. Find the mass of ' + sf(cnt) + ' of these atoms, in standard form.', a: sf(tot) + ' g', w: [bsf(m) + ' × ' + bsf(cnt), '= ' + sf(tot) + ' g'] },
@@ -436,16 +436,16 @@
       const p = r.int(3, 6), x = mk(sig(r, 2), p), y = mk(sig(r, 2), p - 1);
       const u = mk(sig(r, 2), p + 1), v = mk(sig(r, 2), p);
       return { calc: true, q: 'Use your calculator. Give each answer in standard form.', parts: [
-        { q: bsf(x) + ' + ' + bsf(y), a: sf(add(x, y)), w: ['Display: ' + ord(add(x, y))] },
-        { q: bsf(u) + ' − ' + bsf(v), a: sf(sub(u, v)), w: ['Display: ' + ord(sub(u, v))] },
+        { q: bsf(x) + ' + ' + bsf(y), a: sf(add(x, y)), w: ['As an ordinary number: ' + ord(add(x, y))] },
+        { q: bsf(u) + ' − ' + bsf(v), a: sf(sub(u, v)), w: ['As an ordinary number: ' + ord(sub(u, v))] },
       ] };
     },
     core: (r) => {
       const p = r.int(4, 7), x = mk(sig(r, 2), p), y = mk(sig(r, 2), p - 1);
       const q = -r.int(2, 4), u = mk(sig(r, 2), q), v = mk(sig(r, 2), q - 1);
       return { calc: true, q: 'Use your calculator. Give each answer in standard form.', parts: [
-        { q: bsf(x) + ' + ' + bsf(y), a: sf(add(x, y)), w: ['Display: ' + ord(add(x, y)), '= ' + sf(add(x, y))] },
-        { q: bsf(u) + ' − ' + bsf(v), a: sf(sub(u, v)), w: ['Display: ' + ord(sub(u, v)), '= ' + sf(sub(u, v))] },
+        { q: bsf(x) + ' + ' + bsf(y), a: sf(add(x, y)), w: ['As an ordinary number: ' + ord(add(x, y)), '= ' + sf(add(x, y))] },
+        { q: bsf(u) + ' − ' + bsf(v), a: sf(sub(u, v)), w: ['As an ordinary number: ' + ord(sub(u, v)), '= ' + sf(sub(u, v))] },
       ] };
     },
     extend: (r) => {

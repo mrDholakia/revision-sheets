@@ -52,13 +52,15 @@
     switch (type) {
       case 'mid': return r.pick([d() + '0' + d(), d() + '' + d() + '0' + d(), d() + '0' + r.int(0, 9) + d(), d() + '00' + d()]);   // 4062
       case 'lead': return '0.0' + r.pick(['', '0']) + r.pick([d() + '' + d(), d() + '0' + d(), d() + '' + d() + d()]);           // 0.0305
+      case 'whole': { const a = d(), b = d(), c = d(); return r.pick([a + '' + b + '00', a + '000', a + '' + b + '0', a + '0' + b + '0', a + '' + b + ' ' + c + '00', a + '' + b + ' 000', a + '00 000', a + '0 ' + b + '00']); } // 4500, 12 300
       case 'trail': return r.pick([d() + '.' + d() + '0', d() + '.' + r.int(0, 9) + '00', '0.' + d() + d() + '00', d() + d() + '.0']); // 7.10
       default: return '0.0' + d() + '0' + d() + '0';                                                                                 // 0.04080
     }
   };
   const sfWhy = (s) => {
-    if (/^0\./.test(s)) return 'Start counting at the first non-zero digit; zeros at the front do not count';
+    if (/^0\./.test(s)) return 'Start counting at the first non-zero digit; zeros at the front do not count' + (/0/.test(s.replace(/^0\.0*/, '')) ? ', but zeros after it do' : '');
     if (/\.\d*0$/.test(s)) return 'Zeros at the end of a decimal count';
+    if (/0$/.test(s)) return 'Zeros at the end of a whole number are place holders, so they do not count' + (/0[1-9]/.test(s) ? ', but the zero between non-zero digits does' : '');
     return 'Zeros between non-zero digits count';
   };
 
@@ -139,11 +141,11 @@
     },
     extend: (r) => {
       const w9 = r.int(1, 19), M1 = (w9 * 10 + 9) * 100 + r.int(5, 9) * 10 + r.int(1, 9), A = rdp(M1, 3, 1);
-      const L = r.int(21, 149), unit = r.pick([' cm', ' m', ' kg']);
+      const L = r.int(21, 149), [noun, unit] = r.pick([['length', ' cm'], ['length', ' m'], ['mass', ' kg']]), Ls = n(L / 10, { dp: 1 });
       const a = r.int(1, 9), d = r.int(0, 8), third = r.int(5, 9), M3 = a * 1000 + d * 100 + 40 + third;
       return { calc: false, parts: [
         { q: 'Round ' + show(M1, -3) + ' to 1 decimal place.', a: A.s, w: A.w.concat(['The 9 becomes 10, so carry 1: ' + A.s]) },
-        { q: 'A length is ' + n(L / 10) + unit + ', correct to 1 decimal place. Write the smallest and the largest (upper bound) it could be.', a: 'Smallest ' + n(L / 10 - 0.05) + unit + ', largest ' + n(L / 10 + 0.05) + unit, w: ['Half of 0.1 is 0.05', n(L / 10) + ' − 0.05 and ' + n(L / 10) + ' + 0.05'] },
+        { q: 'A ' + noun + ' is ' + Ls + unit + ', correct to 1 decimal place. Write the smallest and the largest (upper bound) it could be.', a: 'Smallest ' + n((L * 10 - 5) / 100, { dp: 2 }) + unit + ', largest ' + n((L * 10 + 5) / 100, { dp: 2 }) + unit, w: ['Half of 0.1 is 0.05', Ls + ' − 0.05 and ' + Ls + ' + 0.05'] },
         { q: r.name() + ' rounds ' + show(M3, -3) + ' to 1 d.p. like this: ' + show(M3, -3) + ' → ' + a + '.' + d + '5 → ' + a + '.' + (d + 1) + '. Explain the mistake.', a: 'They rounded twice. The digit after the 1st d.p. is 4, so round down: ' + a + '.' + d, w: ['Look at the original number: ' + show(M3, -3)] },
       ] };
     },
@@ -156,23 +158,34 @@
       'Zeros at the **start** of a decimal never count: 0.0072 has 2 s.f.',
       'Zeros **between** non-zero digits always count: 3.05 has 3 s.f.',
       'Zeros at the **end of a decimal** count: 2.50 has 3 s.f.',
+      'Zeros at the **end of a whole number** are usually place holders: 4500 has 2 s.f. (unless you are told otherwise).',
     ],
     example: { q: 'How many significant figures does 0.04080 have?', steps: ['Start counting at the first non-zero digit, 4', 'Count 4, 0, 8 and the final 0: zeros after the 4 count'], a: '4 significant figures' },
     tips: ['The zeros in 0.004 are place holders. They are never significant.', '7.10 has 3 s.f., but 7.1 has 2 s.f.: the final zero shows extra accuracy.'],
     support: (r) => {
-      const nums = [sfNum(r, 'mid'), sfNum(r, 'lead'), sfNum(r, 'trail')];
+      const nums = [sfNum(r, 'lead'), sfNum(r, 'trail')];
+      nums.splice(r.int(0, 2), 0, sfNum(r, r.chance(0.6) ? 'whole' : 'mid'));
       return { calc: false, q: 'How many significant figures does each number have?', parts: nums.map((s) => ({ q: s, a: String(sfCount(s)), w: [sfWhy(s)] })) };
     },
     core: (r) => {
-      const nums = r.shuffle([sfNum(r, 'mid'), sfNum(r, 'lead'), sfNum(r, 'trail'), sfNum(r, 'mix')]);
-      return { calc: false, q: 'How many significant figures does each number have?\n(a) ' + nums[0] + '      (b) ' + nums[1] + '      (c) ' + nums[2] + '      (d) ' + nums[3], a: nums.map((s, i) => '(' + 'abcd'[i] + ') ' + sfCount(s)).join('   '), w: nums.map((s, i) => '(' + 'abcd'[i] + ') ' + sfWhy(s)) };
+      const nums = r.shuffle([sfNum(r, 'mid'), sfNum(r, 'lead'), sfNum(r, 'trail'), sfNum(r, 'mix'), sfNum(r, 'whole')]);
+      return { calc: false, q: 'How many significant figures does each number have?\n' + nums.map((s, i) => '(' + 'abcde'[i] + ') ' + s).join('      '), a: nums.map((s, i) => '(' + 'abcde'[i] + ') ' + sfCount(s)).join('   '), w: nums.map((s, i) => '(' + 'abcde'[i] + ') ' + sfWhy(s)) };
     },
     extend: (r) => {
       const z = r.int(2, 3), d1 = r.int(1, 9), d2 = r.int(1, 9), d3 = r.int(1, 9);
       const x = '0.' + '0'.repeat(z) + d1 + d2 + d3;
-      let list, three; do { list = [sfNum(r, 'mid'), sfNum(r, 'lead'), sfNum(r, 'trail'), sfNum(r, 'mix')]; three = list.filter((s) => sfCount(s) === 3); } while (three.length < 1 || three.length > 2 || new Set(list).size < 4);
+      let list, three; do { list = [sfNum(r, 'mid'), sfNum(r, 'lead'), sfNum(r, 'trail'), sfNum(r, 'mix'), sfNum(r, 'whole')]; three = list.filter((s) => sfCount(s) === 3); } while (three.length < 1 || three.length > 2 || new Set(list).size < 5);
       list = r.shuffle(list);
       const tom = r.pick(['0.00' + d1 + '00', '0.0' + d1 + '0', d1 + '.00']), tc = sfCount(tom);
+      if (r.chance(0.4)) {
+        // a whole number ending in zeros
+        const wn = r.pick([d1 + '' + d2 + '00', d1 + '0' + d2 + '0', d1 + '' + d2 + '0', d1 + '' + d2 + ' 000', d1 + '' + d2 + ' ' + d3 + '00']), wc = sfCount(wn), all = wn.replace(/ /g, '').length;
+        return { calc: false, parts: [
+          { q: 'What is the 2nd significant figure of ' + x + '?', a: String(d2), w: ['The 1st s.f. is ' + d1 + ' (the first non-zero digit), the 2nd is ' + d2] },
+          { q: 'Which of these numbers have exactly 3 significant figures?   ' + list.join(',   '), a: list.filter((s) => sfCount(s) === 3).join(' and '), w: list.map((s) => s + ' has ' + sfCount(s) + ' s.f.') },
+          { q: r.name() + ' says ' + wn + ' has ' + all + ' significant figures. Explain why this is wrong.', a: 'It has ' + wc + ' s.f.: the ' + (all - wn.replace(/ /g, '').replace(/0+$/, '').length === 1 ? 'zero at the end of a whole number is a place holder, so it does not count' : 'zeros at the end of a whole number are place holders, so they do not count'), w: ['Count ' + wn.replace(/ /g, '').replace(/0+$/, '').split('').join(', ') + ' only'] },
+        ] };
+      }
       return { calc: false, parts: [
         { q: 'What is the 2nd significant figure of ' + x + '?', a: String(d2), w: ['The 1st s.f. is ' + d1 + ' (the first non-zero digit), the 2nd is ' + d2] },
         { q: 'Which of these numbers have exactly 3 significant figures?   ' + list.join(',   '), a: list.filter((s) => sfCount(s) === 3).join(' and '), w: list.map((s) => s + ' has ' + sfCount(s) + ' s.f.') },
@@ -201,7 +214,7 @@
       ] };
     },
     core: (r) => {
-      const a = digits(r, 4), b = digits(r, 4), c = digits(r, 4), d = digits(r, 5);
+      const a = digits(r, 7), b = digits(r, 4), c = digits(r, 4), d = digits(r, 5);
       const A = rsf(a, 0, 2), B = rsf(b, -6, 1), C = rsf(c, -1, 3), D = rsf(d, -4, 3);
       return { calc: false, q: 'Round\n(a) ' + big(a) + ' to 2 s.f.     (b) ' + show(b, -6) + ' to 1 s.f.     (c) ' + show(c, -1) + ' to 3 s.f.     (d) ' + show(d, -4) + ' to 3 s.f.', a: '(a) ' + A.s + '   (b) ' + B.s + '   (c) ' + C.s + '   (d) ' + D.s, w: ['(a) ' + A.w[0], '(b) ' + B.w[0], '(c) ' + C.w[0], '(d) ' + D.w[0]] };
     },

@@ -132,7 +132,7 @@
       const [p, q, who, notq] = r.pick(CTX);
       let C, T; do { C = venCounts(r); T = C.a + C.ab + C.b + C.ne; } while (T % 2 && T % 3 && T % 5);
       const nA = C.a + C.ab, nB = C.b + C.ab, one = T - C.ne;
-      return { q: 'There are ' + T + ' ' + who + '. ' + nA + ' ' + p + ', ' + nB + ' ' + q + ' and ' + C.ne + ' do neither.', calc: false, parts: [
+      return { q: 'There are ' + T + ' ' + who + '. ' + nA + ' ' + p + ', ' + nB + ' ' + q + ' and ' + C.ne + ' are in neither group.', calc: false, parts: [
         { q: 'How many ' + who + ' ' + p + ' and ' + q + '?', a: String(C.ab), w: [T + ' − ' + C.ne + ' = ' + one + ' do at least one', nA + ' + ' + nB + ' = ' + (nA + nB), (nA + nB) + ' − ' + one + ' = ' + C.ab] },
         { q: 'Draw a Venn diagram and write the number in each region.', a: 'A only ' + C.a + ',  both ' + C.ab + ',  B only ' + C.b + ',  neither ' + C.ne, w: ['A only: ' + nA + ' − ' + C.ab + ' = ' + C.a, 'B only: ' + nB + ' − ' + C.ab + ' = ' + C.b] },
         { q: 'What fraction of the ' + who + ' ' + p + ' but ' + notq + '?', a: F.frac(C.a, T), w: ['A only = ' + C.a, '{' + C.a + '|' + T + '}' + (F.gcd(C.a, T) > 1 ? ' = ' + F.frac(C.a, T) : '')] },
@@ -151,7 +151,7 @@
   function solve(T, blank, rn, cn) {
     const known = T.map((row, i) => row.map((_, j) => !blank.some(([a, b]) => a === i && b === j)));
     const R = T.length - 1, C = T[0].length - 1, w = [];
-    const name = (i, j) => (i === R ? 'Total' : rn[i]) + ' ' + (j === C ? 'total' : cn[j].toLowerCase());
+    const name = (i, j) => (i === R && j === C ? 'Grand total' : (i === R ? 'Total' : rn[i]) + ' ' + (j === C ? 'total' : cn[j].toLowerCase()));
     let progress = true;
     while (progress) {
       progress = false;
@@ -267,7 +267,7 @@
       const S = numberSort(r, 8, RULES.slice(0, 5)), notA = S.pick.b.length + S.pick.ne.length;
       return { q: 'Sort these numbers into the Carroll diagram.\n' + S.all.join(',  '), diagram: carrollDiagram(S.A, S.B, null), calc: false, parts: [
         { q: 'Write each number in the correct box.', a: carrollAnswer(S), w: ['Test each number against both headings'] },
-        { q: 'How many of the numbers are ' + S.A.no.toLowerCase() + '?', a: String(notA), w: ['Add up the "' + S.A.no + '" column: ' + S.pick.b.length + ' + ' + S.pick.ne.length] },
+        { q: 'How many of the numbers are not ' + S.A.name + '?', a: String(notA), w: ['Add up the "' + S.A.no + '" column: ' + S.pick.b.length + ' + ' + S.pick.ne.length] },
       ] };
     },
     core: (r) => {

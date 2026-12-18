@@ -139,7 +139,8 @@
     example: { q: 'Work out 31.5 ÷ 4', steps: ['Estimate: 32 ÷ 4 = 8', '4 into 31 = 7 r 3; put the point above the point; 4 into 35 = 8 r 3', 'Add zeros: 4 into 30 = 7 r 2, then 4 into 20 = 5', 'Check: 7.875 × 4 = 31.5 ✓'], a: '7.875' },
     tips: ['Never leave a remainder in a decimal answer: 5.1 ÷ 4 is 1.275, not 1.2 r 3.', 'Write extra zeros on the end: 9.3 = 9.30 = 9.300. That does not change its value.'],
     support: (r) => {
-      const q1 = nz10(r, 11, 49), d1 = r.int(2, 5), q2 = nz10(r, 101, 399), d2 = r.int(2, 4);
+      let q1, d1, t1 = 0; do { q1 = nz10(r, 11, 49); d1 = r.int(2, 5); } while ((q1 * d1) % 10 === 0 && ++t1 < 200);
+      const q2 = nz10(r, 101, 399), d2 = r.int(2, 4);
       return { calc: false, q: 'Work out', parts: [
         { q: dn(q1 * d1, 1) + ' ÷ ' + d1, a: dn(q1, 1), w: ['Short division with the point lined up', 'Check: ' + dn(q1, 1) + ' × ' + d1 + ' = ' + dn(q1 * d1, 1)] },
         { q: fd(q2 * d2, 2) + ' ÷ ' + d2, a: dn(q2, 2), w: ['Short division with the point lined up', 'Check: ' + dn(q2, 2) + ' × ' + d2 + ' = ' + fd(q2 * d2, 2)] },
@@ -160,9 +161,9 @@
       const d = r.int(3, 9), q = nz10(r, 22, 98), nm = r.name();
       let claim; do { claim = q + r.pick([-1, 0, 1]); } while (claim % 10 === 0);
       const right = claim === q;
-      const D = r.int(11, 15), qq = nz10(r, 21, 69);
+      let D, qq, t2 = 0; do { D = r.int(11, 15); qq = nz10(r, 21, 69); } while ((qq * D) % 10 === 0 && ++t2 < 200);
       return { calc: false, parts: [
-        { q: 'Use long division to work out ' + dn(qq * D, 1) + ' ÷ ' + D, a: dn(qq, 1), w: ['Estimate: about ' + Math.round(qq * D / 10) + ' ÷ ' + D, 'Long division with the point lined up: ' + dn(qq * D, 1) + ' ÷ ' + D + ' = ' + dn(qq, 1), 'Check: ' + dn(qq, 1) + ' × ' + D + ' = ' + dn(qq * D, 1)] },
+        { q: 'Use long division to work out ' + dn(qq * D, 1) + ' ÷ ' + D, a: dn(qq, 1), w: ['Estimate: ' + Math.round(qq / 10) * D + ' ÷ ' + D + ' = ' + Math.round(qq / 10), 'Long division with the point lined up: ' + dn(qq * D, 1) + ' ÷ ' + D + ' = ' + dn(qq, 1), 'Check: ' + dn(qq, 1) + ' × ' + D + ' = ' + dn(qq * D, 1)] },
         { q: 'A plank ' + fd(L, 1) + ' m long is cut into 8 equal pieces. How long is each piece? Give your answer in metres and in centimetres.', a: n(piece / 100) + ' m = ' + n(piece) + ' cm', w: [fd(L, 1) + ' ÷ 8: write ' + fd(L, 1) + ' as ' + fd(L * 100, 3), fd(L * 100, 3) + ' ÷ 8 = ' + n(piece / 100) + ' m', n(piece / 100) + ' × 100 = ' + n(piece) + ' cm'] },
         { q: nm + ' says ' + dn(q * d, 1) + ' ÷ ' + d + ' = ' + fd(claim, 1) + '. Use multiplication to check. Is ' + nm + ' right?', a: right ? 'Yes: ' + fd(claim, 1) + ' × ' + d + ' = ' + dn(q * d, 1) : 'No: ' + fd(claim, 1) + ' × ' + d + ' = ' + dn(claim * d, 1) + '. The answer is ' + fd(q, 1), w: [fd(claim, 1) + ' × ' + d + ' = ' + dn(claim * d, 1), right ? 'This matches, so the division is right.' : dn(q * d, 1) + ' ÷ ' + d + ' = ' + fd(q, 1)] },
       ] };
@@ -195,7 +196,7 @@
       const nm = r.name();
       return { calc: false, parts: [
         { q: nm + ' shares £' + T + ' equally between 3 people. How much does each get, to the nearest penny?', a: '£' + fd(each, 2), w: [T + ' ÷ 3 = ' + third, 'Nearest penny is 2 d.p.: the next digit is ' + third.charAt(third.length - 2) + ', so £' + fd(each, 2)] },
-        { q: P + ' people go to a concert by minibus. Each bus holds ' + S + ' people. How many buses are needed?', a: Math.ceil(P / S) + ' buses', w: [P + ' ÷ ' + S + ' = ' + Math.floor(P / S) + ' remainder ' + (P % S), 'The ' + (P % S) + ' people left still need a bus, so round **up**'] },
+        { q: P + ' people go to a concert by coach. Each coach holds ' + S + ' people. How many coaches are needed?', a: Math.ceil(P / S) + ' coaches', w: [P + ' ÷ ' + S + ' = ' + Math.floor(P / S) + ' remainder ' + (P % S), 'The ' + (P % S) + ' people left still need a coach, so round **up**'] },
       ] };
     },
     extend: (r) => {

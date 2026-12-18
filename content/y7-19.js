@@ -109,9 +109,9 @@
     example: { q: 'Write 45p as a percentage of £3.60.', steps: ['Same units: £3.60 = 360p', 'M = F ÷ O = {45|360} = {1|8} = 0.125', '0.125 × 100% = 12.5%'], a: '12.5%' },
     tips: ['Divide by the whole: M = F ÷ O, **not** O ÷ F.', '300 g of 2 kg: change 2 kg into 2000 g first.'],
     support: (r) => {
-      const b = r.pick([10, 20, 25, 50]), a = r.int(1, b - 1), b2 = r.pick([20, 25, 50]), a2 = r.int(1, b2 - 1);
+      const b = r.pick([10, 20, 25, 50]), a = r.pick(Array.from({ length: b - 1 }, (_, i) => i + 1).filter((v) => F.gcd(v, b) > 1)), b2 = r.pick([20, 25, 50]), a2 = r.int(1, b2 - 1); // a and b share a factor, so there is something to simplify
       return { calc: false, parts: [
-        { q: 'Write ' + a + ' out of ' + b + ' as a fraction in its simplest form.', a: F.frac(a, b), w: ['{' + a + '|' + b + '} = ' + F.frac(a, b)] },
+        { q: 'Write ' + a + ' out of ' + b + ' as a fraction in its simplest form.', a: F.frac(a, b), w: ['Divide top and bottom by ' + F.gcd(a, b) + ': {' + a + '|' + b + '} = ' + F.frac(a, b)] },
         { q: 'Write ' + a2 + ' out of ' + b2 + ' as a percentage.', a: pc((a2 * 100) / b2), w: ['{' + a2 + '|' + b2 + '} = {' + (a2 * 100) / b2 + '|100} = ' + pc((a2 * 100) / b2)] },
       ] };
     },
@@ -131,7 +131,7 @@
       const cls = r.int(24, 32), girls = r.int(10, cls - 10), boys = cls - girls;
       return { calc: true, parts: [
         { q: r.name() + ' scores ' + a1 + ' out of ' + b1 + ' in ' + n1 + ' and ' + a2 + ' out of ' + b2 + ' in ' + n2 + '. Which is the better result? Show your working.', a: (p1 > p2 ? n1 : n2) + ' (' + F.round(Math.max(p1, p2), 1).toFixed(1) + '% against ' + F.round(Math.min(p1, p2), 1).toFixed(1) + '%)', w: [n1 + ': ' + a1 + ' ÷ ' + b1 + ' × 100% = ' + r1(p1, '%'), n2 + ': ' + a2 + ' ÷ ' + b2 + ' × 100% = ' + r1(p2, '%')] },
-        { q: 'A class has ' + cls + ' pupils. ' + girls + ' are girls. What percentage of the class are boys?', a: r1((boys * 100) / cls, '%'), w: ['Boys: ' + cls + ' − ' + girls + ' = ' + boys, boys + ' ÷ ' + cls + ' × 100% = ' + r1((boys * 100) / cls, '%')] },
+        { q: 'A class has ' + cls + ' pupils. ' + girls + ' are girls. What percentage of the class are boys?' + ((boys * 1000) % cls ? ' Give your answer to 1 decimal place.' : ''), a: r1((boys * 100) / cls, '%'), w: ['Boys: ' + cls + ' − ' + girls + ' = ' + boys, boys + ' ÷ ' + cls + ' × 100% = ' + r1((boys * 100) / cls, '%')] },
       ] };
     },
   });
@@ -168,7 +168,8 @@
     extend: (r) => {
       let O, c; do { O = r.int(20, 80) * 50; c = r.int(3, 25); } while (((O * c) / 100) % 1);
       const N = O + (O * c) / 100;
-      const P = r.int(4, 40) * 10, x = r.pick([10, 20, 25, 50]), up = P * (1 + x / 100), fin = up * (1 - x / 100);
+      const x = r.pick([10, 20, 25, 50]), P0 = r.int(4, 40) * 10, P = x === 25 && P0 % 20 ? P0 + 10 : P0; // with 25% the price must be a multiple of £20 to end on a whole number of pence
+      const up = P * (1 + x / 100), fin = up * (1 - x / 100);
       return { calc: true, parts: [
         { q: 'The number of people in a town changes from ' + O + ' to ' + N + '. Work out the percentage increase.', a: c + '%', w: ['Increase = ' + N + ' − ' + O + ' = ' + (N - O), '{' + (N - O) + '|' + O + '} × 100% = ' + c + '%'] },
         { q: 'A £' + P + ' bike goes up by ' + x + '%, then the new price goes down by ' + x + '%. ' + r.name() + ' says it is back to £' + P + '. Is this right? Show your working.', a: 'No: it is now ' + gbp(fin * 100), w: ['£' + P + ' × ' + mult(x) + ' = ' + gbp(up * 100), gbp(up * 100) + ' × ' + mult(-x) + ' = ' + gbp(fin * 100), 'The decrease is ' + x + '% of a bigger amount'] },
@@ -275,11 +276,17 @@
     },
     extend: (r) => {
       const c = r.int(4, 40) * 5, p = r.pick([10, 15, 20, 25, 30, 40]), s = c * (1 + p / 100);
-      const k = r.int(20, 40), cost = k * r.int(2, 6) * 50, sold = r.int(Math.ceil(k * 0.6), k - 3), sp = r.int(Math.ceil(cost / k / 100) + 1, Math.ceil(cost / k / 100) + 4) * 100, rp = r.pick([50, 100, 150]);
-      const takings = sold * sp + (k - sold) * rp, profit = takings - cost;
+      // a real profit or loss, and never more than 100% of the cost
+      let k, cost, sold, sp, rp, takings, profit, tries = 0;
+      do {
+        k = r.int(20, 40); cost = k * r.int(2, 6) * 50; sold = r.int(Math.ceil(k * 0.6), k - 3); sp = r.int(Math.ceil(cost / k / 100) + 1, Math.ceil(cost / k / 100) + 4) * 100; rp = r.pick([50, 100, 150]);
+        takings = sold * sp + (k - sold) * rp; profit = takings - cost;
+      } while ((profit === 0 || Math.abs(profit) > cost) && ++tries < 500);
+      if (profit === 0 || Math.abs(profit) > cost) { k = 30; cost = 6000; sold = 24; sp = 300; rp = 100; takings = 7800; profit = 1800; }
+      const pExact = (Math.abs(profit) * 1000) % cost === 0;
       return { calc: true, parts: [
         { q: 'A bag costs a shop £' + c + '. The shop wants to make a ' + p + '% profit. What should the selling price be?', a: gbp(s * 100), w: [p + '% of £' + c + ' = ' + gbp(c * p), '£' + c + ' + ' + gbp(c * p) + ' = ' + gbp(s * 100)] },
-        { q: r.name() + ' buys ' + k + ' T-shirts for ' + gbp(cost) + ' altogether. ' + sold + ' are sold for ' + gbp(sp) + ' each and the rest for ' + gbp(rp) + ' each. Find the percentage ' + (profit >= 0 ? 'profit.' : 'loss.'), a: r1((Math.abs(profit) * 100) / cost, '% ' + (profit >= 0 ? 'profit' : 'loss')), w: ['Takings: ' + sold + ' × ' + gbp(sp) + ' + ' + (k - sold) + ' × ' + gbp(rp) + ' = ' + gbp(takings), (profit >= 0 ? 'Profit' : 'Loss') + ' = ' + gbp(Math.abs(profit)), '{' + t(Math.abs(profit) / 100) + '|' + t(cost / 100) + '} × 100% = ' + r1((Math.abs(profit) * 100) / cost, '%')] },
+        { q: r.name() + ' buys ' + k + ' T-shirts for ' + gbp(cost) + ' altogether. ' + sold + ' are sold for ' + gbp(sp) + ' each and the rest for ' + gbp(rp) + ' each. Find the percentage ' + (profit >= 0 ? 'profit.' : 'loss.') + (pExact ? '' : ' Give your answer to 1 decimal place.'), a: r1((Math.abs(profit) * 100) / cost, '% ' + (profit >= 0 ? 'profit' : 'loss')), w: ['Takings: ' + sold + ' × ' + gbp(sp) + ' + ' + (k - sold) + ' × ' + gbp(rp) + ' = ' + gbp(takings), (profit >= 0 ? 'Profit' : 'Loss') + ' = ' + gbp(Math.abs(profit)), '{' + t(Math.abs(profit) / 100) + '|' + t(cost / 100) + '} × 100% = ' + r1((Math.abs(profit) * 100) / cost, '%')] },
       ] };
     },
   });
@@ -311,7 +318,7 @@
       ] };
     },
     extend: (r) => {
-      const P = r.int(8, 40) * 10, pA = r.pick([20, 25, 30, 35]), A = P * (100 - pA), off = r.int(Math.round((P * pA) / 100) - 15, Math.round((P * pA) / 100) + 15), B = (P - off) * 100;
+      const P = r.int(8, 40) * 10, pA = r.pick([20, 25, 30, 35]), A = P * (100 - pA), off = r.not(Math.round((P * pA) / 100) - 15, Math.round((P * pA) / 100) + 15, [(P * pA) / 100]), B = (P - off) * 100; // never the same price in both shops
       const best = A === B ? 'Both the same' : A < B ? 'Shop A' : 'Shop B';
       const Q = r.int(5, 30) * 10, x = r.pick([10, 20, 25]), y = r.pick([10, 20]), fin = Q * (1 - x / 100) * (1 - y / 100);
       return { calc: true, parts: [

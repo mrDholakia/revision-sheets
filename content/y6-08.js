@@ -128,7 +128,7 @@
       'Compare the two clues: what is **different**? That tells you what the difference is worth.',
       'Put that value back into one clue, then **check it fits both**.',
     ],
-    example: { q: '3 pencils and 1 rubber cost 75p. 3 pencils and 4 rubbers cost £1.20. Find the cost of a rubber and of a pencil.', steps: ['Compare: 3 more rubbers cost 120p − 75p = 45p more', 'So 1 rubber costs 45 ÷ 3 = 15p', 'Replace: 3 pencils + 15p = 75p, so 3 pencils cost 60p', 'Check: 3 × 20 + 4 × 15 = 120p ✓'], a: 'Rubber 15p, pencil 20p' },
+    example: { q: '3 pencils and 1 rubber cost 75p. 3 pencils and 4 rubbers cost £1.20. Find the cost of a rubber and of a pencil.', steps: ['Compare: 3 more rubbers cost 120p − 75p = 45p more', 'So 1 rubber costs 45 ÷ 3 = 15p', 'Replace: 3 pencils + 15p = 75p, so 3 pencils cost 60p and 1 pencil costs 60 ÷ 3 = 20p', 'Check: 3 × 20 + 4 × 15 = 120p ✓'], a: 'Rubber 15p, pencil 20p' },
     tips: ['A pair that fits one clue is not enough: 5 and 10 add up to 15 but differ by 5, not 3. Check **both** clues.', 'When listing pairs, start with the smallest value and work up in order.'],
     support: (r) => {
       const N = r.int(5, 9), M = r.int(12, 30), k = r.int(2, M - 2);
@@ -151,8 +151,8 @@
       const X = np * pen + r1 * rul, Y = np * pen + r2 * rul;
       const N = 2 * r.int(5, 9); const pairs = []; for (let a = 1; a < N; a++) { const b = N - a; if (a < b && a % 2 === 1 && b % 2 === 1) pairs.push('(' + a + ', ' + b + ')'); }
       return { calc: false, parts: [
-        { q: np + ' pens and ' + r1 + ' ruler' + (r1 > 1 ? 's' : '') + ' cost ' + X + 'p. ' + np + ' pens and ' + r2 + ' rulers cost ' + Y + 'p. Find the cost of one pen and one ruler.', a: 'Pen ' + pen + 'p, ruler ' + rul + 'p', w: ['Compare: ' + (r2 - r1) + ' more ruler' + (r2 - r1 > 1 ? 's' : '') + ' cost ' + (Y - X) + 'p more, so a ruler is ' + rul + 'p', np + ' pens = ' + X + ' − ' + r1 * rul + ' = ' + np * pen + 'p, so a pen is ' + pen + 'p', 'Check: ' + np * pen + ' + ' + r2 * rul + ' = ' + Y + ' ✓'] },
-        { q: 'a and b are both odd numbers, a is smaller than b, and a + b = ' + N + '. List all the possible pairs.', a: pairs.join(', '), w: ['Try a = 1, 3, 5, … and find b = ' + N + ' − a'] },
+        { q: np + ' pens and ' + r1 + ' ruler' + (r1 > 1 ? 's' : '') + ' cost ' + X + 'p. ' + np + ' pens and ' + r2 + ' rulers cost ' + Y + 'p. Find the cost of one pen and one ruler.', a: 'Pen ' + pen + 'p, ruler ' + rul + 'p', w: ['Compare: ' + (r2 - r1) + ' more ruler' + (r2 - r1 > 1 ? 's cost ' : ' costs ') + (Y - X) + 'p more, so a ruler is ' + rul + 'p', np + ' pens = ' + X + ' − ' + r1 * rul + ' = ' + np * pen + 'p, so a pen is ' + pen + 'p', 'Check: ' + np * pen + ' + ' + r2 * rul + ' = ' + Y + ' ✓'] },
+        { q: 'a and b are both positive odd numbers, a is smaller than b, and a + b = ' + N + '. List all the possible pairs.', a: pairs.join(', '), w: ['Try a = 1, 3, 5, … and find b = ' + N + ' − a'] },
       ] };
     },
   });

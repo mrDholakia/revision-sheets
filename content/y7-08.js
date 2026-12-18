@@ -95,7 +95,49 @@
     }
     return R === 2 ? [[maxH, 1, 1].slice(0, C), [1, 1, 1].slice(0, C)] : [[maxH, 2, 1].slice(0, C), [2, 1, 1].slice(0, C), [1, 1, 1].slice(0, C)];
   }
-  const randGrid = (r, R, C, lo, hi) => { let g; do { g = Array.from({ length: R }, () => Array.from({ length: C }, () => r.int(lo, hi))); } while (Math.max(...flat(g)) < 2 || flat(g).filter((h) => h > 0).length < 3 || g.some((row) => row.every((h) => h === 0)) || g[0].some((_, c) => g.every((row) => row[c] === 0))); return g; };
+  /** True when every stack is joined to the rest face to face (flood fill from the first stack). */
+  const joined = (g) => {
+    const R = g.length, C = g[0].length, seen = g.map((row) => row.map(() => false)), todo = [];
+    for (let i = 0; i < R && !todo.length; i++) for (let j = 0; j < C && !todo.length; j++) if (g[i][j]) { todo.push([i, j]); seen[i][j] = true; }
+    let k = 0;
+    while (todo.length) {
+      const [i, j] = todo.pop(); k++;
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (a >= 0 && b >= 0 && a < R && b < C && g[a][b] && !seen[a][b]) { seen[a][b] = true; todo.push([a, b]); }
+    }
+    return k === flat(g).filter((h) => h > 0).length;
+  };
+  const randGrid = (r, R, C, lo, hi) => {
+    for (let tries = 0; tries < 300; tries++) {
+      const g = Array.from({ length: R }, () => Array.from({ length: C }, () => r.int(lo, hi)));
+      if (Math.max(...flat(g)) < 2 || flat(g).filter((h) => h > 0).length < 3 || g.some((row) => row.every((h) => h === 0)) || g[0].some((_, c) => g.every((row) => row[c] === 0)) || !joined(g)) continue;
+      return g;
+    }
+    return Array.from({ length: R }, (_, i) => Array.from({ length: C }, (_, j) => (i === 0 && j === 0 ? Math.max(2, hi) : 1)));
+  };
+
+  /* ---------- keys for drawings on isometric dotty paper ---------- */
+  const ISO_SCALE = ' Use one dot space for each edge of a cube.';
+  const pl = (k, one, many) => k + ' ' + (k === 1 ? one : many || one + 's');
+  /** What a correct isometric drawing of a cuboid a long, b wide, c high shows. */
+  const cuboidKey = (a, b, c) => 'Drawing: three faces show. The vertical edges are ' + pl(c, 'dot space') + ' long; the sloping edges are ' + pl(a, 'dot space') + ' one way and ' + pl(b, 'dot space') + ' the other way. With the edges of every cube drawn it shows ' + a * b + ' top, ' + a * c + ' front and ' + b * c + ' side faces of cubes. No horizontal lines.';
+  /** What a correct isometric drawing of the solid with heights g shows, seen from a front corner from which no cube is hidden. */
+  function solidKey(g) {
+    const R = g.length, C = g[0].length, at = (i, j) => (i < 0 || j < 0 || i >= R || j >= C ? 0 : g[i][j]);
+    let top = 0, front = 0, back = 0, left = 0, right = 0, tF = false, tB = false, tL = false, tR = false;
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
+      const h = g[i][j]; if (h) top++;
+      front += Math.max(0, h - at(i + 1, j)); back += Math.max(0, h - at(i - 1, j)); left += Math.max(0, h - at(i, j - 1)); right += Math.max(0, h - at(i, j + 1));
+      // is a neighbouring stack taller towards the front, back, left or right? Then it hides cubes from that side
+      if (at(i + 1, j) > h) tF = true;
+      if (at(i - 1, j) > h) tB = true;
+      if (at(i, j - 1) > h) tL = true;
+      if (at(i, j + 1) > h) tR = true;
+    }
+    const base = 'Drawing: every stack is as tall as its number in the plan, vertical edges go straight up the page and there are no horizontal lines.';
+    const view = [[tF || tR, 'front-right', front, right, 'front'], [tF || tL, 'front-left', front, left, 'front'], [tB || tR, 'back-right', back, right, 'back'], [tB || tL, 'back-left', back, left, 'back']].find((v) => !v[0]);
+    if (!view) return base + ' From every corner some cubes are hidden behind taller stacks: draw it from the corner that shows the most.';
+    return base + ' Seen from the ' + view[1] + ' corner with the edges of every cube drawn, it shows ' + top + ' top, ' + view[2] + ' ' + view[4] + ' and ' + view[3] + ' side faces of cubes.';
+  }
 
   /* ---------- 7.08.01 ---------- */
   function netDraw(d, l, w, h, x, y, k, labels) {
@@ -130,6 +172,16 @@
       ] };
     },
     core: (r) => {
+      if (r.chance(0.5)) {
+        // an accurate net on the squared paper, 1 square to 1 cm: it must fit the panel, 12 squares across and 10 down
+        const [l, w, h] = r.pick([[3, 2, 1], [3, 2, 4], [3, 2, 5], [4, 2, 1], [4, 2, 3], [4, 2, 5], [3, 1, 2], [4, 1, 2], [4, 1, 3], [5, 1, 2], [5, 1, 3], [5, 1, 4], [2, 1, 3], [2, 1, 4], [3, 1, 4], [4, 1, 5]]);
+        const S = 2 * (l * w + l * h + w * h);
+        return {
+          q: 'A cuboid is ' + l + ' cm long, ' + w + ' cm wide and ' + h + ' cm high. Draw an accurate net of the cuboid on the grid. Use 1 square for 1 cm. Then work out the total area of the net.', calc: false, grid: 'grid',
+          a: 'a net of 6 rectangles, ' + 2 * (l + w) + ' squares across and ' + (h + 2 * w) + ' squares down if drawn as below; area ' + S + ' cm^2',
+          w: ['Net: four side faces in a row (' + l + ' × ' + h + ', ' + w + ' × ' + h + ', ' + l + ' × ' + h + ', ' + w + ' × ' + h + ' squares), with the ' + l + ' × ' + w + ' top and bottom joined above and below one ' + l + ' × ' + h + ' face', 'Other correct nets are possible: check there are two ' + l + ' × ' + w + ', two ' + l + ' × ' + h + ' and two ' + w + ' × ' + h + ' rectangles and that edges which meet are equal', 'Area = 2 × (' + l * w + ' + ' + l * h + ' + ' + w * h + ') = ' + S],
+        };
+      }
       const l = r.int(3, 6), w = r.int(2, 4), h = r.not(1, 4, [w]);
       const S = 2 * (l * w + l * h + w * h);
       return {
@@ -167,6 +219,16 @@
     support: (r) => {
       const a = r.int(2, 4), b = r.int(1, 3), c = r.int(1, 3);
       const g = Array.from({ length: b }, () => Array(a).fill(c));
+      if (r.chance(0.5)) {
+        // draw a cuboid on the isometric dotty paper
+        return {
+          q: 'A cuboid made from cubes is ' + pl(a, 'cube') + ' long, ' + pl(b, 'cube') + ' wide and ' + pl(c, 'cube') + ' high.', calc: false,
+          parts: [
+            { q: 'Draw the cuboid on the isometric dotty paper.' + ISO_SCALE, grid: 'iso', a: cuboidKey(a, b, c), w: ['Start with the nearest vertical edge, then draw the sloping edges along the lines of dots, then the top'] },
+            { q: 'How many cubes are in the cuboid?', a: String(a * b * c), w: [a + ' × ' + b + ' × ' + c + ' = ' + a * b * c] },
+          ],
+        };
+      }
       return {
         q: 'The cuboid is made from centimetre cubes.', calc: false,
         diagram: { w: 50, h: 38, draw: (d) => iso(d, g, 0, 1, 50, 37, { maxS: 6 }) },
@@ -178,6 +240,17 @@
     },
     core: (r) => {
       const R = r.int(2, 3), C = r.pick([2, 3]), M = r.int(2, 3), g = stairs(r, R, C, M, 1), n = sum(flat(g));
+      if (r.chance(0.5)) {
+        // copy the solid onto the isometric dotty paper
+        return {
+          q: 'This solid is made from cubes. It has no hidden gaps.', calc: false,
+          diagram: { w: 44, h: 24, under: true, draw: (d) => iso(d, g, 0, 0, 44, 24, { maxS: 5 }) },
+          parts: [
+            { q: 'Draw the solid on the isometric dotty paper.', grid: 'iso', a: solidKey(g).replace('its number in the plan', 'in the picture'), w: ['Stacks (back to front): ' + g.map((row) => row.join(', ')).join(' / ')] },
+            { q: 'How many cubes are in the solid?', a: String(n), w: ['Total = ' + flat(g).join(' + ') + ' = ' + n] },
+          ],
+        };
+      }
       return {
         q: 'The solid is made from cubes. There are no gaps behind the cubes you can see.', calc: false,
         diagram: { w: 52, h: 38, draw: (d) => iso(d, g, 0, 1, 52, 37, { maxS: 7 }) },
@@ -240,6 +313,17 @@
     },
     core: (r) => {
       const R = 2, C = r.pick([2, 3]), M = r.int(2, 3), g = stairs(r, R, C, M, 1), n = sum(flat(g));
+      if (r.chance(0.5)) {
+        // from the numbered plan to the solid, drawn on the isometric dotty paper
+        return {
+          q: 'The numbered plan shows a solid made from cubes.', calc: false,
+          diagram: { w: 30, h: 22, under: true, draw: (d) => numPlan(d, g, 3, 1, 7) },
+          parts: [
+            { q: 'Draw the solid on the isometric dotty paper.', grid: 'iso', a: solidKey(g), w: ['Each number is the height of a stack: ' + planText(g)] },
+            { q: 'How many cubes are in the solid?', a: String(n), w: [flat(g).join(' + ') + ' = ' + n] },
+          ],
+        };
+      }
       return {
         q: 'The solid is made from cubes. There are no gaps behind the cubes you can see.', calc: false,
         diagram: { w: 56, h: 38, draw: (d) => iso(d, g, 0, 1, 56, 37, { arrows: true, maxS: 7 }) },
@@ -388,7 +472,7 @@
       'Draw each view on squared paper as a **flat** shape.',
       'Plan: look down from above. Front and side elevations: look straight at the front or side.',
       'For a solid made of cubes, each elevation shows the **tallest stack** in each column.',
-      'Draw a line on a view where the depth or height changes.',
+      'Draw a line inside a view wherever the height or depth changes. For a solid made of cubes you can show every square instead.',
     ],
     example: {
       q: 'A solid has a 2 by 2 base. The heights are 2 and 1 at the front and 1 and 1 at the back. Draw its plan and its front and side elevations.',
@@ -411,7 +495,7 @@
       return {
         q: 'The solid is made from cubes. On squared paper, draw its plan, front elevation and side elevation (the side seen from the right).', calc: false,
         diagram: { w: 56, h: 38, draw: (d) => iso(d, g, 0, 1, 56, 37, { arrows: true, side: true, maxS: 7 }) },
-        a: 'plan: ' + C + ' by ' + R + ' rectangle;  front: heights ' + list(fronts(g)) + ' (left to right);  side: heights ' + list(sides(g)) + ' (front to back)',
+        a: 'plan: ' + C + ' by ' + R + ' rectangle;  front: columns of squares with heights ' + list(fronts(g)) + ' (left to right);  side: columns with heights ' + list(sides(g)) + ' (front to back).  Inside each view, draw a line wherever the height or depth changes, or show every square',
         w: ['Plan: every square of the base is covered, so a ' + C + ' by ' + R + ' rectangle', 'Front: tallest stack in each column: ' + list(fronts(g)), 'Side: tallest stack in each row, front row first: ' + list(sides(g))],
       };
     },
@@ -421,7 +505,7 @@
       return {
         q: 'The numbered plan shows a solid made from cubes. Draw its plan, front elevation and side elevation (seen from the right).', calc: false,
         diagram: { w: 30, h: 26, draw: (d) => numPlan(d, g, 3, 2, 7) },
-        a: 'plan: ' + rows.join(', ') + ';  front: heights ' + list(fronts(g)) + ' (left to right);  side: heights ' + list(sides(g)) + ' (front to back)',
+        a: 'plan: ' + rows.join(', ') + ';  front: columns of squares with heights ' + list(fronts(g)) + ' (left to right);  side: columns with heights ' + list(sides(g)) + ' (front to back).  Inside each view, draw a line wherever the height or depth changes, or show every square',
         w: ['Plan: a square wherever the number is not 0 (' + pl.cells.length + ' squares)', 'Front: the largest number in each column: ' + list(fronts(g)), 'Side: the largest number in each row, front row first: ' + list(sides(g))],
       };
     },
@@ -458,7 +542,7 @@
     notes: [
       'The **plan** shows where the stacks are: put one cube on each square.',
       'The **front** and **side elevations** show the tallest stack in each column and each row.',
-      'Build up the stacks, then draw the solid on isometric paper.',
+      'Build up the stacks, then draw the solid on isometric dotty paper.',
       'Check your solid against **all three** views. Sometimes more than one solid fits.',
     ],
     example: {
@@ -487,10 +571,12 @@
       }
       if (!g) g = [[3, 1, 1], [1, 1, 1]];
       return {
-        q: 'These are the plan (front at the bottom), front elevation and side elevation (from the right) of a solid made from cubes. Write its numbered plan and find how many cubes it has. Then draw it on isometric paper.', calc: false,
-        diagram: viewsDiagram(g),
-        a: planText(g) + ';  ' + sum(flat(g)) + ' cubes',
-        w: ['Plan: one cube on each of the ' + g.length * g[0].length + ' squares', 'Front heights ' + list(fronts(g)) + ' and side heights ' + list(sides(g)) + ' (front to back)', 'Each stack is as tall as both views allow: ' + planText(g)],
+        q: 'The plan (front at the bottom), front elevation and side elevation (from the right) of a solid made from cubes.', calc: false,
+        diagram: Object.assign(viewsDiagram(g), { under: true, h: 9 + 4 * Math.max(...flat(g)) }),
+        parts: [
+          { q: 'Write its numbered plan and count the cubes.', a: planText(g) + ';  ' + sum(flat(g)) + ' cubes', w: ['Plan: one cube on each of the ' + g.length * g[0].length + ' squares', 'Front heights ' + list(fronts(g)) + ' and side heights ' + list(sides(g)) + ' (front to back)', 'Each stack is as tall as both views allow: ' + planText(g)] },
+          { q: 'Draw the solid on the isometric dotty paper.', grid: 'iso', a: solidKey(g), w: ['The solid is ' + g[0].length + ' stacks wide and ' + g.length + ' deep'] },
+        ],
       };
     },
     extend: (r) => {

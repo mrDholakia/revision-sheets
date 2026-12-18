@@ -130,7 +130,7 @@
       const k = r.int(5, 10), s = r.int(3, 12), j = r.int(5, 10);
       return { calc: false, parts: [
         { q: 'A regular polygon has a perimeter of ' + k * s + ' cm. Each side is ' + s + ' cm. Name the polygon.', a: 'A regular ' + NAME[k], w: [k * s + ' ÷ ' + s + ' = ' + k + ' sides', k + ' sides: ' + NAME[k]] },
-        { q: 'How many vertices does ' + art(NAME[j]) + ' have? How many lines of symmetry does a **regular** ' + NAME[j] + ' have?', a: j + ' vertices; ' + j + ' lines of symmetry', w: ['A ' + NAME[j] + ' has ' + j + ' sides, so ' + j + ' vertices.', 'A regular polygon has as many lines of symmetry as sides: ' + j] },
+        { q: 'How many vertices does ' + art(NAME[j]) + ' have? How many lines of symmetry does a **regular** ' + NAME[j] + ' have?', a: j + ' vertices; ' + j + ' lines of symmetry', w: [art(NAME[j]).replace(/^a/, 'A') + ' has ' + j + ' sides, so ' + j + ' vertices.', 'A regular polygon has as many lines of symmetry as sides: ' + j] },
       ] };
     },
     extend: (r) => {
@@ -168,10 +168,13 @@
       do { cms = r.shuffle([r.int(100, 200), r.int(100, 200), r.int(100, 200)]); } while (new Set(cms).size < 3 || Math.min(Math.abs(cms[0] - cms[1]), Math.abs(cms[1] - cms[2]), Math.abs(cms[0] - cms[2])) < 4);
       const shown = [N(cms[0] / 100) + ' m', cms[1] + ' cm', N(cms[2] * 10) + ' mm'];
       const order = [0, 1, 2].sort((a, b) => cms[a] - cms[b]);
+      // the printed list must not already be in order
+      let mixed, tries = 0; do { mixed = r.shuffle([0, 1, 2]); } while (mixed.join() === order.join() && ++tries < 50);
+      if (mixed.join() === order.join()) mixed = [order[2], order[0], order[1]];
       return { calc: false, parts: [
         { q: 'Convert ' + N(km) + ' km into centimetres.', a: N(km * 100000) + ' cm', w: ['km → m: ' + N(km) + ' × 1000 = ' + N(km * 1000) + ' m', 'm → cm: ' + N(km * 1000) + ' × 100 = ' + N(km * 100000) + ' cm'] },
         { q: 'Convert ' + N(ml) + ' ml into litres.', a: N(ml / 1000) + ' litres', w: ['ml → litres: ÷ 1000', N(ml) + ' ÷ 1000 = ' + N(ml / 1000)] },
-        { q: 'Put in order, smallest first: ' + r.shuffle(shown).join(',  '), a: order.map((i) => shown[i]).join(',  '), w: ['Change them all to cm: ' + [0, 1, 2].map((i) => shown[i] + ' = ' + cms[i] + ' cm').join(';  ')] },
+        { q: 'Put in order, smallest first: ' + mixed.map((i) => shown[i]).join(',  '), a: order.map((i) => shown[i]).join(',  '), w: ['Change them all to cm: ' + [0, 1, 2].map((i) => shown[i] + ' = ' + cms[i] + ' cm').join(';  ')] },
       ] };
     },
     extend: (r) => {
@@ -221,7 +224,7 @@
       const nm = r.name();
       return { calc: false, parts: [
         { q: 'A recipe needs ' + pints + ' pints of milk. Milk is sold in 1 litre bottles. How many bottles does ' + nm + ' need to buy?', a: bottles + (bottles === 1 ? ' bottle' : ' bottles'), w: ['1 pint ≈ 0.57 litres', pints + ' × 0.57 = ' + N(litres) + ' litres', N(litres) + ' litres needs ' + bottles + ' whole bottles (round up)'] },
-        { q: nm + ' is ' + ft + ' feet ' + inch + (inch === 1 ? ' inch' : ' inches') + ' tall. About how tall is this in centimetres?', a: '≈ ' + N(cm) + ' cm', w: [ft + ' feet ≈ ' + ft + ' × 30 = ' + 30 * ft + ' cm', inch + ' inches ≈ ' + inch + ' × 2.5 = ' + N(2.5 * inch) + ' cm', 30 * ft + ' + ' + N(2.5 * inch) + ' = ' + N(cm) + ' cm'] },
+        { q: nm + ' is ' + ft + ' feet ' + inch + (inch === 1 ? ' inch' : ' inches') + ' tall. About how tall is this in centimetres?', a: '≈ ' + N(cm) + ' cm', w: [ft + ' feet ≈ ' + ft + ' × 30 = ' + 30 * ft + ' cm', inch + (inch === 1 ? ' inch' : ' inches') + ' ≈ ' + inch + ' × 2.5 = ' + N(2.5 * inch) + ' cm', 30 * ft + ' + ' + N(2.5 * inch) + ' = ' + N(cm) + ' cm'] },
       ] };
     },
   });
@@ -429,7 +432,7 @@
         d.line(x + bw / 2, top, x + bw / 2, top + th, { dash: true, w: 0.3 });
         lab(d, w + ' cm', x + bw / 2, top + th + rh + 3);
         lab(d, h1 + ' cm', x - 1.5, top + th + rh / 2, { align: 'right' });
-        lab(d, h2 + ' cm', x + bw / 2 + 1.2, top + th * 0.6, { align: 'left', size: 7.5 });
+        lab(d, h2 + ' cm', x + bw / 2 + 0.9, top + th * 0.8, { align: 'left', size: 6.5 });
       } } };
     },
   });
@@ -464,7 +467,7 @@
       const g = stairs(r, 2, 3, 3), V = sum([].concat(...g)), M = Math.max(...[].concat(...g)), box = 2 * 3 * M;
       const steps = r.int(3, 6), w = r.int(2, 4), side = (steps * (steps + 1)) / 2;
       return { calc: false, parts: [
-        { q: 'The solid in the picture is made from centimetre cubes. How many more cubes are needed to make it into a cuboid 3 cubes long, 2 cubes deep and ' + M + ' cubes high?', a: (box - V) + ' cubes', w: ['Cuboid: 3 × 2 × ' + M + ' = ' + box + ' cubes', 'Solid now: ' + [].concat(...g).join(' + ') + ' = ' + V + ' cubes', box + ' − ' + V + ' = ' + (box - V)] },
+        { q: 'The solid in the picture is made from centimetre cubes. How many more cubes are needed to make it into a cuboid 3 cubes long, 2 cubes deep and ' + M + ' cubes high?', a: (box - V) + (box - V === 1 ? ' cube' : ' cubes'), w: ['Cuboid: 3 × 2 × ' + M + ' = ' + box + ' cubes', 'Solid now: ' + [].concat(...g).join(' + ') + ' = ' + V + ' cubes', box + ' − ' + V + ' = ' + (box - V)] },
         { q: 'A staircase is made from centimetre cubes. It is ' + w + ' cubes wide. Its steps are ' + Array.from({ length: steps }, (_, i) => i + 1).join(', ') + ' cubes tall. Find its volume.', a: side * w + ' cm^3', w: ['Side view: ' + Array.from({ length: steps }, (_, i) => i + 1).join(' + ') + ' = ' + side + ' cubes', side + ' × ' + w + ' = ' + side * w + ' cm^3'] },
       ],
       diagram: { w: 46, h: 36, draw: (d) => iso(d, g, 2, 2, 42, 32) } };

@@ -187,7 +187,7 @@
     example: { q: 'A cyclist rides 27 km in 45 minutes. Find the speed in km/h.', steps: ['45 min = 0.75 h', '27 = S × 0.75', '÷ 0.75: S = 36', 'Check: 36 × 0.75 = 27 ✓'], a: '36 km/h' },
     tips: ['20 minutes = {1|3} h, so 12 km in 20 min is 12 × 3 = 36 km/h.', 'Scaling also works: 15 min × 4 = 1 hour, so multiply the distance by 4.'],
     support: (r) => {
-      const s = r.int(4, 15) * 5, t = r.int(2, 5), v = r.int(3, 9), ts = r.pick([20, 25, 40, 50, 60]);
+      const s = r.int(4, 15) * 5, t = r.int(2, 5), v = r.int(3, 6), ts = r.pick([20, 25, 40, 50, 60]); // 3 to 6 m/s: a believable running pace
       return { calc: false, parts: [
         { q: 'A car travels ' + s * t + ' km in ' + t + ' hours. Find its speed.', a: s + ' km/h', w: [s * t + ' = S × ' + t, 'S = ' + s * t + ' ÷ ' + t + ' = ' + s] },
         { q: 'A runner covers ' + v * ts + ' m in ' + ts + ' seconds. Find the speed in m/s.', a: v + ' m/s', w: [v * ts + ' = S × ' + ts, 'S = ' + v * ts + ' ÷ ' + ts + ' = ' + v] },
@@ -224,7 +224,7 @@
     example: { q: 'A car travels 120 km at 80 km/h, then 30 km at 60 km/h. Find its average speed.', steps: ['Part 1: 120 = 80 × T, T = 1.5 h', 'Part 2: 30 = 60 × T, T = 0.5 h', 'Average = {120 + 30|1.5 + 0.5} = {150|2}'], a: '75 km/h (not 70, the mean of 80 and 60)' },
     tips: ['Walk 6 km at 4 km/h and back at 6 km/h: average = 12 ÷ 2.5 = 4.8 km/h, not 5 km/h.', 'Change all times into hours before you divide.'],
     support: (r) => {
-      let d1, t1, d2, t2, v; do { t1 = r.int(1, 3); t2 = r.pick([0.5, 1, 1.5]); v = r.int(4, 12) * 5; const D = v * (t1 + t2); d1 = r.int(2, 9) * 10; d2 = D - d1; } while (d2 <= 0 || !Number.isInteger(d2) || d1 / t1 === d2 / t2);
+      let d1, t1, d2, t2, v; do { t1 = r.int(1, 3); t2 = r.pick([0.5, 1, 1.5]); v = r.int(4, 12) * 5; const D = v * (t1 + t2); d1 = r.int(2, 9) * 10; d2 = D - d1; } while (d2 <= 0 || !Number.isInteger(d2) || d1 / t1 === d2 / t2 || d1 / t1 < 25 || d1 / t1 > 100 || d2 / t2 < 25 || d2 / t2 > 100); // each part at a believable coach speed
       return { calc: false, q: 'A coach travels ' + d1 + ' km in ' + t1 + (t1 === 1 ? ' hour' : ' hours') + ', then ' + d2 + ' km in ' + n(t2) + (t2 === 1 ? ' hour.' : ' hours.'), parts: [
         { q: 'Find the total distance and the total time.', a: (d1 + d2) + ' km in ' + n(t1 + t2) + ' h', w: [d1 + ' + ' + d2 + ' = ' + (d1 + d2) + ' km', t1 + ' + ' + n(t2) + ' = ' + n(t1 + t2) + ' h'] },
         { q: 'Find the average speed for the whole journey.', a: v + ' km/h', w: [(d1 + d2) + ' ÷ ' + n(t1 + t2) + ' = ' + v] },
@@ -244,7 +244,7 @@
       const d1 = (s1 * t1) / 60, d2 = (s2 * t2) / 60;
       const T = t1 + t2 + stop, D = d1 + d2, avg = (D * 60) / T;
       return { calc: true, q: 'A driver travels ' + d1 + ' km at ' + s1 + ' km/h' + (stop ? ', stops for ' + stop + ' minutes,' : '') + ' then ' + d2 + ' km at ' + s2 + ' km/h.', parts: [
-        { q: 'Work out the average speed for the whole journey.', a: nice(avg, ' km/h'), w: ['Part 1: T = ' + d1 + ' ÷ ' + s1 + ' = ' + hrs(t1) + ' h.  Part 2: T = ' + d2 + ' ÷ ' + s2 + ' = ' + hrs(t2) + ' h', 'Total: ' + D + ' km in ' + hrs(t1) + ' + ' + hrs(t2) + (stop ? ' + ' + hrs(stop) : '') + ' = ' + hrs(T) + ' h', D + ' ÷ ' + hrs(T) + ' = ' + nice(avg)] },
+        { q: 'Work out the average speed for the whole journey.' + (exact(avg) ? '' : ' Give your answer to 1 decimal place.'), a: nice(avg, ' km/h'), w: ['Part 1: T = ' + d1 + ' ÷ ' + s1 + ' = ' + hrs(t1) + ' h.  Part 2: T = ' + d2 + ' ÷ ' + s2 + ' = ' + hrs(t2) + ' h', 'Total: ' + D + ' km in ' + hrs(t1) + ' + ' + hrs(t2) + (stop ? ' + ' + hrs(stop) : '') + ' = ' + hrs(T) + ' h', D + ' ÷ ' + hrs(T) + ' = ' + nice(avg)] },
         { q: 'Explain why the average speed is not (' + s1 + ' + ' + s2 + ') ÷ 2 = ' + n((s1 + s2) / 2) + ' km/h.', a: 'The parts take different times' + (stop ? ' (and there is a stop)' : '') + ', so the speeds do not count equally.', w: ['The driver spends ' + hrs(t1) + ' h at ' + s1 + ' km/h but ' + hrs(t2) + ' h at ' + s2 + ' km/h'] },
       ] };
     },
@@ -252,27 +252,35 @@
 
   /* ---- 7.15.07 distance-time graphs ---- */
   /** journey in half-hour units: out, stop, out, (stop), home */
-  const journey = (r) => {
-    for (;;) {
+  const journey = (r, oneFastest) => {
+    for (let k = 0; ; k++) {
       const a = r.int(1, 2), b = r.int(1, 2), c = r.int(1, 2), s2 = r.int(0, 1), e = r.int(1, 3);
       if (a + b + c + s2 + e > 8) continue;
-      const D1 = r.int(1, 4) * 10, D2 = D1 + r.int(1, 2) * 10;
-      if (D2 > 60 || (2 * D2) % e) continue;
+      const D1 = r.int(1, 4) * 5, D2 = D1 + r.int(1, 2) * 5;
+      if (D2 > 30 || (2 * D2) % e) continue;
+      // a bike ride: every part between 10 and 30 km/h
+      const sp1 = (2 * D1) / a, sp2 = (2 * (D2 - D1)) / c, sp3 = (2 * D2) / e, top = Math.max(sp1, sp2, sp3);
+      if (Math.min(sp1, sp2, sp3) < 10 || top > 30) continue;
+      // "which part was fastest?" needs one clear answer (give up after 400 tries: the key then names both)
+      if (oneFastest && k < 400 && [sp1, sp2, sp3].filter((v) => v === top).length > 1) continue;
       const pts = [[0, 0], [a, D1], [a + b, D1], [a + b + c, D2]]; if (s2) pts.push([a + b + c + s2, D2]); pts.push([a + b + c + s2 + e, 0]);
-      return { a, b, c, s2, e, D1, D2, pts, start: r.pick([8, 9, 10, 13]) * 60, sp1: (2 * D1) / a, sp2: (2 * (D2 - D1)) / c, sp3: (2 * D2) / e, U: a + b + c + s2 + e };
+      return { a, b, c, s2, e, D1, D2, pts, start: r.pick([8, 9, 10, 13]) * 60, sp1, sp2, sp3, U: a + b + c + s2 + e };
     }
   };
-  const dtGraph = (J) => ({ w: 70, h: 40, draw: (d) => {
-    const x0 = 8, yB = 33, gw = 60, gh = 28, ux = gw / 8, yMax = 60, sy = gh / yMax;
+  /** the corner points of a journey as text for the key: (9:00, 0 km), (10:00, 15 km), ... */
+  const corners = (J) => J.pts.map(([u, k]) => '(' + clock(J.start + u * 30) + ', ' + k + ' km)');
+  const drawKey = (J) => { const c = corners(J); return 'Straight lines joining ' + c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1]; };
+  const dtGraph = (J, blank) => ({ w: 70, h: 40, draw: (d) => {
+    const x0 = 8, yB = 33, gw = 60, gh = 28, ux = gw / 8, yMax = 30, sy = gh / yMax;
     const G = { w: 0.15, color: [200, 200, 200] };
     for (let u = 1; u <= 8; u++) d.line(x0 + u * ux, yB, x0 + u * ux, yB - gh, G);
-    for (let k = 10; k <= yMax; k += 10) d.line(x0, yB - k * sy, x0 + gw, yB - k * sy, G);
+    for (let k = 5; k <= yMax; k += 5) d.line(x0, yB - k * sy, x0 + gw, yB - k * sy, G);
     d.line(x0, yB, x0 + gw, yB); d.line(x0, yB, x0, yB - gh - 1);
-    for (let k = 0; k <= yMax; k += 20) d.text(String(k), x0 - 1.2, yB - k * sy, { size: 6.5, align: 'right' });
+    for (let k = 0; k <= yMax; k += 10) d.text(String(k), x0 - 1.2, yB - k * sy, { size: 6.5, align: 'right' });
     for (let u = 0; u <= 8; u += 2) d.text(clock(J.start + u * 30), x0 + u * ux, yB + 3, { size: 6.5 });
     d.text('Distance from home (km)', x0, 2, { size: 6.5, align: 'left' });
     d.text('Time', x0 + gw, yB + 6.2, { size: 6.5, align: 'right' });
-    d.poly(J.pts.map(([u, k]) => [x0 + u * ux, yB - k * sy]), { open: true, w: 0.6 });
+    if (!blank) d.poly(J.pts.map(([u, k]) => [x0 + u * ux, yB - k * sy]), { open: true, w: 0.6 });
   } });
   topic('7.15.07', {
     title: 'Distance-time graphs',
@@ -289,11 +297,11 @@
       for (let k = 10; k <= 50; k += 10) d.line(x0, yB - k * sy, x0 + 60 * sx, yB - k * sy, G);
       d.line(x0, yB, x0 + 58, yB); d.line(x0, yB, x0, yB - 17);
       d.poly([[x0, yB], [x0 + 30 * sx, yB - 30 * sy], [x0 + 45 * sx, yB - 30 * sy], [x0 + 60 * sx, yB - 50 * sy]], { open: true, w: 0.6 });
-      [0, 25, 50].forEach((k) => d.text(String(k), x0 - 1, yB - k * sy, { size: 6, align: 'right' }));
+      [0, 10, 20, 30, 40, 50].forEach((k) => d.text(String(k), x0 - 1, yB - k * sy, { size: 5.5, align: 'right' }));
       [0, 15, 30, 45, 60].forEach((m) => d.text(String(m), x0 + m * sx, yB + 2.5, { size: 6 }));
       d.text('km', x0 + 1, 1.5, { size: 6, align: 'left' }); d.text('min', x0 + 60 * sx + 1, yB - 2, { size: 6, align: 'left' });
     } }, steps: ['Part 1: 30 = S × 0.5, so S = 60 km/h', 'Part 2 is flat: stopped', 'Part 3: 20 = S × 0.25, so S = 80 km/h'], a: '60 km/h, stopped, 80 km/h' },
-    tips: ['A downward slope means coming **back**, not going downhill.', 'Check the scale on each axis: one small square may not be 1 unit.'],
+    tips: ['A downward slope means coming **back**, not going downhill.', 'Check the scale on each axis. To **draw** a graph, plot the end of each part and join the points with straight lines.'],
     support: (r) => {
       const J = journey(r), nm = r.name();
       return { calc: true, diagram: dtGraph(J), q: 'The graph shows ' + nm + "'s bike ride from home and back.", parts: [
@@ -302,6 +310,16 @@
       ] };
     },
     core: (r) => {
+      if (r.chance(0.5)) {
+        // draw the graph from a description: out, stop, straight home
+        let a, b, e, D0, n = 0;
+        do { a = r.int(1, 3); b = r.int(1, 2); e = r.int(1, 3); D0 = r.int(1, 6) * 5; } while (((2 * D0) % a || (2 * D0) % e || (2 * D0) / a < 10 || (2 * D0) / a > 30 || (2 * D0) / e < 10 || (2 * D0) / e > 30) && ++n < 500);
+        if (n >= 500) { a = 2; b = 1; e = 2; D0 = 20; }
+        const nm = r.name(), J = { start: r.pick([8, 9, 10, 13]) * 60, pts: [[0, 0], [a, D0], [a + b, D0], [a + b + e, 0]] }, end = J.start + (a + b + e) * 30, sp = (2 * D0) / e;
+        return { calc: true, diagram: dtGraph(J, true), q: nm + ' leaves home at ' + clock(J.start) + ', cycles ' + D0 + ' km in ' + hm(a * 30) + ', stops for ' + hm(b * 30) + ', then cycles straight home, arriving at ' + clock(end) + '. Draw the distance-time graph on the axes. Then work out the speed on the way home.',
+          a: 'Graph: ' + drawKey(J).replace('Straight', 'straight') + '.  Speed home: ' + sp + ' km/h',
+          w: ['Out: a straight line from ' + corners(J)[0] + ' up to ' + corners(J)[1], 'Stop: a horizontal line for ' + hm(b * 30) + ', to ' + clock(J.start + (a + b) * 30), 'Home: a straight line back down to 0 km at ' + clock(end), 'Journey home: ' + clock(J.start + (a + b) * 30) + ' to ' + clock(end) + ' is ' + hmh(e * 30) + ', and ' + D0 + ' ÷ ' + hrs(e * 30) + ' = ' + sp + ' km/h'] };
+      }
       const J = journey(r), nm = r.name();
       return { calc: true, diagram: dtGraph(J), q: 'The graph shows ' + nm + "'s bike ride from home and back.", parts: [
         { q: 'Work out the speed for the first part of the journey, in km/h.', a: J.sp1 + ' km/h', w: [J.D1 + ' km in ' + hmh(J.a * 30), J.D1 + ' ÷ ' + hrs(J.a * 30) + ' = ' + J.sp1] },
@@ -309,12 +327,20 @@
       ] };
     },
     extend: (r) => {
-      const J = journey(r), nm = r.name(), tot = J.U * 30, avg = (2 * J.D2 * 60) / tot;
+      if (r.chance(0.45)) {
+        // draw the graph from a description that gives speeds, so the distance and the time home must be worked out first
+        let J = journey(r); for (let k = 0; J.s2 && k < 40; k++) J = journey(r);   // one stop keeps the description short
+        const nm = r.name(), tot = J.U * 30, tHome = J.start + (J.U - J.e) * 30;
+        return { calc: true, diagram: dtGraph(J, true), q: nm + ' leaves home at ' + clock(J.start) + ', cycles at ' + J.sp1 + ' km/h for ' + hm(J.a * 30) + ', stops for ' + hm(J.b * 30) + ', cycles ' + (J.D2 - J.D1) + ' km further in ' + hm(J.c * 30) + (J.s2 ? ', stops for 30 min,' : ',') + ' then cycles home at ' + J.sp3 + ' km/h. Draw the distance-time graph on the axes. When does the ride end?',
+          a: 'Graph: ' + drawKey(J).replace('Straight', 'straight') + '.  Home at ' + clock(J.start + tot),
+          w: ['First part: ' + J.sp1 + ' × ' + hrs(J.a * 30) + ' = ' + J.D1 + ' km from home', 'After the second part: ' + J.D1 + ' + ' + (J.D2 - J.D1) + ' = ' + J.D2 + ' km from home', 'Time to get home: ' + J.D2 + ' ÷ ' + J.sp3 + ' = ' + hrs(J.e * 30) + ' h, so the last line goes from ' + clock(tHome) + ' down to 0 km at ' + clock(J.start + tot), 'The stops are horizontal lines'] };
+      }
+      const J = journey(r, true), nm = r.name(), tot = J.U * 30, avg = (2 * J.D2 * 60) / tot;
       const sp = [['first part', J.sp1], ['second part', J.sp2], ['journey home', J.sp3]];
       const max = Math.max(J.sp1, J.sp2, J.sp3), fastest = sp.filter((s) => s[1] === max).map((s) => s[0]).join(' and ');
       return { calc: true, diagram: dtGraph(J), q: 'The graph shows ' + nm + "'s bike ride from home and back.", parts: [
         { q: 'Which part of the ride was fastest? Give its speed.', a: 'The ' + fastest + ', ' + max + ' km/h', w: ['Speeds: ' + sp.map((s) => s[0] + ' ' + s[1] + ' km/h').join(', '), 'The steepest line is the fastest'] },
-        { q: 'Find the average speed for the whole trip, stops included.', a: nice(avg, ' km/h'), w: ['Total distance = ' + 2 * J.D2 + ' km', 'Total time = ' + hmh(tot), 2 * J.D2 + ' ÷ ' + hrs(tot) + ' = ' + nice(avg)] },
+        { q: 'Find the average speed for the whole trip, stops included.' + (exact(avg) ? '' : ' Give your answer to 1 decimal place.'), a: nice(avg, ' km/h'), w: ['Total distance = ' + 2 * J.D2 + ' km', 'Total time = ' + hmh(tot), 2 * J.D2 + ' ÷ ' + hrs(tot) + ' = ' + nice(avg)] },
       ] };
     },
   });

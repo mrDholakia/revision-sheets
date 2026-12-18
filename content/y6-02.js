@@ -38,7 +38,7 @@
       let a, bb, c, d, T, tries = 0;
       do {
         a = r.int(2, 9); bb = r.int(2, 6); c = r.int(2, 5); d = r.int(1, 9); T = (a + bb) * c - d; tries++;
-      } while ((a + bb * c - d === T || a + bb * (c - d) === T || a + (bb * c - d) === T) && tries < 200);
+      } while ((T < 1 || a + bb * c - d < 0 || a + bb * c - d === T || a + bb * (c - d) === T || a + (bb * c - d) === T) && tries < 200);
       // (b) a left-to-right mistake: x − y ÷ z + w
       const z = r.int(2, 4), m = r.int(2, 6), y = z * m, k = r.int(2, 6), x = y + z * k, wv = r.int(1, 9);
       const nm = r.name();

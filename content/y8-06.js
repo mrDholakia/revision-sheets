@@ -48,9 +48,10 @@
     tips: ['With a ratio scale the answer comes out in the **same unit as the map** (cm): convert it to m or km.', 'Check your answer is sensible: real distances are much bigger than map distances.'],
     support: (r) => {
       const k = r.pick([2, 5, 10, 20, 50]), u = r.pick(['m', 'km']), L = r.dec(1.5, 9.5, 1), R2 = k * r.int(2, 8);
+      const dh = r.int(2, 3), dw = r.int(dh + 1, 5), thing = u === 'm' ? (k <= 5 ? 'garden' : 'field') : (k <= 5 ? 'forest' : 'desert'); // rectangle to draw: dw cm by dh cm
       return { q: 'A scale drawing uses the scale 1 cm represents ' + k + ' ' + u + '.', calc: false, parts: [
-        { q: 'A line on the drawing is ' + n(L) + ' cm long. How long is it in real life?', a: n(F.round(L * k, 2)) + ' ' + u, w: [n(L) + ' × ' + k + ' = ' + n(F.round(L * k, 2))] },
-        { q: 'A real length is ' + R2 + ' ' + u + '. How long is it on the drawing?', a: R2 / k + ' cm', w: [R2 + ' ÷ ' + k + ' = ' + R2 / k] },
+        { q: 'A line on the drawing is ' + n(L) + ' cm long. Find its real length.', a: n(F.round(L * k, 2)) + ' ' + u, w: [n(L) + ' × ' + k + ' = ' + n(F.round(L * k, 2))] },
+        { q: 'A ' + thing + ' is a rectangle ' + dw * k + ' ' + u + ' by ' + dh * k + ' ' + u + '. Draw it to scale on the grid.', grid: 'grid', a: 'A rectangle ' + dw + ' cm by ' + dh + ' cm', w: [dw * k + ' ÷ ' + k + ' = ' + dw + ' cm,  ' + dh * k + ' ÷ ' + k + ' = ' + dh + ' cm', 'Draw the rectangle with a ruler (each small square is {1|2} cm)'] },
       ] };
     },
     core: (r) => {
@@ -107,9 +108,11 @@
         const Bp = [x + 22 * Math.sin(s1 * RAD), y - 14 * Math.cos(s1 * RAD)], Cp = [x - 22 * Math.sin(s2 * RAD), y - 14 * Math.cos(s2 * RAD)];
         north(d, x, y, 14);
         d.line(x, y, Bp[0], Bp[1], { w: 0.4 }); d.line(x, y, Cp[0], Cp[1], { w: 0.4 });
-        d.arc(x, y, 5, 90 - s1, 90); d.arc(x, y, 7, 90, 90 + s2);
-        d.text(t1 + '°', x + 7 * Math.sin((s1 / 2) * RAD) + 2, y - 7 * Math.cos((s1 / 2) * RAD), { size: 7, align: 'left' });
-        d.text(a2 + '°', x - 9 * Math.sin((s2 / 2) * RAD) - 1, y - 9 * Math.cos((s2 / 2) * RAD), { size: 7, align: 'right' });
+        // the arms are stretched sideways (22 across, 14 up), so end each arc at the angle the arm is really drawn at
+        const drawn = (s) => 90 - Math.atan2(14 * Math.cos(s * RAD), 22 * Math.sin(s * RAD)) / RAD, f1 = drawn(s1), f2 = drawn(s2);
+        d.arc(x, y, 5, 90 - f1, 90); d.arc(x, y, 7, 90, 90 + f2);
+        d.text(t1 + '°', x + 7 * Math.sin((f1 / 2) * RAD) + 2, y - 7 * Math.cos((f1 / 2) * RAD), { size: 7, align: 'left' });
+        d.text(a2 + '°', x - 9 * Math.sin((f2 / 2) * RAD) - 1, y - 9 * Math.cos((f2 / 2) * RAD), { size: 7, align: 'right' });
         dot(d, x, y, 'A', 0, 3); dot(d, Bp[0], Bp[1], 'B', 2.5, 0); dot(d, Cp[0], Cp[1], 'C', -2.5, 0);
       } } };
     },
@@ -165,7 +168,7 @@
     core: (r) => {
       const g = accurate(r, 60, 40), k = r.pick([2, 5, 10, 20]);
       return { q: ACC + ' The scale is 1 cm to ' + k + ' km.\nFind the bearing of B from A and the real distance from A to B.', calc: false,
-        a: b3(g.t) + ' (±2°); ' + n(g.L / 10) + ' cm → ' + n(F.round((g.L / 10) * k, 2)) + ' km',
+        a: b3(g.t) + ' (±2°); ' + n(g.L / 10) + ' cm → ' + n(F.round((g.L / 10) * k, 2)) + ' km (±' + n(F.round(0.1 * k, 2)) + ' km)',
         w: ['North line at A, protractor at A: bearing ≈ ' + b3(g.t), 'AB measures ' + n(g.L / 10) + ' cm', n(g.L / 10) + ' × ' + k + ' = ' + n(F.round((g.L / 10) * k, 2)) + ' km'],
         diagram: { w: 60, h: 40, draw: (d) => drawAB(d, g) } };
     },

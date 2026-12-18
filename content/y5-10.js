@@ -34,7 +34,7 @@
     core: (r) => {
       const qs = [3, 4, 5, 6, 7, 8, 9];
       let A, B; do { A = mix(r, 1, 4, qs); B = mix(r, 1, 3, [A.q]); } while (A.p + B.p <= A.q);
-      let C, D; do { C = mix(r, 3, 6, qs); D = mix(r, 1, C.w - 1, [C.q]); } while (C.p >= D.p);
+      let C, D; do { C = mix(r, 3, 6, qs); D = mix(r, 1, C.w - 2, [C.q]); } while (C.p >= D.p); // whole parts differ by 2 or more, so the answer is a mixed number
       const s = A.N + B.N, t = C.N - D.N;
       return { calc: false, q: 'Work out these. Give each answer as a mixed number in its simplest form.', parts: [
         { q: A.s + ' + ' + B.s, a: ans(s, A.q), w: [impW(A) + ',   ' + impW(B), raw(A.N, A.q) + ' + ' + raw(B.N, B.q) + ' = ' + raw(s, A.q) + ' = ' + ans(s, A.q)] },
@@ -110,7 +110,7 @@
     tips: ['Only multiply the numerator. The denominator stays the same: 4 × {2|5} is not {8|20}.'],
     support: (r) => {
       let k, a, b; do { b = r.pick([5, 7, 8, 9, 10, 11]); a = r.int(1, 3); k = r.int(2, 4); } while (k * a >= b || gcd(a, b) > 1 || gcd(k * a, b) > 1);
-      let m, c, d; do { d = r.pick([3, 4, 5, 6]); c = r.int(1, d - 1); m = r.int(2, 5); } while (m * c <= d || gcd(c, d) > 1);
+      let m, c, d; do { d = r.pick([3, 4, 5, 6]); c = r.int(1, d - 1); m = r.int(2, 5); } while (m * c <= d || gcd(c, d) > 1 || (m * c) % d === 0);
       return { calc: false, parts: [
         { q: 'Work out ' + k + ' × ' + raw(a, b) + '.', a: raw(k * a, b), w: [k + ' × ' + a + ' = ' + k * a + ', keep the ' + b] },
         { q: 'Work out ' + m + ' × ' + raw(c, d) + '. Give your answer as a mixed number.', a: ans(m * c, d), w: [m + ' × ' + raw(c, d) + ' = ' + raw(m * c, d) + ' = ' + ans(m * c, d)] },
@@ -165,7 +165,7 @@
     extend: (r) => {
       let a, b, c, d, g, need, N; for (;;) {
         [a, b] = prop(r, [2, 3, 4, 5]); [c, d] = prop(r, [2, 3, 4, 5]); g = gcd(a * c, b * d);
-        need = lcm(b, b * d / g); const ks = []; for (let N0 = need; N0 <= 60; N0 += need) if (N0 >= 20) ks.push(N0);
+        need = lcm(b, b * d / g); const ks = []; for (let N0 = need; N0 <= 32; N0 += need) if (N0 >= 20) ks.push(N0);
         if (ks.length && b * d / g > 2) { N = r.pick(ks); break; }
       }
       const [pet, sub] = r.pick([['have a pet', 'have a dog'], ['walk to school', 'walk with a friend'], ['play a sport', 'play football']]);
@@ -279,7 +279,7 @@
     example: { q: 'Work out 4.6 × 2.3.', steps: ['Estimate: 5 × 2 = 10', 'Lattice for 46 × 23 = 1058', '1 + 1 = 2 decimal places, so 10.58'], a: '10.58 (close to 10)' },
     tips: ['Do not guess where the point goes. Count the decimal places, then check with your estimate.', '4.5 × 1.2: 45 × 12 = 540, so 5.40 = 5.4.'],
     support: (r) => {
-      const a = r.int(2, 9), k = r.int(3, 9), b = r.int(11, 49), m = r.int(3, 9);
+      const a = r.int(2, 9), k = r.int(3, 9), m = r.int(3, 9); let b; do { b = r.int(11, 49); } while (b % 10 === 0);
       return { calc: false, parts: [
         { q: 'Work out 0.' + a + ' × ' + k + '.', a: D(a * k, 1), w: [a + ' × ' + k + ' = ' + a * k + ', with 1 decimal place: ' + Dw(a * k, 1)] },
         { q: 'Work out ' + D(b, 1) + ' × ' + m + '.', a: D(b * m, 1), w: mulDW(b, 1, m, 0) },
@@ -345,10 +345,10 @@
     core: (r) => {
       const k = r.pick([4, 6, 8]), A = ansFor(r, k, 210, 990), X = A * k / 100;
       const k2 = r.pick([4, 5, 6, 8]), A2 = ansFor(r, k2, 310, 990), X2 = A2 * k2 / 100;
-      const [thing, unit] = r.pick([['rope', 'm'], ['plank', 'm'], ['ribbon', 'm'], ['bag of sand', 'kg']]);
+      const ctx = r.pick(['A rope', 'A cable', 'A roll of ribbon', 'sand']), unit = ctx === 'sand' ? 'kg' : 'm';
       return { calc: false, parts: [
         { q: 'Work out ' + n(X) + ' ÷ ' + k + '.', a: D(A, 2), w: busW(A * k, k).concat(['Check: ' + D(A, 2) + ' × ' + k + ' = ' + n(X)]) },
-        { q: 'A ' + thing + ' of ' + n(X2) + ' ' + unit + ' is cut into ' + k2 + ' equal pieces. How much is each piece?', a: D(A2, 2) + ' ' + unit, w: busW(A2 * k2, k2) },
+        { q: ctx === 'sand' ? 'A load of sand weighing ' + n(X2) + ' kg is shared equally between ' + k2 + ' buckets. How much sand goes in each bucket?' : ctx + ' ' + n(X2) + ' m long is cut into ' + k2 + ' equal pieces. How long is each piece?', a: D(A2, 2) + ' ' + unit, w: busW(A2 * k2, k2) },
       ] };
     },
     extend: (r) => {
@@ -357,7 +357,7 @@
       const d = r.pick([4, 6, 8]), A = ansFor(r, d, 105, 395), X = A * d / 100, wq = Math.floor(A / 10), rem = Math.round(X * 10) - wq * d;
       return { calc: false, parts: [
         { q: k + ' ' + item + ' cost ' + F.money(C / 100) + ' altogether. How much do ' + m + ' ' + item + ' cost?', a: F.money(P * m / 100), w: [F.money(C / 100) + ' ÷ ' + k + ' = ' + F.money(P / 100) + ' each'].concat(busW(C, k), [F.money(P / 100) + ' × ' + m + ' = ' + F.money(P * m / 100)]) },
-        { q: nm + ' works out ' + n(X) + ' ÷ ' + d + ' and writes ' + D(wq, 1) + ' r ' + rem + '. Finish the division and give the answer as a decimal.', a: D(A, 2), w: ['Write ' + n(X) + ' as ' + n(A * d / 100, { dp: 2 }) + ' and keep going'].concat(busW(A * d, d)) },
+        { q: nm + ' works out ' + n(X) + ' ÷ ' + d + ' and writes ' + (wq / 10).toFixed(1) + ' r ' + rem + '. Finish the division and give the answer as a decimal.', a: D(A, 2), w: ['Write ' + n(X) + ' as ' + n(A * d / 100, { dp: 2 }) + ' and keep going'].concat(busW(A * d, d)) },
       ] };
     },
   });

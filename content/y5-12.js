@@ -16,7 +16,7 @@
     const ax = Y(o.y0), ay = X(o.x0);
     d.line(o.x, ax, o.x + o.w, ax, { w: 0.4 }); d.line(ay, o.y, ay, o.y + o.h, { w: 0.4 });
     for (let i = 0; o.x0 + i * o.lx <= o.x1 + e; i++) { const v = F.round(o.x0 + i * o.lx, 6); d.line(X(v), ax, X(v), ax + 0.8, { w: 0.3 }); d.text(xf(v), X(v), ax + 2.4, { size: fs }); }
-    for (let i = 0; o.y0 + i * o.ly <= o.y1 + e; i++) { const v = F.round(o.y0 + i * o.ly, 6); d.line(ay - 0.8, Y(v), ay, Y(v), { w: 0.3 }); d.text(n(v), ay - 1.3, Y(v), { size: fs, align: 'right' }); }
+    for (let i = 0; o.y0 + i * o.ly <= o.y1 + e; i++) { const v = F.round(o.y0 + i * o.ly, 6); d.line(ay - 0.8, Y(v), ay, Y(v), { w: 0.3 }); if (!o.noY) d.text(n(v), ay - 1.3, Y(v), { size: fs, align: 'right' }); } // noY: tick marks only, the pupil numbers the axis
     if (o.xl) d.text(o.xl, o.x + o.w / 2, ax + 5.6, { size: fs });
     if (o.yl) d.text(o.yl, 0.5, o.y - 2.6, { size: fs, align: 'left' });
     return { X, Y };
@@ -71,7 +71,10 @@
       ] };
     },
     core: (r) => {
-      const T = temps(r), i = r.int(0, 2), j = r.int(i + 1, 4), k = r.int(0, 3);
+      const T = temps(r), k = r.int(0, 3);
+      // the two readings must differ, so that there is a rise or a fall to find
+      let i, j, tries = 0; do { i = r.int(0, 2); j = r.int(i + 1, 4); } while (T.v[i] === T.v[j] && ++tries < 50);
+      if (T.v[i] === T.v[j]) { i = 0; j = 1; }
       const mid = (T.v[k] + T.v[k + 1]) / 2, ch = T.v[j] - T.v[i];
       return { q: 'The graph shows the temperature in a garden.', diagram: tempGraph(T), calc: false, parts: [
         { q: 'What is one small square worth on the temperature axis?', a: '2 °C', w: ['10 ÷ 5 squares = 2'] },
@@ -126,7 +129,7 @@
     extend: (r) => {
       // bath: fills to D1 by t1, tap off, someone gets in at t2 (jump to D2), gets out at t3, drains to 0 by t4
       let D1, D2, t1, t2, t3, t4;
-      do { D1 = r.int(10, 14) * 2; D2 = D1 + r.int(3, 5) * 2; t1 = r.int(4, 6) * 2; t2 = t1 + r.int(1, 3) * 2; t3 = t2 + r.int(5, 8) * 2; t4 = t3 + r.int(2, 4) * 2; } while (t4 > 40 || t4 - t3 === t1);
+      do { D1 = r.int(10, 14) * 2; D2 = D1 + r.int(3, 5) * 2; t1 = r.int(2, 6) * 2; t2 = t1 + r.int(1, 3) * 2; t3 = t2 + r.int(5, 8) * 2; t4 = t3 + r.int(2, 6) * 2; } while (t4 > 40 || t4 - t3 === t1);
       const pts = [[0, 0], [t1, D1], [t2, D1], [t2, D2], [t3, D2], [t3, D1], [t4, 0]], fastEmpty = t4 - t3 < t1;
       return { q: 'The graph shows the depth of water in a bath.', diagram: graph({ x0: 0, x1: 40, y0: 0, y1: 40, gx: 2, gy: 2, lx: 10, ly: 10, xl: 'Time (minutes)', yl: 'Depth (cm)' }, pts), calc: false, parts: [
         { q: 'What happened at ' + t2 + ' minutes? How do you know?', a: 'Someone got into the bath: the depth jumped up from ' + D1 + ' cm to ' + D2 + ' cm' },
@@ -148,6 +151,15 @@
   const convAxes = (c) => ({ x0: 0, x1: c.s * c.pa, y0: 0, y1: c.s * c.pb, gx: c.pa, gy: c.pb, lx: c.lx, ly: c.ly, xl: c.xl, yl: c.yl });
   const convGraph = (c, withLine) => graph(convAxes(c), withLine ? [[0, 0], [c.s * c.pa, c.s * c.pb]] : null);
 
+  // worked example: the £ and € graph with the two readings shown as dashed lines
+  const EX_CONV = { h: 33, draw: (d) => {
+    const g = axes(d, Object.assign({ x: 9, y: 4.5, w: 42, h: 21 }, convAxes(CONV[1])));
+    path(d, g, [[0, 0], [50, 60]]);
+    const dash = { dash: true, w: 0.3 };
+    d.line(g.X(40), g.Y(0), g.X(40), g.Y(48), dash); d.line(g.X(40), g.Y(48), g.X(0), g.Y(48), dash);
+    d.line(g.X(0), g.Y(30), g.X(25), g.Y(30), dash); d.line(g.X(25), g.Y(30), g.X(25), g.Y(0), dash);
+  } };
+
   topic('5.12.03', {
     title: 'Reading conversion graphs',
     notes: [
@@ -156,7 +168,7 @@
       'Draw dashed lines with a ruler to show your reading.',
       'If a value is off the graph and the line starts at (0, 0), convert a smaller amount and multiply: 200 miles = 4 × 50 miles.',
     ],
-    example: { q: 'The graph shows £50 = €60. Convert £40 into euros and €90 into pounds.', steps: ['Up from £40 to the line, then across: €48', 'Across from €90 to the line, then down: £75'], a: '£40 = €48,  €90 = £75' },
+    example: { q: 'The graph shows £50 = €60. Convert £40 into euros and €30 into pounds.', steps: ['Up from £40 to the line, then across: €48', 'Across from €30 to the line, then down: £25'], a: '£40 = €48,  €30 = £25', diagram: EX_CONV },
     tips: ['Check the scale on **both** axes. They are often different.', 'Check your answer makes sense: 1 mile is longer than 1 km, so there are more km than miles.'],
     support: (r) => {
       const c = r.pick(CONV), [k1, k2] = r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 2);
@@ -175,11 +187,11 @@
     },
     extend: (r) => {
       if (r.chance(0.5)) {
-        const c = CONV[0], k = r.int(2, 8), miles = k * 5, km = k * 8 + r.pick([-4, 4, -8, 8]), nm = r.name(), nm2 = r.name();
+        const c = CONV[0], k = r.int(2, 8), miles = k * 5, km = k * 8 + r.pick([-4, 4, -8, 8]), nm = r.name(), nm2 = r.name(), big = r.pick([2, 3, 5, 6]);
         const longer = km > k * 8;
         return { q: 'The graph converts between miles and kilometres.', diagram: convGraph(c, true), calc: false, parts: [
-          { q: nm + ' runs ' + miles + ' miles. ' + (nm2 === nm ? 'A friend' : nm2) + ' runs ' + km + ' km. Who runs further? Show how you know.', a: (longer ? (nm2 === nm ? 'The friend' : nm2) : nm) + ': ' + miles + ' miles ≈ ' + k * 8 + ' km', w: ['Up from ' + miles + ' miles to the line, then across: ' + k * 8 + ' km', k * 8 + ' km ' + (longer ? '<' : '>') + ' ' + km + ' km'] },
-          { q: 'Change 200 miles into kilometres.', a: 'About 320 km', w: ['200 miles = 4 × 50 miles', '50 miles ≈ 80 km, so 4 × 80 = 320 km'] },
+          { q: nm + ' cycles ' + miles + ' miles. ' + (nm2 === nm ? 'A friend' : nm2) + ' cycles ' + km + ' km. Who cycles further? Show how you know.', a: (longer ? (nm2 === nm ? 'The friend' : nm2) : nm) + ': ' + miles + ' miles ≈ ' + k * 8 + ' km', w: ['Up from ' + miles + ' miles to the line, then across: ' + k * 8 + ' km', k * 8 + ' km ' + (longer ? '<' : '>') + ' ' + km + ' km'] },
+          { q: 'Change ' + big * 50 + ' miles into kilometres.', a: 'About ' + big * 80 + ' km', w: [big * 50 + ' miles = ' + big + ' × 50 miles', '50 miles ≈ 80 km, so ' + big + ' × 80 = ' + big * 80 + ' km'] },
         ] };
       }
       const c = r.pick(CONV.filter((x) => x.money)), kP = r.int(3, 9); let kQ; do { kQ = r.int(3, 9); } while (kQ === kP);
@@ -195,7 +207,8 @@
     title: 'Drawing conversion graphs',
     notes: [
       'Make a **table** of at least three pairs of values. 0 matches 0 unless there is a fixed charge.',
-      'Choose a friendly scale for each axis: equal steps of 1, 2, 5 or 10.',
+      'Check the **scale** on each axis before you plot: work out what one square is worth. It is not always 1, 2, 5 or 10.',
+      'To **choose** a scale: biggest value ÷ number of squares, then round **up** to a friendly step such as 5, 10, 20 or 50.',
       'Plot the points and join them with **one ruled straight line**.',
       'A **fixed charge** means the line starts above (0, 0): cost = fixed charge + cost per unit × units.',
     ],
@@ -217,9 +230,14 @@
     },
     extend: (r) => {
       const ctx = r.pick([{ who: 'A plumber', fee: 'call-out', per: 'hour', u: 'Hours' }, { who: 'An electrician', fee: 'call-out', per: 'hour', u: 'Hours' }, { who: 'A bike shop', fee: 'booking', per: 'hour of hire', u: 'Hours' }]);
-      const fee = r.pick([10, 20, 30, 40]), rate = r.pick([10, 15, 20]), top = fee + 6 * rate, Y = Math.ceil(top / 20) * 20, h = r.pick([3, 5]), T = fee + rate * h;
-      return { q: ctx.who + ' charges £' + fee + ' ' + ctx.fee + ' plus £' + rate + ' per ' + ctx.per + '.', diagram: graph({ x0: 0, x1: 6, y0: 0, y1: Y, gx: 0.5, gy: 10, lx: 1, ly: 20, xl: ctx.u, yl: 'Cost (£)' }), calc: false, parts: [
-        { q: 'Complete the table, then draw the graph.\nHours:   0    2    4    6\nCost (£):   ☐    ☐    ☐    ☐', a: [0, 2, 4, 6].map((x) => fee + rate * x).join(', ') + '. A straight line from (0, ' + fee + ') to (6, ' + top + ')', w: ['0 hours: just the £' + fee + ' fee', '2 hours: ' + fee + ' + 2 × ' + rate + ' = ' + (fee + 2 * rate)] },
+      // the cost axis is 8 squares tall with no numbers: the pupil chooses the scale (£10 a square if every cost fits, otherwise £20)
+      const fee = r.pick([10, 20, 30, 40]), rate = r.pick([10, 20]), top = fee + 6 * rate, step = top <= 80 ? 10 : 20, Y = 8 * step, h = r.pick([3, 5]), T = fee + rate * h;
+      return { q: ctx.who + ' charges £' + fee + ' ' + ctx.fee + ' plus £' + rate + ' per ' + ctx.per + '.', diagram: graph({ x0: 0, x1: 6, y0: 0, y1: Y, gx: 0.5, gy: step, lx: 1, ly: step, noY: true, xl: ctx.u, yl: 'Cost (£)' }), calc: false, parts: [
+        { q: 'Make a table of the cost of 0, 2, 4 and 6 hours. Choose a scale for the cost axis, number it and draw the graph.',
+          a: 'Costs (£): ' + [0, 2, 4, 6].map((x) => fee + rate * x).join(', ') + '. Scale: one square = £' + step + ', numbered 0, ' + step + ', ' + 2 * step + ' … ' + Y + '. A straight line from (0, ' + fee + ') to (6, ' + top + ')',
+          w: ['0 hours: just the £' + fee + ' fee', '2 hours: ' + fee + ' + 2 × ' + rate + ' = ' + (fee + 2 * rate),
+            'Scale: the biggest cost is £' + top + ' and the axis is 8 squares tall. ' + (step === 10 ? '8 × £10 = £80, so £10 a square fits.' : '8 × £10 = £80 is too small, so use £20 a square (up to £160).'),
+            'Any scale with equal steps that fits £' + top + ' is right, but a bigger step makes a smaller graph.'] },
         { q: 'How many hours cost £' + T + '? Why is (0, 0) not on the line?', a: h + ' hours. The £' + fee + ' fee is paid even for 0 hours', w: ['Across from £' + T + ' to the line, then down: ' + h + ' hours', 'Check: ' + fee + ' + ' + h + ' × ' + rate + ' = ' + T] },
       ] };
     },

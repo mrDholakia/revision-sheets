@@ -9,7 +9,8 @@
   /** value to 1 d.p. (number) and text with the full calculator value */
   const r1 = (v) => F.round(v, 1);
   const d1 = (v) => n(r1(v), { dp: 1 });
-  const calcShow = (v) => n(F.round(v, 4)) + (Math.abs(v - F.round(v, 4)) > 1e-9 ? '...' : '');
+  const cut4 = (v) => Math.sign(v) * Math.floor(Math.abs(v) * 1e4 + 1e-7) / 1e4; // cut off (not rounded) at 4 d.p., as a calculator display is copied
+  const calcShow = (v) => (Math.abs(v - cut4(v)) > 1e-9 ? n(cut4(v), { dp: 4 }) + '...' : n(cut4(v)));
   const sq = (v) => F.round(v * v, 4);
   /** Pythagoras working for the hypotenuse */
   const hypW = (a, b, lab = 'c') => {
@@ -118,7 +119,7 @@
       const L = legW(s, b / 2, 'h'), area = 0.5 * b * L.a;
       return { q: 'An isosceles triangle has two sides of ' + s + ' cm and a base of ' + b + ' cm. ' + ndA, calc: true, parts: [
         { q: 'Find the height h of the triangle to 1 d.p.', a: 'h = ' + L.ans + ' cm', w: ['The height cuts the base in half: ' + b + ' ÷ 2 = ' + b / 2].concat(L.w) },
-        { q: 'Find the area of the triangle to 1 d.p.', a: d1(area) + ' cm^2', w: ['Area = {1|2} × base × height', '= 0.5 × ' + b + ' × ' + calcShow(L.a) + ' = ' + calcShow(area)] },
+        { q: 'Use the unrounded value of h to find the area of the triangle to 1 d.p.', a: d1(area) + ' cm^2', w: ['Area = {1|2} × base × height', '= 0.5 × ' + b + ' × ' + calcShow(L.a) + ' = ' + calcShow(area)] },
       ],
       diagram: { w: 50, h: 36, draw: (d) => {
         const T = [25, 3], B1 = [5, 31], B2 = [45, 31], M = [25, 31];
@@ -215,7 +216,9 @@
     if (!decimals) {
       const [a, b, c] = r.pick(key === 'ladder' ? TRIPLES.slice(0, 3) : TRIPLES.slice(0, 9));
       const k = { ladder: 1, kite: 3, field: 5, ship: 1, tv: 4 }[key];
-      ctx = key === 'ladder' || key === 'kite' ? CONTEXTS[key](c * k, a * k) : CONTEXTS[key](b * k, a * k);
+      // TV: only realistic screen sizes (width × height in cm, whole-number diagonal)
+      if (key === 'tv') { const [tw, th] = r.pick([[64, 48], [80, 60], [96, 72], [60, 32], [120, 64], [48, 36]]); ctx = CONTEXTS.tv(tw, th); }
+      else ctx = key === 'ladder' || key === 'kite' ? CONTEXTS[key](c * k, a * k) : CONTEXTS[key](b * k, a * k);
     } else {
       if (key === 'ladder') { const L = r.dec(4, 9, 1); ctx = CONTEXTS.ladder(L, r.dec(1, Math.min(3, L - 2), 1)); }
       else if (key === 'kite') { const L = r.int(30, 80); ctx = CONTEXTS.kite(L, r.int(10, L - 10)); }
@@ -241,7 +244,9 @@
     extend: (r) => {
       if (r.chance(0.5)) {
         const a = r.int(40, 120), b = r.int(25, a - 5), diag = Math.sqrt(a * a + b * b), saved = a + b - diag;
-        return { q: 'A rectangular park is ' + a + ' m by ' + b + ' m. ' + r.name() + ' walks from one corner to the opposite corner along two edges. ' + r.name() + ' walks straight across the diagonal. How much shorter is the diagonal route? Give your answer to 1 d.p.', calc: true,
+        const nm = r.name(); let nm2, tries = 0; do { nm2 = r.name(); } while (nm2 === nm && ++tries < 50);
+        if (nm2 === nm) nm2 = nm === 'Sam' ? 'Zara' : 'Sam';
+        return { q: 'A rectangular park is ' + a + ' m by ' + b + ' m. ' + nm + ' walks from one corner to the opposite corner along two edges. ' + nm2 + ' walks straight across the diagonal. How much shorter is the diagonal route? Give your answer to 1 d.p.', calc: true,
           a: d1(saved) + ' m shorter', w: ['Along the edges: ' + a + ' + ' + b + ' = ' + (a + b) + ' m', 'Diagonal^2 = ' + a + '^2 + ' + b + '^2 = ' + (a * a + b * b), 'Diagonal = ' + calcShow(diag) + ' m', (a + b) + ' − ' + calcShow(diag) + ' = ' + calcShow(saved) + ' = ' + d1(saved) + ' m'] };
       }
       const L = r.int(4, 8), d0 = r.dec(1.5, 2.5, 1), dx = r.dec(0.8, 1.5, 1), d2 = F.round(d0 + dx, 1);

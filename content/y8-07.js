@@ -43,7 +43,7 @@
       return { calc: true, parts: [
         { q: 'Solve ' + p + 'x^2 − ' + c + ' = ' + F.term(q, 'x^2') + ' ' + F.signed(d), a: pm(s), w: ['− ' + F.term(q, 'x^2') + ':  ' + F.term(p - q, 'x^2') + ' − ' + c + ' = ' + n(d), '+ ' + c + ':  ' + F.term(p - q, 'x^2') + ' = ' + (p - q) * s * s, 'x^2 = ' + s * s + ', so x = ±' + s] },
         { q: k + ' identical squares, each with side x cm, have a total area of ' + k * side * side + ' cm^2. Find x. Explain why you reject one solution.', a: 'x = ' + side + ' (reject x = −' + side + ': a length cannot be negative)', w: [k + 'x^2 = ' + k * side * side, 'x^2 = ' + side * side, 'x = ±' + side] },
-        { q: 'Solve ' + a2 + 'x^2 = ' + v + '. Give your answers to 1 decimal place.', a: 'x = ' + n(F.round(root, 1)) + ' or x = −' + n(F.round(root, 1)), w: ['÷ ' + a2 + ':  x^2 = ' + (v % a2 ? (v / a2).toFixed(3) + '…' : v / a2), 'x = ±√(' + v + ' ÷ ' + a2 + ') = ±' + root.toFixed(3) + '…'] },
+        { q: 'Solve ' + a2 + 'x^2 = ' + v + '. Give your answers to 1 decimal place.', a: 'x = ' + n(F.round(root, 1), { dp: 1 }) + ' or x = −' + n(F.round(root, 1), { dp: 1 }), w: ['÷ ' + a2 + ':  x^2 = ' + (v % a2 && a2 === 3 ? Math.floor(v / 3) + (v % 3 === 1 ? '.333…' : '.666…') : n(v / a2)), 'x = ±√(' + v + ' ÷ ' + a2 + ') = ±' + (Math.floor(root * 1000) / 1000).toFixed(3) + '… = ±' + n(F.round(root, 1), { dp: 1 }) + ' (1 d.p.)'] },
       ] };
     },
   });
@@ -77,7 +77,7 @@
       const a = r.int(1, 5), b = r.int(1, 6), s = r.int(2, 8), c = a * b + s * s;
       const k = r.int(2, 6), w = r.int(3, 10), A = k * w + w * w;
       return { calc: false, parts: [
-        { q: 'Solve (x + ' + a + ')(x + ' + b + ') = ' + (a + b) + 'x + ' + c, a: pm(s), w: ['Expand:  x^2 + ' + b + 'x + ' + a + 'x + ' + a * b + ' = ' + (a + b) + 'x + ' + c, 'x^2 + ' + (a + b) + 'x + ' + a * b + ' = ' + (a + b) + 'x + ' + c, '− ' + (a + b) + 'x and − ' + a * b + ':  x^2 = ' + s * s, 'x = ±' + s] },
+        { q: 'Solve (x + ' + a + ')(x + ' + b + ') = ' + (a + b) + 'x + ' + c, a: pm(s), w: ['Expand:  x^2 + ' + F.term(b, 'x') + ' + ' + F.term(a, 'x') + ' + ' + a * b + ' = ' + (a + b) + 'x + ' + c, 'x^2 + ' + (a + b) + 'x + ' + a * b + ' = ' + (a + b) + 'x + ' + c, '− ' + (a + b) + 'x and − ' + a * b + ':  x^2 = ' + s * s, 'x = ±' + s] },
         { q: 'A rectangle is x cm wide and (x + ' + k + ') cm long. Its area is (' + k + 'x + ' + w * w + ') cm^2. Find x, then find the perimeter.', a: 'x = ' + w + ' (reject −' + w + '); perimeter = ' + (4 * w + 2 * k) + ' cm', w: ['x(x + ' + k + ') = ' + k + 'x + ' + w * w, 'x^2 + ' + k + 'x = ' + k + 'x + ' + w * w + ',  so x^2 = ' + w * w, 'x = ' + w + ' (a length cannot be −' + w + ')', 'Rectangle is ' + w + ' cm by ' + (w + k) + ' cm, area ' + A + ' cm^2', 'Perimeter = 2 × ' + w + ' + 2 × ' + (w + k) + ' = ' + (4 * w + 2 * k) + ' cm'] },
       ] };
     },
@@ -120,7 +120,7 @@
       const parts = [
         { q: 'Show that ' + br(a) + '^2 − ' + br(-a) + '^2 = ' + 4 * a + 'x', a: 'LHS = RHS = ' + 4 * a + 'x  Q.E.D.', w: qed(['LHS = (x^2 + ' + 2 * a + 'x + ' + a * a + ') − (x^2 − ' + 2 * a + 'x + ' + a * a + ')', '= x^2 + ' + 2 * a + 'x + ' + a * a + ' − x^2 + ' + 2 * a + 'x − ' + a * a, '= ' + 4 * a + 'x']) },
         r.chance(0.5)
-          ? { q: 'Show that ' + br(b) + br(c) + ' − x(x + ' + (b + c) + ') = ' + b * c, a: 'LHS = RHS = ' + b * c + '  Q.E.D.', w: qed(['LHS = x^2 + ' + c + 'x + ' + b + 'x + ' + b * c + ' − x^2 − ' + (b + c) + 'x', '= ' + b * c]) }
+          ? { q: 'Show that ' + br(b) + br(c) + ' − x(x + ' + (b + c) + ') = ' + b * c, a: 'LHS = RHS = ' + b * c + '  Q.E.D.', w: qed(['LHS = x^2 + ' + F.term(c, 'x') + ' + ' + F.term(b, 'x') + ' + ' + b * c + ' − x^2 − ' + (b + c) + 'x', '= ' + b * c]) }
           : { q: 'Show that ' + br(b) + '^2 − ' + b + '(2x + ' + b + ') = x^2', a: 'LHS = RHS = x^2  Q.E.D.', w: qed(['LHS = x^2 + ' + 2 * b + 'x + ' + b * b + ' − ' + 2 * b + 'x − ' + b * b, '= x^2']) },
       ];
       return { calc: false, parts };
@@ -161,7 +161,7 @@
       { calc: false, q: 'Prove that the sum of three consecutive even numbers is a multiple of 6.', a: '2n + (2n + 2) + (2n + 4) = 6n + 6 = 6(n + 1), a multiple of 6.', w: ['Let the numbers be 2n, 2n + 2, 2n + 4', 'Sum = 6n + 6 = 6(n + 1)'] },
       { calc: false, q: 'Prove that the difference between two odd numbers is always even.', a: '(2n + 1) − (2m + 1) = 2n − 2m = 2(n − m), which is even.', w: ['Let the numbers be 2n + 1 and 2m + 1', 'Difference = 2n + 1 − 2m − 1 = 2(n − m)'] },
       { calc: false, q: 'Prove that the difference between the squares of two consecutive whole numbers is always odd.', a: '(n + 1)^2 − n^2 = 2n + 1, which is odd.', w: ['Let the numbers be n and n + 1', '(n + 1)^2 − n^2 = n^2 + 2n + 1 − n^2', '= 2n + 1, which is odd'] },
-      { calc: false, q: 'Prove that the sum of two consecutive odd numbers is a multiple of 4.', a: '(2n + 1) + (2n + 3) = 4n + 4 = 4(n + 1), a multiple of 4.', w: ['Let the numbers be 2n + 1 and 2n + 3', 'Sum = 4n + 4 = 4(n + 1)'] },
+      { calc: false, q: 'Prove that the sum of two consecutive whole numbers is always odd.', a: 'n + (n + 1) = 2n + 1, which is one more than an even number, so it is odd.', w: ['Let the numbers be n and n + 1', 'Sum = n + n + 1 = 2n + 1', '2n is even, so 2n + 1 is odd'] },
     ]),
     extend: (r) => r.pick([
       { calc: false, q: 'Prove that the sum of four consecutive whole numbers is never a multiple of 4.', a: '4n + 6 = 4(n + 1) + 2, so it always leaves remainder 2 when divided by 4.', w: ['Let the numbers be n, n + 1, n + 2, n + 3', 'Sum = 4n + 6', '= 4(n + 1) + 2: a multiple of 4 plus 2, so never a multiple of 4'] },

@@ -68,6 +68,16 @@
     },
   });
 
+  // k lots of a time: multiply the hours and the minutes separately (no long division by 60)
+  const timesW = (total, k) => {
+    const H = Math.floor(total / 60), m = total % 60, w = [k + ' × ' + H + ' h = ' + k * H + ' h'];
+    if (m) {
+      w.push(k + ' × ' + m + ' min = ' + k * m + ' min' + (k * m >= 60 ? ' = ' + dur(k * m) : ''));
+      w.push(k * H + ' h + ' + dur(k * m) + ' = ' + dur(k * total));
+    }
+    return w;
+  };
+
   topic('5.03.02', {
     title: 'Time calculations across midnight',
     notes: [
@@ -101,7 +111,7 @@
       const nm = r.name(), b = r.int(20, 21) * 60 + r.int(1, 11) * 5, wk = r.int(6, 7) * 60 + r.int(1, 11) * 5, c = countOn(b, wk), k = r.pick([5, 7]);
       return { calc: false, parts: [
         { q: nm + ' goes to sleep at ' + t12(b) + ' and wakes up at ' + t12(wk) + '. How long is ' + nm + ' asleep?', a: dur(c.total), w: [t12(b) + ' = ' + t24(b) + ',   ' + t12(wk) + ' = ' + t24(wk)].concat(c.w) },
-        { q: nm + ' sleeps for the same time every night for ' + k + ' nights. How long is that in hours and minutes?', a: dur(k * c.total), w: [dur(c.total) + ' = ' + c.total + ' min', c.total + ' × ' + k + ' = ' + k * c.total + ' min', k * c.total + ' ÷ 60 = ' + Math.floor((k * c.total) / 60) + ' r ' + ((k * c.total) % 60)] },
+        { q: nm + ' sleeps for the same time every night for ' + k + ' nights. How long is that in hours and minutes?', a: dur(k * c.total), w: timesW(c.total, k) },
       ] };
     },
   });
@@ -122,7 +132,46 @@
     const first = r.int(84, 100) * 5, cum = gaps.map((g, i) => sum(gaps.slice(0, i + 1)));
     const T = stops.map((s, i) => [0, 1, 2, 3].map((j) => first + j * I + cum[i]));
     const diagram = { w: 66, h: 29, draw: (d) => table(d, [['Bus', 'A', 'B', 'C', 'D']].concat(stops.map((s, i) => [s].concat(T[i].map(t24)))), [21, 11, 11, 11, 11]) };
-    return { stops, gaps, I, T, cum, diagram };
+    // the same timetable with one time left out (taller rows, so there is room to write it in)
+    const gapDiagram = (gi, gj) => ({ w: 66, h: 33, draw: (d) => table(d, [['Bus', 'A', 'B', 'C', 'D']].concat(stops.map((s, i) => [s].concat(T[i].map((t, j) => (i === gi && j === gj ? '' : t24(t)))))), [21, 11, 11, 11, 11], { rh: 6.4 }) });
+    return { stops, gaps, I, T, cum, diagram, gapDiagram };
+  }
+  /* two-way table with gaps: 2 rows × 3 columns plus totals; four numbers are left out */
+  const TWOWAY = [
+    { intro: 'how some pupils travel to school', cols: ['Walk', 'Car', 'Bus'], did: ['walk to school', 'come by car', 'come by bus'] },
+    { intro: 'the club that some pupils chose', cols: ['Art', 'Chess', 'Choir'], did: ['chose Art', 'chose Chess', 'chose Choir'] },
+    { intro: 'the favourite sport of some pupils', cols: ['Football', 'Netball', 'Tennis'], did: ['chose football', 'chose netball', 'chose tennis'] },
+    { intro: 'the fruit that some pupils chose at break', cols: ['Apple', 'Banana', 'Orange'], did: ['chose an apple', 'chose a banana', 'chose an orange'] },
+    { intro: 'the instrument that some pupils play', cols: ['Piano', 'Violin', 'Drums'], did: ['play the piano', 'play the violin', 'play the drums'] },
+  ];
+  const TWOROWS = [{ n: ['Year 5', 'Year 6'], who: ['Year 5 pupils', 'Year 6 pupils'] }, { n: ['Class 5A', 'Class 5B'], who: ['pupils in 5A', 'pupils in 5B'], max: 10 }, { n: ['Boys', 'Girls'], who: ['boys', 'girls'] }];
+  // gaps as [row, column]; row 2 and column 3 are the totals. Each set can be filled in one step at a time.
+  const GAPSETS = [[[0, 1], [1, 0], [2, 2], [1, 3]], [[0, 3], [1, 1], [2, 0], [2, 3]], [[0, 0], [1, 2], [2, 1], [2, 3]]];
+  function twoWay(r) {
+    const C = r.pick(TWOWAY), R = r.pick(TWOROWS), cp = r.shuffle([0, 1, 2]), cols = cp.map((i) => C.cols[i]), did = cp.map((i) => C.did[i]);
+    const hiV = R.max || 16, a = [0, 1, 2].map(() => r.int(4, hiV)), b = a.map((v) => r.not(4, hiV, [v])); // a class has 30 pupils at most
+    const V = [a.concat(sum(a)), b.concat(sum(b))]; V.push(V[0].map((v, i) => v + V[1][i]));
+    const rp = r.shuffle([0, 1]), kp = r.shuffle([0, 1, 2]);
+    const gaps = r.pick(GAPSETS).map(([i, j]) => [i < 2 ? rp[i] : 2, j < 3 ? kp[j] : 3]);
+    const rn = R.n.concat('Total'), cn = cols.concat('Total'), known = V.map((row, i) => row.map((v, j) => !gaps.some((g) => g[0] === i && g[1] === j)));
+    // fill the gaps one at a time: a row or column with just one number missing
+    const w = [], name = (i, j) => (i === 2 && j === 3 ? 'Overall total' : i === 2 ? cn[j] + ' total' : j === 3 ? rn[i] + ' total' : rn[i] + ' ' + cn[j]);
+    for (let step = 0; step < 4; step++) {
+      let done = false;
+      const lines = [0, 1, 2].map((i) => [0, 1, 2, 3].map((j) => [i, j])).concat([0, 1, 2, 3].map((j) => [0, 1, 2].map((i) => [i, j])));
+      for (const L of lines) {
+        const miss = L.filter(([i, j]) => !known[i][j]);
+        if (done || miss.length !== 1) continue;
+        const [i, j] = miss[0], tot = L[L.length - 1], parts = L.slice(0, -1);
+        if (tot[0] === i && tot[1] === j) w.push(name(i, j) + ': ' + parts.map(([p, q]) => V[p][q]).join(' + ') + ' = ' + V[i][j]);
+        else w.push(name(i, j) + ': ' + V[tot[0]][tot[1]] + ' − ' + parts.filter(([p, q]) => p !== i || q !== j).map(([p, q]) => V[p][q]).join(' − ') + ' = ' + V[i][j]);
+        known[i][j] = true; done = true;
+      }
+    }
+    const sorted = gaps.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const rows = [[''].concat(cn)].concat(V.map((row, i) => [rn[i]].concat(row.map((v, j) => (gaps.some((g) => g[0] === i && g[1] === j) ? '' : String(v))))));
+    return { C, R, cols, did, V, gaps: sorted, w, a: sorted.map(([i, j]) => name(i, j) + ' ' + V[i][j]).join(',  '),
+      diagram: { w: 66, h: 27, draw: (d) => table(d, rows, [16, 13, 13, 13, 11], { rh: 6.4 }) } };
   }
 
   topic('5.03.03', {
@@ -131,6 +180,7 @@
       'A table puts information into **rows** (across) and **columns** (down).',
       'In a timetable each row is a stop and each column is one journey.',
       'Find the row, then the column: the time is where they meet.',
+      'To fill a **gap**, use the totals (total − the others) or the pattern along the row.',
       'Journey time: **count on** from when you leave to when you arrive.',
       'Latest bus: work **backwards** from when you need to arrive.',
     ],
@@ -138,12 +188,28 @@
     tips: ['Keep your finger on the right row and column. It is easy to slip onto the next journey.', 'Count on to find a journey time. Do not take away times like normal numbers.'],
     support: (r) => {
       const D = timetable(r), j = r.int(0, 3), [a, b, c, e] = D.stops;
+      if (r.chance(0.5)) {
+        // completing a table: one time is missing and follows the pattern along its row
+        const gi = r.int(1, 3), gj = r.int(1, 3), j2 = r.not(0, 3, [gj]);
+        return { q: 'One time is missing from this bus timetable.', diagram: D.gapDiagram(gi, gj), calc: false, parts: [
+          { q: 'The buses keep to the same pattern. Work out the missing time and write it in the table.', a: t24(D.T[gi][gj]), w: ['Along the ' + D.stops[gi] + ' row the times go up by ' + D.I + ' minutes', t24(D.T[gi][gj - 1]) + ' + ' + D.I + ' min = ' + t24(D.T[gi][gj])] },
+          { q: 'How many minutes does bus ' + 'ABCD'[j2] + ' take from ' + a + ' to ' + c + '?', a: D.cum[2] + ' minutes', w: [t24(D.T[0][j2]) + ' → ' + t24(D.T[2][j2]) + ' = ' + D.cum[2] + ' min'] },
+        ] };
+      }
       return { q: 'Use the bus timetable.', diagram: D.diagram, calc: false, parts: [
         { q: 'Bus ' + 'ABCD'[j] + ' leaves ' + a + ' at ' + t24(D.T[0][j]) + '. When does it reach ' + e + '?', a: t24(D.T[3][j]), w: ['Go down column ' + 'ABCD'[j] + ' to the ' + e + ' row'] },
         { q: 'How many minutes does bus ' + 'ABCD'[j] + ' take from ' + a + ' to ' + c + '?', a: D.cum[2] + ' minutes', w: [t24(D.T[0][j]) + ' → ' + t24(D.T[2][j]) + ' = ' + D.cum[2] + ' min'] },
       ] };
     },
     core: (r) => {
+      if (r.chance(0.5)) {
+        // completing a two-way table from its totals, then reading it
+        const W = twoWay(r), c = r.int(0, 2), hi = W.V[0][c] > W.V[1][c] ? 0 : 1, lo = 1 - hi;
+        return { q: 'The table shows ' + W.C.intro + '. Four numbers are missing.', diagram: W.diagram, calc: false, parts: [
+          { q: 'Complete the table.', a: W.a, w: W.w },
+          { q: 'How many more ' + W.R.who[hi] + ' than ' + W.R.who[lo] + ' ' + W.did[c] + '?', a: n(W.V[hi][c] - W.V[lo][c]), w: [W.V[hi][c] + ' − ' + W.V[lo][c] + ' = ' + (W.V[hi][c] - W.V[lo][c])] },
+        ] };
+      }
       const D = timetable(r), [a, b, c, e] = D.stops, j = r.int(0, 2), k = r.int(1, D.I - 2), nm = r.name();
       const arr = D.T[1][j] + k, j2 = r.int(0, 2), by = D.T[3][j2] + r.int(1, D.I - 1);
       return { q: 'Use the bus timetable.', diagram: D.diagram, calc: false, parts: [
@@ -173,6 +239,7 @@
       d.text(c, cx, o.y + o.h + 2.4, { size: o.fs || 5.5 });
     });
     d.line(o.x, o.y + o.h, o.x + o.w, o.y + o.h, { w: 0.4 }); d.line(o.x, o.y, o.x, o.y + o.h, { w: 0.4 });
+    if (o.touch) for (let i = 1; i <= k; i++) d.line(o.x + slot * i, o.y + o.h, o.x + slot * i, o.y + o.h + 0.8, { w: 0.3 });
     if (o.xl) d.text(o.xl, o.x + o.w / 2, o.y + o.h + 6, { size: 5.5 });
     d.text(o.yl || 'Frequency', 0.5, o.y - 2.6, { size: 5.5, align: 'left' });
   }
@@ -180,7 +247,7 @@
   const BARCTX = [
     { intro: 'Some pupils chose their favourite fruit', what: 'favourite fruit', cats: ['Apple', 'Banana', 'Grapes', 'Orange', 'Pear'], xl: 'Fruit' },
     { intro: 'Some pupils chose their favourite sport', what: 'favourite sport', cats: ['Football', 'Netball', 'Tennis', 'Hockey', 'Cricket'], xl: 'Sport' },
-    { intro: 'Some pupils said which pet they have', what: 'pets', cats: ['Dog', 'Cat', 'Fish', 'Rabbit', 'Hamster'], xl: 'Pet' },
+    { intro: 'Some pupils chose their favourite pet', what: 'favourite pet', cats: ['Dog', 'Cat', 'Fish', 'Rabbit', 'Hamster'], xl: 'Pet' },
     { intro: 'Some pupils chose their favourite colour', what: 'favourite colour', cats: ['Red', 'Blue', 'Green', 'Yellow', 'Purple'], xl: 'Colour' },
   ];
   // k distinct values that are multiples of step, between lo and hi steps
@@ -194,7 +261,7 @@
       'One gridline is worth: gap between two labels ÷ number of gaps.',
       'A good bar chart has a **title**, **labelled axes**, an even scale from 0 and equal bars with **gaps**.',
     ],
-    example: { q: '40 pupils chose a fruit: apple 12, banana 8, grapes 15, orange 5. Draw a bar chart. How many more chose grapes than orange?', steps: ['Biggest value is 15, so go up in 2s from 0 to 16', 'Draw four equal bars with gaps, label the axes and add a title', 'Grapes 15 − orange 5 = 10'], a: '10 more pupils' },
+    example: { q: '40 pupils chose a fruit: apple 12, banana 8, grapes 15, orange 5. Draw a bar chart. How many more chose grapes than orange?', diagram: { h: 24, draw: (d) => bars(d, { x: 9, y: 4.5, w: 46, h: 16, max: 16, g: 2, l: 4, cats: ['Apple', 'Banana', 'Grapes', 'Orange'], vals: [12, 8, 15, 5], yl: 'Number of pupils' }) }, steps: ['Biggest value is 15, so go up in 2s from 0 to 16', 'Draw four equal bars with gaps, label the axes and add a title', 'Grapes 15 − orange 5 = 10'], a: '10 more pupils' },
     tips: ['Work out what one gridline is worth before you read a bar. It is not always 1.', 'A bar that stops halfway between 14 and 16 shows 15.'],
     support: (r) => {
       const C = r.pick(BARCTX), cats = r.shuffle(C.cats).slice(0, 4), vals = distinct(r, 4, 2, 12, 1);
@@ -253,14 +320,20 @@
       const G = groupsOf(1, 10, 4), f = freqs(r, 4, 1, 5), vals = [];
       G.forEach((g, i) => { for (let k = 0; k < f[i]; k++) vals.push(k === 0 && r.chance(0.5) ? g[1] : r.int(g[0], g[1])); });
       const sh = r.shuffle(vals), m = f.indexOf(Math.max(...f));
-      return { q: 'Here are the scores of ' + vals.length + ' pupils in a test out of 40:\n' + sh.join(', '), calc: false, parts: [
-        { q: 'Find the frequency for each group: ' + G.map((g) => gname(g)).join(',  '), a: G.map((g, i) => gname(g) + ': ' + f[i]).join(',  '), w: G.map((g) => gname(g) + ': ' + sh.filter((v) => v >= g[0] && v <= g[1]).join(', ')) },
-        { q: 'Which group is the modal class?', a: gname(G[m]), w: ['It has the highest frequency, ' + f[m]] },
+      return { q: 'Here are the scores of ' + vals.length + ' pupils in a test out of 40:\n' + sh.join(', '), diagram: barDiagram({ max: 6, g: 1, l: 1, cats: G.map((g) => gname(g)), vals: null, touch: true, xl: 'Score', yl: 'Frequency' }), calc: false, parts: [
+        { q: 'Find the frequency for each group on the axes.', a: G.map((g, i) => gname(g) + ': ' + f[i]).join(',  '), w: G.map((g) => gname(g) + ': ' + sh.filter((v) => v >= g[0] && v <= g[1]).join(', ')) },
+        { q: 'Draw the frequency graph. Name the modal class.', a: 'Four bars that touch, with heights ' + f.join(', ') + ' (in order).  Modal class: ' + gname(G[m]), w: ['Each bar is as wide as its group, so there are no gaps', 'The modal class is the tallest bar: frequency ' + f[m]] },
       ] };
     },
     core: (r) => {
       const st = r.pick([120, 130]), G = groupsOf(st, 10, 4), f = freqs(r, 4, 1, 11), m = f.indexOf(Math.max(...f)), cut = 2;
       const tall = f.slice(cut).reduce((a, b) => a + b, 0);
+      if (r.chance(0.5)) {
+        return { q: 'Heights of some pupils in cm:\n' + G.map((g, i) => gname(g) + ': ' + f[i]).join(',  '), diagram: barDiagram({ max: 12, g: 1, l: 2, cats: G.map((g) => gname(g)), vals: null, touch: true, xl: 'Height (cm)', yl: 'Frequency', fs: 5 }), calc: false, parts: [
+          { q: 'Draw a frequency graph on the axes.', a: 'Four bars that touch, with heights ' + f.join(', ') + ' (in order)', w: ['Each gridline is worth 1', 'Each bar is as wide as its group, so there are no gaps'] },
+          { q: 'Which is the modal class? How many pupils are ' + G[cut][0] + ' cm or taller?', a: gname(G[m], ' cm') + ';  ' + tall + ' pupils', w: ['Modal class: the highest frequency, ' + f[m], gname(G[cut]) + ' and ' + gname(G[cut + 1]) + ': ' + f[cut] + ' + ' + f[cut + 1] + ' = ' + tall] },
+        ] };
+      }
       return { q: 'The graph shows the heights of some pupils in cm.', diagram: barDiagram({ max: 12, g: 1, l: 2, cats: G.map((g) => gname(g)), vals: f, touch: true, xl: 'Height (cm)', yl: 'Frequency', fs: 5 }), calc: false, parts: [
         { q: 'How many pupils are there altogether?', a: n(sum(f)), w: [f.join(' + ') + ' = ' + sum(f)] },
         { q: 'Which is the modal class?', a: gname(G[m], ' cm'), w: ['The tallest bar'] },
@@ -271,7 +344,7 @@
       const G = groupsOf(0, 10, 4), f = freqs(r, 4, 2, 11), miss = r.int(1, 3), T = sum(f), nm = r.name();
       const over = f[2] + f[3], half = T / 2, yes = over > half;
       return { q: T + ' pupils did a quiz. The bar for ' + gname(G[miss]) + ' is missing.', diagram: barDiagram({ max: 12, g: 1, l: 2, cats: G.map((g) => gname(g)), vals: f.map((v, i) => (i === miss ? null : v)), touch: true, xl: 'Score', yl: 'Frequency' }), calc: false, parts: [
-        { q: 'How many pupils scored ' + gname(G[miss]) + '?', a: n(f[miss]), w: [T + ' − ' + f.filter((v, i) => i !== miss).join(' − ') + ' = ' + f[miss]] },
+        { q: 'How many pupils scored ' + gname(G[miss]) + '? Draw the missing bar.', a: n(f[miss]) + '. The bar goes up to ' + f[miss] + ', with no gaps beside it', w: [T + ' − ' + f.filter((v, i) => i !== miss).join(' − ') + ' = ' + f[miss]] },
         { q: nm + ' says more than half the pupils scored 20 or more. Is ' + nm + ' right? Explain.', a: (yes ? 'Yes: ' : 'No: ') + over + (yes ? ' is more than ' : ' is not more than ') + n(half), w: ['20 or more: ' + f[2] + ' + ' + f[3] + ' = ' + over, 'Half of ' + T + ' is ' + n(half)] },
       ] };
     },

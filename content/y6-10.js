@@ -177,7 +177,7 @@
     },
     tips: ['A real distance must be much bigger than the map distance. If it is smaller, you divided instead of multiplying.', 'With a ratio scale your answer is in cm first: change it to m or km.'],
     support: (r) => {
-      const k = r.pick([2, 3, 4, 5, 10]), u = r.pick(['km', 'm']), a = r.int(2, 9), b = k * r.int(2, 9);
+      const u = r.pick(['km', 'm']), k = u === 'm' ? r.pick([20, 50, 100]) : r.pick([2, 3, 4, 5, 10]), a = r.int(2, 9), b = k * r.int(2, 9); // metres need a bigger scale, or the road is only a few metres long
       return { q: 'A map has a scale of 1 cm : ' + k + ' ' + u + '.', calc: false, parts: [
         { q: 'Two places are ' + a + ' cm apart on the map. How far apart are they in real life?', a: a * k + ' ' + u, w: ['Map → real: multiply', a + ' × ' + k + ' = ' + a * k + ' ' + u] },
         { q: 'A real road is ' + b + ' ' + u + ' long. How long is it on the map?', a: b / k + ' cm', w: ['Real → map: divide', b + ' ÷ ' + k + ' = ' + b / k + ' cm'] },
@@ -263,6 +263,9 @@
     { pts: [[0, 0], [0, 2], [3, 2]], name: 'right-angled triangle' },
     { pts: [[0, 0], [3, 0], [3, 1], [2, 1], [2, 2], [0, 2]], name: 'shape' },
     { pts: [[1, 0], [2, 0], [2, 1], [3, 1], [3, 2], [0, 2], [0, 1], [1, 1]], name: 'T-shape' },
+    { pts: [[0, 0], [3, 0], [3, 2], [2, 2], [2, 1], [0, 1]], name: 'L-shape' },
+    { pts: [[0, 0], [3, 0], [2, 2], [0, 2]], name: 'trapezium' },
+    { pts: [[0, 0], [3, 0], [3, 2], [2, 2], [2, 1], [1, 1], [1, 2], [0, 2]], name: 'U-shape' },
   ];
   const sides = (pts) => pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; return Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]); });
   const straight = (pts) => pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; return p[0] === q[0] || p[1] === q[1]; });
@@ -305,7 +308,7 @@
       const k = r.pick([2, 3, 4, 1.5, 2.5]), m = Number.isInteger(k) ? 1 : 2;
       const a0 = r.int(2, 5), b0 = r.int(3, 7), c0 = r.int(Math.max(a0, b0) + 1, a0 + b0 - 1), a = a0 * m, b = b0 * m, c = c0 * m;
       const per = a + b + c;
-      return { q: 'Triangle Q is an enlargement of triangle P. P has sides ' + a + ' cm, ' + b + ' cm and ' + c + ' cm.', calc: false,
+      return { q: 'Triangle Q is an enlargement of triangle P. P has sides ' + a + ' cm, ' + b + ' cm and ' + c + ' cm. Not drawn accurately.', calc: false,
         diagram: { w: 54, h: 30, draw: (d) => {
           const f = Math.min(k, 2.5), x = (b * b + c * c - a * a) / (2 * c), ht = Math.sqrt(Math.max(0, b * b - x * x));
           const s1 = Math.min(44 / (c * (1 + f)), 20 / (ht * f)), s2 = s1 * f;

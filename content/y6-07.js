@@ -141,6 +141,77 @@
       a: D(x) + '; ' + triName(s),
       w: ['180° − ' + D(g1) + ' − ' + D(g2) + ' = ' + D(x), 'Angles: ' + s.map(D).join(', ') + (Math.max(...s) === 90 ? ' (one is 90°)' : Math.max(...s) > 90 ? ' (one is more than 90°)' : ' (all less than 90°)')] };
   }
+  /* ---------- marked triangle diagrams ---------- */
+  /** Screen vertices of a triangle with angles ang = [bottom-left, bottom-right, top], fitted into the box (bx, by, bw, bh). */
+  function triPts(ang, bx, by, bw, bh, pad = 4) {
+    const b = Math.sin(ang[1] * RAD) / Math.sin(ang[2] * RAD);
+    const raw = [[0, 0], [1, 0], [b * Math.cos(ang[0] * RAD), b * Math.sin(ang[0] * RAD)]], T = fit(raw, bw, bh, pad);
+    return raw.map(T).map((q) => [q[0] + bx, q[1] + by]);
+  }
+  /** One short dash across the middle of side PQ: the mark for equal sides. */
+  function dash(d, P, Q) {
+    const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1, ux = (Q[0] - P[0]) / L, uy = (Q[1] - P[1]) / L, m = mid(P, Q);
+    d.line(m[0] - uy * 1.4, m[1] + ux * 1.4, m[0] + uy * 1.4, m[1] - ux * 1.4, { w: 0.45 });
+  }
+  /** Draw a marked triangle. T = { ang, eq: [vertex numbers whose opposite sides get a dash], sq: vertex with a right-angle mark,
+   *  show: [vertex numbers whose angle is printed], len: [labels for the sides opposite each vertex] }. Side i is opposite vertex i. */
+  function markedTri(d, T, name, bx, by, bw, bh) {
+    const P = triPts(T.ang, bx, by, bw, bh - 5, T.len ? 5.5 : 3.5);
+    d.poly(P, { fill: FILL });
+    const cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cy = (P[0][1] + P[1][1] + P[2][1]) / 3;
+    [0, 1, 2].forEach((i) => {
+      const U = P[(i + 1) % 3], V = P[(i + 2) % 3];
+      if ((T.eq || []).includes(i)) dash(d, U, V);
+      if (T.len) { const m = mid(U, V), dx = m[0] - cx, dy = m[1] - cy, L = Math.hypot(dx, dy) || 1; lab(d, T.len[i], m[0] + (dx / L) * (2.2 + 2.6 * Math.abs(dx / L)), m[1] + (dy / L) * 2.6, { size: 7 }); }
+      if (T.sq === i) markAngle(d, P[i], U, V, '', { square: true });
+      else if ((T.show || []).includes(i)) markAngle(d, P[i], U, V, D(T.ang[i]), { r: 3, dist: Math.max(T.ang[i] > 90 ? 5.4 : 6.5, Math.min(10.5, 2.6 / Math.sin((T.ang[i] / 2) * RAD) + 2)) });
+    });
+    lab(d, '**' + name + '**', bx + bw / 2, by + bh - 2, { size: 8.5 });
+  }
+  const twoTris = (T1, T2) => ({ w: 66, h: 40, draw: (d) => { markedTri(d, T1, 'P', 0, 0, 33, 40); markedTri(d, T2, 'Q', 33, 0, 33, 40); } });
+  const angWhy = (t) => 'Angles: ' + t.map(D).join(', ') + (Math.max(...t) === 90 ? ' (one is 90°)' : Math.max(...t) > 90 ? ' (one is more than 90°)' : ' (all less than 90°)');
+  /** A marked triangle for Core: the marks and angles given, with the answer and working. */
+  function markedCore(r) {
+    if (r.chance(0.12)) return { T: { ang: [60, 60, 60], eq: [0, 1, 2] }, nm: 'equilateral (and acute-angled)', a: '60°, 60° and 60°; equilateral (and acute-angled)', w: ['All three sides have a dash, so it is equilateral.', 'Every angle is 180° ÷ 3 = 60°'] };
+    // thin triangles leave no room for the labels, so every angle is at least 28° here
+    let t = triAngles(r); for (let n = 0; Math.min(...t) < 28 && n < 60; n++) t = triAngles(r);
+    if (Math.min(...t) < 28) t = [100, 45, 35];
+    const big = Math.max(...t), nm = triName(t), iso = t[1] === t[2];
+    // t[0] is the right angle, the obtuse angle or the odd angle of an isosceles triangle
+    if (big === 90) {
+      const k = r.int(0, 1), ang = k ? [t[1], 90, t[2]] : [90, t[1], t[2]];
+      if (iso) return { T: { ang, sq: k, eq: [0, 1, 2].filter((i) => i !== k) }, nm, a: '45° and 45°; ' + nm, w: ['The square mark shows a right angle (90°).', 'The dashes show two equal sides, so the other two angles are equal: (180° − 90°) ÷ 2 = 45°'] };
+      const sh = r.pick([0, 1, 2].filter((i) => i !== k && ang[i] >= 30)), x = 90 - ang[sh];
+      return { T: { ang, sq: k, show: [sh] }, nm, a: D(x) + '; ' + nm, w: ['The square mark shows a right angle (90°).', '180° − 90° − ' + D(ang[sh]) + ' = ' + D(x), 'All three angles are different, so no sides are equal.'] };
+    }
+    if (iso) {
+      const ang = big > 90 ? r.pick([[t[0], t[1], t[2]], [t[1], t[0], t[2]]]) : r.pick([[t[1], t[2], t[0]], [t[0], t[1], t[2]], [t[1], t[0], t[2]]]), k = ang.indexOf(t[0]), base = [0, 1, 2].filter((i) => i !== k);
+      // a small base angle would collide with the dash, so then the odd angle is given instead
+      if (t[1] >= 45 && (t[0] < 30 || r.chance(0.5))) { const sh = r.pick(base); return { T: { ang, eq: base, show: [sh] }, nm, a: D(t[1]) + ' and ' + D(t[0]) + '; ' + nm, w: ['The dashes show two equal sides, so it is isosceles. The angles opposite the equal sides are equal: another angle is ' + D(t[1]) + '.', '180° − ' + D(t[1]) + ' − ' + D(t[1]) + ' = ' + D(t[0]), angWhy(t)] }; }
+      return { T: { ang, eq: base, show: [k] }, nm, a: D(t[1]) + ' and ' + D(t[1]) + '; ' + nm, w: ['The dashes show two equal sides, so it is isosceles. The two angles opposite the equal sides are equal.', '(180° − ' + D(t[0]) + ') ÷ 2 = ' + D(t[1]), angWhy(t)] };
+    }
+    // scalene: two angles are given
+    const ang = big > 90 ? r.pick([[t[0], t[1], t[2]], [t[1], t[0], t[2]], [t[0], t[2], t[1]], [t[2], t[0], t[1]]]) : r.shuffle(t);   // an obtuse angle sits on the base, so the triangle is not too flat
+    // when one angle is small, its two neighbours are close together: then only one of those two is labelled
+    const lo = ang.indexOf(Math.min(...ang)), hide = ang[lo] >= 45 ? r.int(0, 2) : r.pick([0, 1, 2].filter((i) => i !== lo)), sh = [0, 1, 2].filter((i) => i !== hide);
+    return { T: { ang, show: sh }, nm, a: D(ang[hide]) + '; ' + nm, w: ['180° − ' + D(ang[sh[0]]) + ' − ' + D(ang[sh[1]]) + ' = ' + D(ang[hide]), angWhy(t), 'All three angles are different, so no sides are equal.'] };
+  }
+  /** A marked triangle for Support: named by its sides only. */
+  function markedSupport(r, k) {
+    if (k === 0) return { T: { ang: [60, 60, 60], eq: [0, 1, 2] }, a: 'equilateral', w: ['All three sides have a dash, so all three sides are equal.'] };
+    if (k === 1) {
+      const top = r.pick([30, 40, 50, 70, 80, 100, 110]), b = (180 - top) / 2;
+      const ang = r.pick([[b, b, top], [top, b, b], [b, top, b]]), kk = ang.indexOf(top);
+      return { T: { ang, eq: [0, 1, 2].filter((i) => i !== kk) }, a: 'isosceles', w: ['Two sides have a dash, so exactly two sides are equal.'] };
+    }
+    for (let n = 0; ; n++) {
+      const [a, b, c] = n < 200 ? [r.int(4, 9), r.int(4, 9), r.int(5, 10)] : [5, 6, 7];
+      if (a === b || b === c || a === c || c < a || c < b || c >= a + b - 2 || c * c > a * a + b * b + 12) continue;
+      const g = sss(a, b, c);   // the longest side c is the base, so the labels sit clear of each other
+      return { T: { ang: [g.A, g.B, g.C], len: [a + ' cm', b + ' cm', c + ' cm'] }, a: 'scalene', w: ['The sides are ' + [a, b, c].join(' cm, ') + ' cm: no two sides are equal.'] };
+    }
+  }
+
   topic('6.07.02', {
     title: 'Types of triangle',
     notes: [
@@ -148,6 +219,7 @@
       'By angles: **right-angled** (one 90° angle), **acute-angled** (all angles less than 90°), **obtuse-angled** (one angle more than 90°).',
       'An isosceles triangle has 2 equal angles too. Every angle in an equilateral triangle is 60°.',
       'The angles in a triangle add up to **180°**.',
+      'On a diagram, sides marked with a small **dash** are equal. A small **square** in a corner shows a right angle.',
     ],
     example: {
       q: 'A triangle has angles of 90° and 45°. Find the third angle and give the triangle two names.',
@@ -162,10 +234,24 @@
         for (;;) { const [a, b, c] = [r.int(3, 9), r.int(3, 9), r.int(3, 9)].sort((u, v) => u - v); if (a !== b && b !== c && a + b > c) return [r.shuffle([a, b, c]), 'scalene', 'No sides are equal.']; }
       };
       const [k1, k2] = r.shuffle([0, 1, 2]);
+      if (r.chance(0.5)) {
+        // marked diagrams: dashes for equal sides
+        const m1 = markedSupport(r, k1), m2 = markedSupport(r, k2);
+        return { q: 'Sides marked with a dash are equal. Name each triangle by its sides: equilateral, isosceles or scalene.', calc: false,
+          diagram: twoTris(m1.T, m2.T),
+          parts: [{ q: 'Triangle P', a: m1.a, w: m1.w }, { q: 'Triangle Q', a: m2.a, w: m2.w }] };
+      }
       return { q: 'Name each triangle by its sides: equilateral, isosceles or scalene.', calc: false,
         parts: [k1, k2].map((k) => { const [s, nm, why] = make(k); return { q: 'A triangle with sides ' + s.join(' cm, ') + ' cm', a: nm, w: [why] }; }) };
     },
     core: (r) => {
+      if (r.chance(0.5)) {
+        // marked diagrams: dashes, right-angle marks and angle labels
+        const m1 = markedCore(r); let m2, n = 0; do { m2 = markedCore(r); } while (m2.nm === m1.nm && ++n < 50);
+        return { q: 'Sides marked with a dash are equal. Not drawn accurately.\nFind the missing angles in each triangle. Then name the triangle by its angles **and** by its sides.', calc: false,
+          diagram: twoTris(m1.T, m2.T),
+          parts: [{ q: 'Triangle P', a: m1.a, w: m1.w }, { q: 'Triangle Q', a: m2.a, w: m2.w }] };
+      }
       const t1 = triAngles(r); let t2; do { t2 = triAngles(r); } while (triName(t2) === triName(t1));
       return { calc: false, parts: [anglePart(r, t1), anglePart(r, t2)] };
     },
@@ -184,11 +270,13 @@
   /* ======================================================================= */
   /** sketch of triangle ABC (cm coordinates, y up) with side and angle labels */
   function sketch(d, w, h, A, B, C, o) {
-    const T = fit([A, B, C], w, h - 3, o.pad || 5), a = T(A), b = T(B), c = T(C);
+    // o.dx: empty strip on the left; o.acOut: the label for AC goes outside the triangle
+    const T0 = fit([A, B, C], w - (o.dx || 0), h - 3, o.pad || 5), T = (p) => { const q = T0(p); return [q[0] + (o.dx || 0), q[1]]; }, a = T(A), b = T(B), c = T(C);
     d.poly([a, b, c], { fill: FILL });
     lab(d, '**A**', a[0] - 2.5, a[1] + 1.5); lab(d, '**B**', b[0] + 2.5, b[1] + 1.5); lab(d, '**C**', c[0], c[1] - 2.8);
     if (o.AB) lab(d, o.AB, (a[0] + b[0]) / 2, a[1] + 3, { size: 7.5 });
-    if (o.AC) { const m = mid(a, c, 6, 0); lab(d, o.AC, m[0], m[1], { size: 7.5 }); }
+    if (o.AC && o.acOut) { const L = Math.hypot(c[0] - a[0], c[1] - a[1]), nx = (c[1] - a[1]) / L, ny = -(c[0] - a[0]) / L, k = 1.5 + Math.abs(nx) * 4.3 + Math.abs(ny) * 1.4, m = mid(a, c, nx * k, ny * k); lab(d, o.AC, m[0], m[1], { size: 7.5 }); }
+    else if (o.AC) { const m = mid(a, c, 6, 0); lab(d, o.AC, m[0], m[1], { size: 7.5 }); }
     if (o.angA) markAngle(d, a, b, c, o.angA === '90°' ? '' : o.angA, { square: o.angA === '90°', r: 4, dist: 8.5 });
     if (o.angB) markAngle(d, b, a, c, o.angB, { r: 4, dist: 8.5 });
   }
@@ -217,6 +305,17 @@
       };
     },
     core: (r) => {
+      if (r.chance(0.5)) {
+        // SAS with an angle that is not 90°: two sides and the angle between them, then measure the third side
+        let c, A, b, h, BC, n0 = 0;
+        do { c = r.int(6, 9); A = r.pick([30, 35, 40, 45, 50, 55, 60, 65, 70]); b = r.pick([3, 3.5, 4, 4.5, 5]); h = b * Math.sin(A * RAD); BC = Math.sqrt(c * c + b * b - 2 * b * c * Math.cos(A * RAD)); } while ((h > 3.4 || h < 1.8 || BC < 3.5 || Math.abs(BC * 10 - Math.round(BC * 10)) > 0.3) && ++n0 < 500);
+        return {
+          q: 'This is a sketch. Construct triangle ABC accurately with AB = ' + c + ' cm, angle A = ' + A + '° and AC = ' + n(b) + ' cm. Then measure BC.' + ' Use the working space.', calc: false,
+          diagram: { w: 56, h: 26, draw: (d) => sketch(d, 56, 26, [0, 0], [c, 0], [b * Math.cos(A * RAD), h], { AB: c + ' cm', AC: n(b) + ' cm', angA: A + '°', dx: 6, acOut: true }) },
+          a: 'BC ≈ ' + cm(BC) + TOL_L,
+          w: ['This is SAS: two sides and the angle between them.', 'Draw AB = ' + c + ' cm. Use a protractor to draw ' + A + '° at A.', 'Measure ' + n(b) + ' cm along the new line to mark C. Join B to C.', 'BC ≈ ' + cm(BC)],
+        };
+      }
       let c, A, B, AC, h;
       do { c = r.int(6, 9); A = r.pick([30, 35, 40, 45, 50, 55, 60]); B = r.pick([30, 35, 40, 45, 50, 55, 60, 65, 70]); AC = (c * Math.sin(B * RAD)) / Math.sin((A + B) * RAD); h = AC * Math.sin(A * RAD); } while (h > 3.4 || h < 1.8 || A === B);
       const C = [AC * Math.cos(A * RAD), h];
@@ -232,8 +331,8 @@
       do { c = r.int(6, 9); A = r.pick([30, 35, 40, 45]); AC = c / 2 / Math.cos(A * RAD); h = AC * Math.sin(A * RAD); } while (h > 3.4 || h < 1.8);
       return {
         q: 'Construct triangle ABC with AB = ' + c + ' cm, angle A = ' + A + '° and angle B = ' + A + '°. Measure AC and BC. What type of triangle is ABC? Explain why. Work out angle C without measuring.' + ' Use the working space.', calc: false,
-        a: 'AC = BC ≈ ' + cm(AC) + TOL_L + '; isosceles, because two angles are equal so two sides are equal; angle C = ' + (180 - 2 * A) + '°',
-        w: ['ASA: draw AB = ' + c + ' cm, then ' + A + '° at A and at B. The lines cross at C.', 'AC ≈ ' + cm(AC) + ' and BC ≈ ' + cm(AC) + ': they are equal.', 'Two equal angles and two equal sides: isosceles.', 'Angle C = 180° − ' + A + '° − ' + A + '° = ' + (180 - 2 * A) + '°'],
+        a: 'AC = BC ≈ ' + cm(AC) + TOL_L + '; ' + (A === 45 ? 'right-angled isosceles' : 'isosceles') + ', because two angles are equal so two sides are equal' + (A === 45 ? ' and angle C is a right angle' : '') + '; angle C = ' + (180 - 2 * A) + '°',
+        w: ['ASA: draw AB = ' + c + ' cm, then ' + A + '° at A and at B. The lines cross at C.', 'AC ≈ ' + cm(AC) + ' and BC ≈ ' + cm(AC) + ': they are equal.', 'Two equal angles and two equal sides: isosceles.', 'Angle C = 180° − ' + A + '° − ' + A + '° = ' + (180 - 2 * A) + '°' + (A === 45 ? ', so it is also right-angled.' : '')],
       };
     },
   });
@@ -270,7 +369,16 @@
     },
     tips: ['Check the compass width against your ruler before every arc, and make the arcs long enough to cross.', 'The two shorter sides must add up to more than the longest side, or the arcs will never meet.'],
     support: (r) => {
-      const s = r.pick([3, 3.5, 4]);
+      if (r.chance(0.6)) {
+        // isosceles: base AB and two equal sides (heights 1.8 to 3.2 cm so it fits the working space)
+        const [c, e] = r.pick([[4, 3], [4, 3.5], [5, 3.5], [5, 4], [6, 3.5], [6, 4], [7, 4], [7, 4.5]]), C = (2 * Math.asin(c / 2 / e)) / RAD;
+        return {
+          q: 'Construct an isosceles triangle ABC with AB = ' + c + ' cm, AC = ' + n(e) + ' cm and BC = ' + n(e) + ' cm. Then measure angle C.' + SPACE, calc: false,
+          a: 'Angle C ≈ ' + dg(C) + TOL_A,
+          w: ['Draw AB = ' + c + ' cm.', 'Compasses at ' + n(e) + ' cm: draw an arc from A and an arc from B. They cross at C.', 'Join AC and BC.', 'Angle C ≈ ' + dg(C)],
+        };
+      }
+      const s = r.pick([2.5, 3, 3.5, 4]);
       return {
         q: 'Construct an equilateral triangle with sides of ' + n(s) + ' cm. Then measure one of its angles.' + SPACE, calc: false,
         a: 'Each angle ≈ 60°' + TOL_A,

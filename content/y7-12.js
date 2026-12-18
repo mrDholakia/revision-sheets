@@ -38,7 +38,14 @@
     },
     extend: (r) => {
       const p = r.int(4, 8), q = r.int(1, p - 1), s = r.int(2, 6), u = r.int(1, 5), t = r.int(2, 9), w0 = r.int(3, 9), v = r.not(1, 9, [w0]);
-      const a1 = r.int(2, 5), b1 = r.int(1, 9), a2 = r.int(2, 6), b2 = r.int(1, 3), a3 = r.int(1, 4), b3 = r.int(1, 8), k = r.int(2, 6);
+      // redraw until the three sides really make a triangle when x = k
+      let a1, b1, a2, b2, a3, b3, k, ok = false;
+      for (let tries = 0; tries < 300 && !ok; tries++) {
+        a1 = r.int(2, 5); b1 = r.int(1, 9); a2 = r.int(2, 6); b2 = r.int(1, 3); a3 = r.int(1, 4); b3 = r.int(1, 8); k = r.int(2, 6);
+        const sd = [a1 * k + b1, a2 * k - b2, a3 * k + b3].sort((x, y) => x - y);
+        ok = sd[0] + sd[1] > sd[2];
+      }
+      if (!ok) { a1 = 3; b1 = 2; a2 = 3; b2 = 1; a3 = 2; b3 = 4; k = 4; }
       const A = a1 + a2 + a3, B = b1 - b2 + b3, P = A * k + B;
       return { parts: [
         { q: 'Simplify ' + p + 'x^2 + ' + s + 'xy − ' + t + 'x − ' + term(q, 'x^2') + ' + ' + term(u, 'yx') + ' + ' + w0 + ' − ' + v, a: ex([[p - q, 'x^2'], [s + u, 'xy'], [-t, 'x'], [w0 - v, '']]), w: ['x^2: ' + p + 'x^2 − ' + term(q, 'x^2') + ' = ' + term(p - q, 'x^2'), 'xy and yx are like terms: ' + s + 'xy + ' + term(u, 'xy') + ' = ' + (s + u) + 'xy', 'numbers: ' + w0 + ' − ' + v + ' = ' + n(w0 - v)] },
@@ -115,7 +122,7 @@
       ] };
     },
     extend: (r) => {
-      const a = r.int(3, 6), bb = r.int(1, a - 1), k = r.int(2, 7), c = r.int(1, 5), R = a * k + bb * c;
+      const a = r.int(3, 6), bb = r.int(2, a - 1), k = r.int(2, 7), c = r.int(1, 5), R = a * k + bb * c;
       let p, q; do { p = r.int(2, 5); q = r.int(2, 5); } while (p === q);
       const cc = r.int(1, 6), dd = r.int(1, 6);
       return { parts: [
@@ -152,7 +159,7 @@
       ] };
     },
     extend: (r) => {
-      const h = r.pick([2, 3, 4, 5]); let a, bb, c; do { a = r.int(1, 4); bb = r.int(1, 6); c = r.int(1, 7); } while (F.gcd(F.gcd(a, bb), c) !== 1);
+      const h = r.pick([2, 3, 4, 5]); let a, bb, c; do { a = r.int(1, 4); bb = r.int(1, 6); c = r.int(1, 7); } while (F.gcd(F.gcd(a, bb), c) !== 1 || Number.isInteger(Math.sqrt(bb * bb + 4 * a * c))); // the bracket must not factorise any further
       const [hh, g] = r.pick([[6, 2], [6, 3], [8, 2], [8, 4], [9, 3], [10, 2], [10, 5], [12, 4], [12, 6]]), mm = hh / g;
       let a2, c2; do { a2 = r.int(1, 5); c2 = r.int(1, 5); } while (F.gcd(a2, c2) !== 1);
       const nm = r.name();
@@ -211,7 +218,7 @@
     support: (r) => {
       const x1 = r.int(2, 9), a = r.int(2, 8), c = r.int(1, 12), x2 = r.int(1, 8), k = r.int(2, 6), d = r.int(1, 7);
       return { parts: [
-        { q: 'Solve ' + a + 'x − ' + c + ' = ' + (a * x1 - c), a: 'x = ' + x1, w: ['+ ' + c + ':  ' + a + 'x = ' + a * x1, '÷ ' + a + ':  x = ' + x1] },
+        { q: 'Solve ' + a + 'x − ' + c + ' = ' + n(a * x1 - c), a: 'x = ' + x1, w: ['+ ' + c + ':  ' + a + 'x = ' + a * x1, '÷ ' + a + ':  x = ' + x1] },
         { q: 'Solve ' + k + '(x + ' + d + ') = ' + k * (x2 + d), a: 'x = ' + x2, w: ['Expand: ' + k + 'x + ' + k * d + ' = ' + k * (x2 + d), '− ' + k * d + ':  ' + k + 'x = ' + k * x2, '÷ ' + k + ':  x = ' + x2] },
       ] };
     },
@@ -259,7 +266,11 @@
         const S = 3 * n0 + 6;
         return { q: 'Three consecutive ' + (odd ? 'odd' : 'even') + ' numbers add up to ' + S + '.\nForm an equation and solve it to find the three numbers.', a: n0 + ', ' + (n0 + 2) + ' and ' + (n0 + 4), w: ['Let the numbers be n, n + 2 and n + 4', 'n + (n + 2) + (n + 4) = ' + S, '3n + 6 = ' + S, '3n = ' + (S - 6), 'n = ' + n0] };
       }
-      const nm = r.name(), x = r.int(9, 14), a = r.int(2, 5), k = r.int(3, 4), T = x + (x + a) + k * x;
+      // mum must be at least 20 when the older brother was born
+      const nm = r.name(); let x, a, k, tries = 0;
+      do { x = r.int(9, 14); a = r.int(2, 5); k = r.int(3, 4); } while (k * x - (x + a) < 20 && ++tries < 200);
+      if (k * x - (x + a) < 20) { x = 12; a = 3; k = 4; }
+      const T = x + (x + a) + k * x;
       return { q: nm + ' is x years old. ' + nm + "'s brother is " + a + ' years older than ' + nm + '. Their mum is ' + k + ' times as old as ' + nm + '. Their ages add up to ' + T + '.\n(a) Write expressions for the brother\'s age and the mum\'s age.\n(b) Form an equation and solve it to find ' + nm + "'s age.", a: '(a) x + ' + a + ' and ' + k + 'x   (b) ' + x + ' years old', w: ['x + (x + ' + a + ') + ' + k + 'x = ' + T, (k + 2) + 'x + ' + a + ' = ' + T, (k + 2) + 'x = ' + (T - a), 'x = ' + x] };
     },
     extend: (r) => {

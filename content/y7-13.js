@@ -30,6 +30,14 @@
     [[0, 0], [2, 0], [1, 2]],
     [[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]],
   ];
+  /** shapes with no line or rotational symmetry: "describe the transformation" then has only one right answer */
+  const ASYM = [
+    [[0, 0], [2, 0], [0, 1]],
+    [[0, 0], [2, 0], [2, 2], [0, 1]],
+    [[0, 0], [3, 0], [0, 1]],
+    [[0, 0], [3, 0], [3, 1], [1, 1], [1, 2], [0, 2]],
+    [[0, 0], [3, 0], [2, 1], [0, 1]],
+  ];
   /** random shape: rotate a random number of quarter turns, then shift so its corner is (0, 0) */
   function shape(r, list) {
     let s = r.pick(list || SHAPES);
@@ -81,7 +89,8 @@
         let nx = -(q[1] - p[1]), ny = q[0] - p[0];
         const L = Math.hypot(nx, ny); nx /= L; ny /= L;
         if ((m[0] - c[0]) * nx + (m[1] - c[1]) * ny < 0) { nx = -nx; ny = -ny; }
-        d.text(sides[i], m[0] + nx * 3.2, m[1] + ny * 2.6, { size: 7 });
+        // push the label clear of a steep side: half the width of the text, plus a gap
+        d.text(sides[i], m[0] + nx * (1.6 + Math.abs(nx) * String(sides[i]).length * 0.62), m[1] + ny * 2.6, { size: 7 });
       }
       if (angles && angles[i]) {
         const dx = c[0] - p[0], dy = c[1] - p[1], L = Math.hypot(dx, dy);
@@ -230,7 +239,9 @@
     },
     extend: (r) => {
       const A = r.pick([20, 30, 36, 40, 44, 50, 70, 80, 100, 110]), base = (180 - A) / 2;
-      const u = r.int(35, 75), v = r.int(35, 140 - u), w3 = 180 - u - v, same = r.chance(0.5);
+      let u, v, w3, n0 = 0; do { u = r.int(35, 75); v = r.int(35, 140 - u); w3 = 180 - u - v; } while (v === w3 && ++n0 < 50); // v = w3 would print the same pair of angles twice
+      if (v === w3) { u = 50; v = 60; w3 = 70; }
+      const same = r.chance(0.5);
       const w2 = same ? w3 : w3 + r.pick([-10, 10, 15].filter((e) => w3 + e !== v)); // w2 = v would make the triangles match
       const nm = r.name();
       return { calc: false, parts: [
@@ -413,7 +424,7 @@
       ] };
     },
     core: (r) => {
-      const A = r.int(3, 12), k = r.int(2, 5), A2 = r.int(2, 9), k2 = r.int(2, 5), P = r.int(10, 30);
+      const A = r.int(3, 12), k = r.int(2, 5), A2 = r.int(2, 9), k2 = r.int(2, 5), P = r.int(12, 30); // perimeter 12+ so that a shape with this area can exist
       return { calc: false, parts: [
         { q: 'A shape has an area of ' + A + ' cm^2. It is enlarged by scale factor ' + k + '. Work out the area of the new shape.', a: A * k * k + ' cm^2', w: ['Area × ' + k + '^2 = × ' + k * k, A + ' × ' + k * k + ' = ' + A * k * k] },
         { q: 'A shape has an area of ' + A2 + ' cm^2 and perimeter ' + P + ' cm. It is enlarged to give an area of ' + A2 * k2 * k2 + ' cm^2. Find the scale factor and the new perimeter.', a: 'Scale factor ' + k2 + '; perimeter ' + P * k2 + ' cm', w: ['Area scale factor = ' + A2 * k2 * k2 + ' ÷ ' + A2 + ' = ' + k2 * k2, 'k = √' + k2 * k2 + ' = ' + k2, 'Perimeter is a length: ' + P + ' × ' + k2 + ' = ' + P * k2] },
@@ -455,7 +466,7 @@
     },
     core: (r) => {
       const v = [r.nz(-6, 6), r.nz(-4, 4)];
-      const pr = placePair(r, TBOX, (p) => add(p, v), { ok: (A, B) => !overlap(A, B) });
+      const pr = placePair(r, TBOX, (p) => add(p, v), { ok: (A, B) => !overlap(A, B), shapes: ASYM });
       const G = tPlane();
       return { calc: false, parts: [
         { q: 'Describe fully the single transformation that maps shape A onto shape B.', a: 'Translation by the column vector ' + vec(v[0], v[1]), w: ['Follow one vertex: ' + co(pr.A[0]) + ' → ' + co(pr.B[0]), mv(v[0], v[1])] },
@@ -464,7 +475,7 @@
       diagram: { w: G.w, h: G.h, draw: (d) => { G.draw(d); G.shape(d, pr.A, 'A'); G.shape(d, pr.B, 'B', FILL2); } } };
     },
     extend: (r) => {
-      const a = r.nz(-6, 6), b = r.nz(-6, 6), c = r.nz(-6, 6), e = r.nz(-6, 6);
+      const a = r.nz(-6, 6), b = r.nz(-6, 6), c = r.not(-6, 6, [0, -a]), e = r.nz(-6, 6); // c ≠ −a, so the shape always ends up somewhere new
       const P = [r.int(-5, 5), r.int(-5, 5)], u = [r.nz(-7, 7), r.nz(-7, 7)];
       const Pi = add(P, u);
       return { calc: false, parts: [
@@ -540,7 +551,7 @@
     tips: ['x = 4 is vertical, y = 4 is horizontal. Check by finding two points on your line.', '"Flipped" is not enough: name the transformation and the mirror line.'],
     support: (r) => {
       const m = r.chance(0.5) ? { t: 'x', v: r.int(2, 6) } : { t: 'y', v: r.int(2, 6) };
-      const pr = placePair(r, RBOX, (p) => refl(p, m), { ok: (A, B) => side(A, m) && !overlap(A, B) });
+      const pr = placePair(r, RBOX, (p) => refl(p, m), { ok: (A, B) => side(A, m) && !overlap(A, B), shapes: ASYM });
       const G = rPlane();
       return { q: 'Describe fully the single transformation that maps shape A onto shape B.', calc: false, a: 'Reflection in ' + mirrorName(m),
         w: ['Matching vertices: ' + co(pr.A[0]) + ' and ' + co(pr.B[0]), 'Halfway between them is ' + mirrorName(m)],
@@ -549,7 +560,7 @@
     core: (r) => {
       for (let t = 0; t < 200; t++) {
         const m1 = r.chance(0.5) ? { t: 'x', v: r.int(2, 6) } : { t: 'y', v: r.int(2, 6) }, m2 = { t: 'yx' };
-        const pr = placePair(r, RBOX, (p) => refl(p, m1), { ok: (A, B) => side(A, m1) && side(A, m2) && !overlap(A, B) && !A.every((p) => p[0] === p[1]) });
+        const pr = placePair(r, RBOX, (p) => refl(p, m1), { ok: (A, B) => side(A, m1) && side(A, m2) && !overlap(A, B) && !A.every((p) => p[0] === p[1]), shapes: ASYM });
         if (!pr) continue;
         const C = pr.A.map((p) => refl(p, m2));
         if (!inBox(C, 0, 8, 0, 8) || overlap(C, pr.A) || overlap(C, pr.B)) continue;
@@ -579,7 +590,7 @@
   /* ======================================================================= */
   const QBOX = { x0: -4, x1: 4, y0: -4, y1: 4 };
   const qPlane = () => plane({ x0: -4, x1: 4, y0: -4, y1: 4, s: 4, lab: 2 });
-  const rotWork = (A, B, c, kind) => A.slice(0, 2).map((p, i) => co(p) + ' is ' + mv(p[0] - c[0], p[1] - c[1]) + ' from the centre → ' + mv(B[i][0] - c[0], B[i][1] - c[1]) + ' → ' + co(B[i]));
+  const rotWork = (A, B, c, kind) => A.slice(0, 2).map((p, i) => (p[0] === c[0] && p[1] === c[1]) ? co(p) + ' is the centre, so it does not move' : co(p) + ' is ' + mv(p[0] - c[0], p[1] - c[1]) + ' from the centre → ' + mv(B[i][0] - c[0], B[i][1] - c[1]) + ' → ' + co(B[i]));
   topic('7.13.10', {
     title: 'Rotations',
     notes: [
@@ -629,16 +640,19 @@
     example: { q: 'Triangle P has vertices (1, 1), (3, 1), (1, 2). Triangle Q has vertices (−1, −1), (−3, −1), (−1, −2). Describe the transformation.', steps: ['Every (a, b) → (−a, −b)', 'That is a half turn about the origin'], a: 'Rotation 180° about (0, 0)' },
     tips: ['Look at which way one side has turned to decide clockwise or anticlockwise.', 'The centre is the same distance from each vertex and its image.'],
     support: (r) => {
-      const kind = r.pick(['half', 'cw', 'acw']), c = [0, 0];
-      const pr = placePair(r, QBOX, (p) => rot(p, c, kind), { ok: (A, B) => !overlap(A, B) });
-      const G = qPlane();
-      return { q: 'Shape A is rotated about (0, 0) to give shape B. Describe the rotation fully.', calc: false, a: 'Rotation ' + ROTNAME[kind] + ' about (0, 0)',
+      const kind = r.pick(['half', 'cw', 'acw']);
+      // the centre is given (and marked with a dot when it is not the origin)
+      let c = r.chance(0.4) ? [0, 0] : r.pick([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]);
+      let pr = placePair(r, QBOX, (p) => rot(p, c, kind), { ok: (A, B) => !overlap(A, B), shapes: ASYM });
+      if (!pr) { c = [0, 0]; pr = placePair(r, QBOX, (p) => rot(p, c, kind), { ok: (A, B) => !overlap(A, B), shapes: ASYM }); }
+      const G = qPlane(), org = c[0] === 0 && c[1] === 0;
+      return { q: 'Shape A is rotated about ' + co(c) + ' to give shape B. Describe the rotation fully.', calc: false, a: 'Rotation ' + ROTNAME[kind] + ' about ' + co(c),
         w: ['Follow one vertex: ' + co(pr.A[0]) + ' → ' + co(pr.B[0]), 'It has turned ' + ROTNAME[kind]],
-        diagram: { w: G.w, h: G.h, draw: (d) => { G.draw(d); G.shape(d, pr.A, 'A'); G.shape(d, pr.B, 'B', FILL2); } } };
+        diagram: { w: G.w, h: G.h, draw: (d) => { G.draw(d); G.shape(d, pr.A, 'A'); G.shape(d, pr.B, 'B', FILL2); if (!org) G.dot(d, c); } } };
     },
     core: (r) => {
       const kind = r.pick(['half', 'cw', 'acw']);
-      let c, pr; do { c = [r.nz(-2, 2), r.int(-2, 2)]; pr = placePair(r, QBOX, (p) => rot(p, c, kind), { ok: (A, B) => !overlap(A, B) }); } while (!pr);
+      let c, pr; do { c = [r.nz(-2, 2), r.int(-2, 2)]; pr = placePair(r, QBOX, (p) => rot(p, c, kind), { ok: (A, B) => !overlap(A, B), shapes: ASYM }); } while (!pr);
       const G = qPlane();
       return { q: 'Describe fully the single transformation that maps shape A onto shape B.', calc: false, a: 'Rotation ' + ROTNAME[kind] + ' about ' + co(c),
         w: ['B is the same size but turned, so it is a rotation: ' + ROTNAME[kind], 'Tracing paper: the point that stays still is ' + co(c), 'Check: ' + co(pr.A[0]) + ' → ' + co(pr.B[0])],
@@ -664,7 +678,7 @@
     { t1: 'Reflect A in the y-axis. Label the image B.', f1: (p) => [-p[0], p[1]], t2: 'Reflect B in the x-axis. Label the image C.', f2: (p) => [p[0], -p[1]], ans: 'Rotation 180° about (0, 0)', why: '(a, b) → (−a, b) → (−a, −b): a half turn about (0, 0)' },
   ];
   function comboQ(r, cb, ok) {
-    let pr; do { pr = placePair(r, QBOX, (p) => cb.f2(cb.f1(p)), { ok: (A) => ok(A) && inBox(A.map(cb.f1), -4, 4, -4, 4) }); } while (!pr);
+    let pr; do { pr = placePair(r, QBOX, (p) => cb.f2(cb.f1(p)), { ok: (A) => ok(A) && inBox(A.map(cb.f1), -4, 4, -4, 4), shapes: ASYM }); } while (!pr);
     const B = pr.A.map(cb.f1), C = B.map(cb.f2);
     const dist = (P, Q) => Math.abs(P[0] - Q[0]) + Math.abs(P[1] - Q[1]);
     let i = 0; pr.A.forEach((p, j) => { if (Math.min(dist(p, B[j]), dist(B[j], C[j])) > Math.min(dist(pr.A[i], B[i]), dist(B[i], C[i]))) i = j; });

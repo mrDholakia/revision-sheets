@@ -129,14 +129,19 @@
     extend: (r) => {
       const [p, q] = prop(r, [3, 4, 5, 7, 8, 9]), k = r.int(3, 8), N = k * (p + q);
       const [a, b] = prop(r, [3, 4, 5, 6]);
-      const ks = r.shuffle([2, 3, 4, 5, 6]).slice(0, 3);
-      const opts = r.shuffle([
-        { s: raw(a * ks[0], b * ks[0]), ok: true },
-        { s: raw(a * ks[1], b * ks[1]), ok: true },
-        { s: raw(a + ks[2], b + ks[2]), ok: false },
-        { s: raw(a * ks[2], b * ks[2] + 1), ok: false },
-        { s: raw(a * ks[0] + 1, b * ks[0]), ok: false },
-      ]);
+      // redraw the multipliers until all five options are different (bounded; some order of 2 to 6 always works)
+      let ks, list, tries = 0;
+      do {
+        ks = r.shuffle([2, 3, 4, 5, 6]).slice(0, 3);
+        list = [
+          { s: raw(a * ks[0], b * ks[0]), ok: true },
+          { s: raw(a * ks[1], b * ks[1]), ok: true },
+          { s: raw(a + ks[2], b + ks[2]), ok: false },
+          { s: raw(a * ks[2], b * ks[2] + 1), ok: false },
+          { s: raw(a * ks[0] + 1, b * ks[0]), ok: false },
+        ];
+      } while (new Set(list.map((o) => o.s)).size < 5 && ++tries < 60);
+      const opts = r.shuffle(list);
       return { calc: false, parts: [
         { q: 'A fraction is equivalent to ' + raw(p, q) + '. Its numerator and denominator add up to ' + N + '. What is the fraction?', a: raw(p * k, q * k), w: ['In ' + raw(p, q) + ', ' + p + ' + ' + q + ' = ' + (p + q), N + ' ÷ ' + (p + q) + ' = ' + k + ', so multiply the top and bottom by ' + k, raw(p * k, q * k) + ':  ' + p * k + ' + ' + q * k + ' = ' + N + ' ✓'] },
         { q: 'Which of these are equivalent to ' + raw(a, b) + '?   ' + opts.map((o) => o.s).join(',   '), a: opts.filter((o) => o.ok).map((o) => o.s).join(' and '), w: ['Equivalent fractions have the top and bottom multiplied by the same number.', raw(a * ks[0], b * ks[0]) + ': × ' + ks[0] + ',   ' + raw(a * ks[1], b * ks[1]) + ': × ' + ks[1]] },
@@ -156,7 +161,7 @@
       'Dividing by the **highest common factor** (HCF) does it in one step: {12|18} = {2|3} (÷ 6).',
       'To give fractions the **same denominator**, use the lowest common multiple of the denominators.',
     ],
-    example: { q: 'Simplify {84|126} fully.', steps: ['÷ 2 gives {42|63}, then ÷ 3 gives {14|21}', '÷ 7 gives {2|3}. Only 1 divides 2 and 3, so stop.', 'Quicker: ÷ 42, the HCF, in one step.'], a: '{2|3}' },
+    example: { q: 'Simplify {84|126} fully.', steps: ['Top and bottom ÷ 2 gives {42|63}, then ÷ 3 gives {14|21}', '÷ 7 gives {2|3}. Only 1 divides 2 and 3, so stop.', 'Quicker: ÷ 42, the HCF, in one step.'], a: '{2|3}' },
     tips: ['After dividing once, check again: {36|48} = {18|24} is not finished. It simplifies to {3|4}.', 'Always give your final answer in its simplest form.'],
     support: (r) => {
       const used = new Set(), out = [];
@@ -174,7 +179,7 @@
       const [a] = prop(r, [d1]), [c] = prop(r, [d2]);
       return { calc: false, parts: [
         { q: 'Simplify ' + raw(p * k, q * k) + ' fully.', a: raw(p, q), w: ['The HCF of ' + p * k + ' and ' + q * k + ' is ' + k + '.', p * k + ' ÷ ' + k + ' = ' + p + ',   ' + q * k + ' ÷ ' + k + ' = ' + q] },
-        { q: 'Write ' + raw(a, d1) + ' and ' + raw(c, d2) + ' with the same denominator.', a: raw(a * L / d1, L) + ' and ' + raw(c * L / d2, L), w: ['The LCM of ' + d1 + ' and ' + d2 + ' is ' + L + '.', raw(a, d1) + ' = ' + raw(a * L / d1, L) + ',   ' + raw(c, d2) + ' = ' + raw(c * L / d2, L)] },
+        { q: 'Write ' + raw(a, d1) + ' and ' + raw(c, d2) + ' with the lowest common denominator.', a: raw(a * L / d1, L) + ' and ' + raw(c * L / d2, L), w: ['The LCM of ' + d1 + ' and ' + d2 + ' is ' + L + '.', raw(a, d1) + ' = ' + raw(a * L / d1, L) + ',   ' + raw(c, d2) + ' = ' + raw(c * L / d2, L)] },
       ] };
     },
     extend: (r) => {
@@ -209,7 +214,7 @@
         bar(d, 2, 2 + w * 7, 50, 5, q, p);
       } }, parts: [
         { q: 'Write the shaded amount as a mixed number and as an improper fraction.', a: w + raw(p, q) + ' = ' + raw(w * q + p, q), w: [w + ' whole' + (w > 1 ? 's' : '') + ' and ' + raw(p, q), w + ' × ' + q + ' + ' + p + ' = ' + (w * q + p) + ' shaded parts'] },
-        { q: 'Write ' + raw(N, q2) + ' as a mixed number.', a: F.mixed(N, q2), w: [N + ' ÷ ' + q2 + ' = ' + Math.floor(N / q2) + ' r ' + N % q2] },
+        { q: 'Write ' + raw(N, q2) + ' as a mixed number.', a: (gcd(N % q2, q2) > 1 ? Math.floor(N / q2) + raw(N % q2, q2) + ' = ' : '') + F.mixed(N, q2), w: [N + ' ÷ ' + q2 + ' = ' + Math.floor(N / q2) + ' r ' + N % q2] },
       ] };
     },
     core: (r) => {
@@ -233,7 +238,7 @@
       const sorted = items.slice().sort((x, y) => x.v - y.v);
       const food = q === 6 ? 'pizzas. Each pizza is cut into 6 equal slices' : 'cakes. Each cake is cut into 8 equal slices';
       return { calc: false, parts: [
-        { q: nm + ' has ' + N + ' slices left over from some ' + food + '. How many ' + (q === 6 ? 'pizzas' : 'cakes') + ' is this? Write it as an improper fraction and as a mixed number. How many more slices would make ' + (whole + 1) + ' whole ' + (q === 6 ? 'pizzas' : 'cakes') + '?', a: raw(N, q) + ' = ' + whole + raw(rem, q) + ';  ' + more + ' more slices', w: ['Each slice is ' + raw(1, q) + ', so ' + N + ' slices = ' + raw(N, q), N + ' ÷ ' + q + ' = ' + whole + ' r ' + rem, (whole + 1) + ' × ' + q + ' = ' + (whole + 1) * q + ',  ' + (whole + 1) * q + ' − ' + N + ' = ' + more] },
+        { q: nm + ' has ' + N + ' slices left over from some ' + food + '. How many ' + (q === 6 ? 'pizzas' : 'cakes') + ' is this? Write it as an improper fraction and as a mixed number. How many more slices would make ' + (whole + 1) + ' whole ' + (q === 6 ? 'pizzas' : 'cakes') + '?', a: raw(N, q) + ' = ' + whole + raw(rem, q) + (gcd(rem, q) > 1 ? ' (= ' + F.mixed(N, q) + ')' : '') + ';  ' + more + ' more slice' + (more === 1 ? '' : 's'), w: ['Each slice is ' + raw(1, q) + ', so ' + N + ' slices = ' + raw(N, q), N + ' ÷ ' + q + ' = ' + whole + ' r ' + rem, (whole + 1) + ' × ' + q + ' = ' + (whole + 1) * q + ',  ' + (whole + 1) * q + ' − ' + N + ' = ' + more] },
         { q: 'Put these in order, smallest first:   ' + items.map((x) => x.s).join(',   '), a: sorted.map((x) => x.s).join(',  '), w: ['Change the mixed numbers to improper fractions: ' + items.filter((x, i) => i % 2).map((x) => x.s + ' = ' + raw(x.v, q2)).join(',  ')] },
       ] };
     },

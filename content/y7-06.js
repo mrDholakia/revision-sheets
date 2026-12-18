@@ -38,11 +38,12 @@
     }
   }
 
-  /* tree diagram: p1 = [first R, first B], p2 = [[R then R, R then B], [B then R, B then B]] as markup strings */
+  /* tree diagram: p1 = [first R, first B], p2 = [[R then R, R then B], [B then R, B then B]] as markup strings
+     o.t2 = how far along the second branches their labels sit (0.5 = middle), o.off2 = label distance from the branch */
   function tree(d, p1, p2, o = {}) {
     const W = o.w || 58, H = o.h || 38, rx = 1, ry = H / 2, ax = W * 0.42, bx = W * 0.9;
     const y1 = [H * 0.25, H * 0.75], y2 = [[H * 0.08, H * 0.42], [H * 0.58, H * 0.92]];
-    const lab = ['R', 'B'];
+    const lab = ['R', 'B'], t2 = o.t2 || 0.5, off2 = o.off2 || 2.4;
     for (let i = 0; i < 2; i++) {
       d.line(rx, ry, ax - 2.5, y1[i], { w: 0.35 });
       d.text(lab[i], ax - 0.6, y1[i], { size: 7.5, bold: true });
@@ -50,7 +51,7 @@
       for (let j = 0; j < 2; j++) {
         d.line(ax + 1.5, y1[i], bx - 2, y2[i][j], { w: 0.35 });
         d.text(lab[j], bx, y2[i][j], { size: 7.5, bold: true });
-        d.text(p2[i][j], (ax + bx) / 2 - 1, (y1[i] + y2[i][j]) / 2 + (j ? 2.4 : -2.4), { size: 6.5 });
+        d.text(p2[i][j], ax + t2 * (bx - ax) - 1, y1[i] + t2 * (y2[i][j] - y1[i]) + (j ? off2 : -off2), { size: 6.5 });
       }
     }
   }
@@ -101,7 +102,7 @@
       ['an ordinary dice shows ' + k, 1, 6], ['an ordinary dice shows more than 1', 5, 6],
     ];
   };
-  const bagEvent = (r) => { const [a, b] = r.pick([[1, 3], [3, 1], [1, 2], [2, 1], [1, 4], [4, 1], [3, 5], [5, 3]]); return ['picking red from ' + a + ' red and ' + b + ' blue balls', a, a + b]; };
+  const bagEvent = (r) => { const [a, b] = r.pick([[1, 3], [3, 1], [1, 2], [2, 1], [1, 4], [4, 1], [3, 5], [5, 3]]); return ['picking red from a bag of ' + a + ' red and ' + b + ' blue ' + (b === 1 ? 'ball' : 'balls'), a, a + b]; };
 
   topic('7.06.02', {
     title: 'The probability scale',
@@ -159,11 +160,11 @@
       ] };
     },
     extend: (r) => {
-      const N = r.pick([60, 90, 120]), e = N / 6, s = e + r.int(Math.ceil(e / 2), e);
+      const N = r.pick([60, 90, 120]), e = N / 6, s = e + r.int(Math.ceil(0.7 * e), e);
       return { q: 'A dice is rolled ' + N + ' times. It lands on 6 a total of ' + s + ' times.', calc: false, parts: [
         { q: 'Find the relative frequency of a 6. Give your answer as a fraction in its simplest form.', a: fr(s, N), w: ['{' + s + '|' + N + '} = ' + fr(s, N)] },
         { q: 'How many 6s would you expect from a fair dice in ' + N + ' rolls?', a: n(e), w: ['{1|6} × ' + N + ' = ' + e] },
-        { q: 'Do you think the dice is biased? Give a reason.', a: 'Yes, probably: ' + s + ' sixes is far more than the ' + e + ' expected, and ' + N + ' is a lot of trials' },
+        { q: 'Do you think the dice is biased? Give a reason.', a: 'Yes, probably: ' + s + ' sixes is far more than the ' + e + ' expected, and ' + N + ' is a lot of trials (more rolls would make this even more certain)' },
       ] };
     },
   });
@@ -199,7 +200,7 @@
     extend: (r) => {
       const p = r.int(3, 6), q = r.int(3, 6), all = [];
       for (let i = 1; i <= q; i++) for (let j = 1; j <= p; j++) all.push(i * j);
-      const N = p * q, evn = all.filter((v) => v % 2 === 0).length, odd = N - evn, k = r.pick([6, 8, 10, 12]), big = all.filter((v) => v > k).length;
+      const N = p * q, evn = all.filter((v) => v % 2 === 0).length, odd = N - evn, k = r.pick([6, 8, 10, 12].filter((v) => v < p * q)), big = all.filter((v) => v > k).length;
       const a = r.name(); let b; do { b = r.name(); } while (b === a);
       const show = (x, y) => '{' + x + '|' + y + '}' + (F.gcd(x, y) > 1 ? ' = ' + fr(x, y) : '');
       return { q: 'Two spinners, numbered 1 to ' + p + ' and 1 to ' + q + ', are spun and the scores are multiplied.', diagram: { w: 7 * 5 + 2, h: 36, draw: (d) => grid(d, { c: 5, x0: 1, y0: 0.5, corner: '×', rows: [...Array(q).keys()].map((i) => i + 1), cols: [...Array(p).keys()].map((i) => i + 1) }) }, calc: false, parts: [
@@ -219,7 +220,7 @@
       '**Multiply along** the branches for a pair of outcomes. **Add** the results for different pairs.',
       'Without replacement the second branches change: there is one fewer counter in the bag.',
     ],
-    example: { q: 'Bag: 2 red, 1 blue. Take a ball, put it back, take another. Find P(one of each colour).', diagram: { h: 27, draw: (d) => tree(d, [f(2, 3), f(1, 3)], [[f(2, 3), f(1, 3)], [f(2, 3), f(1, 3)]], { w: 52, h: 27 }) }, steps: ['P(R, B) = {2|3} × {1|3} = {2|9}', 'P(B, R) = {2|9}, so add: {2|9} + {2|9} = {4|9}'], a: '{4|9}' },
+    example: { q: 'Bag: 2 red, 1 blue. Take a ball, put it back, take another. Find P(one of each colour).', diagram: { h: 30, draw: (d) => tree(d, [f(2, 3), f(1, 3)], [[f(2, 3), f(1, 3)], [f(2, 3), f(1, 3)]], { w: 52, h: 30, t2: 0.36, off2: 2.9 }) }, steps: ['P(R, B) = {2|3} × {1|3} = {2|9}', 'P(B, R) = {2|9}, so add: {2|9} + {2|9} = {4|9}'], a: '{4|9}' },
     tips: ['Multiply **along** the branches and add **between** outcomes. Check: the four end results add up to 1.'],
     support: (r) => {
       const { R, B, T } = bag(r);

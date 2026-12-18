@@ -71,7 +71,9 @@
     },
     tips: ['Keep splitting until **every** branch ends in a prime (9 = 3 × 3). Check by multiplying back.'],
     support: (r) => {
-      const a = gen(r, 20, 99, 3), b = gen(r, 30, 150, 3);
+      const a = gen(r, 20, 99, 3); let b = gen(r, 30, 150, 3);
+      for (let t = 0; t < 50 && b === a; t++) b = gen(r, 30, 150, 3);
+      if (b === a) b = a === 60 ? 84 : 60;
       return { calc: false, q: 'Write each number as a product of its prime factors.', parts: [
         { q: String(a), a: prod(factors(a)), w: treeW(a) },
         { q: String(b), a: prod(factors(b)), w: treeW(b) },
@@ -102,7 +104,11 @@
     example: { q: 'Write 360 as a product of prime factors in index form.', steps: ['Factor tree: 360 = 2 × 2 × 2 × 3 × 3 × 5', 'Three 2s and two 3s: 2^3 × 3^2 × 5'], a: '360 = 2^3 × 3^2 × 5' },
     tips: ['2^3 means 2 × 2 × 2 = 8, not 2 × 3 = 6.', 'Do not write 1 as a factor: 1 is not prime.'],
     support: (r) => {
-      const a = gen(r, 40, 400, 4), m = { 2: r.int(2, 3), 3: r.int(1, 2), 5: r.int(0, 1), 7: 0 }; if (!m[5]) m[7] = r.int(0, 1);
+      // a must have a repeated prime, or there is nothing to put in index form
+      let a = gen(r, 40, 400, 4);
+      for (let t = 0; t < 100 && Math.max(...Object.values(expsOf(a))) < 2; t++) a = gen(r, 40, 400, 4);
+      if (Math.max(...Object.values(expsOf(a))) < 2) a = 180;
+      const m = { 2: r.int(2, 3), 3: r.int(1, 2), 5: r.int(0, 1), 7: 0 }; if (!m[5]) m[7] = r.int(0, 1);
       const ks = Object.keys(m).filter((p) => m[p] > 0), pw = ks.filter((p) => m[p] > 1).map((p) => F.pow(p, m[p]) + ' = ' + Number(p) ** m[p]).join(',  ');
       return { calc: false, parts: [
         { q: 'Write ' + prod(factors(a)) + ' in index form.', a: idx(a), w: ['Count each prime: ' + idx(a)] },
@@ -122,7 +128,7 @@
       const rest = tot / 2 ** e;
       return { calc: false, parts: [
         { q: 'Write ' + v + ' in index form.', a: idx(v), w: [prod(factors(v))] },
-        { q: 'Use your answer to write ' + v * k + ' in index form.', a: idxM(m2), w: [v * k + ' = ' + v + ' × ' + k, 'Add 1 to the index of ' + k + ': ' + idxM(m2)] },
+        { q: 'Use your answer to write ' + v * k + ' in index form.', a: idxM(m2), w: [v * k + ' = ' + v + ' × ' + k, (m[k] ? 'Add 1 to the index of ' + k : 'Put in one more prime factor, ' + k) + ': ' + idxM(m2)] },
         { q: 'Find x:   2^x × ' + prod(factors(rest)) + ' = ' + tot, a: 'x = ' + e, w: [tot + ' ÷ ' + rest + ' = ' + 2 ** e, '2^' + e + ' = ' + 2 ** e + ', so x = ' + e] },
       ] };
     },

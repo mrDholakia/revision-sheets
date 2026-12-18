@@ -294,14 +294,15 @@
      'grid'  = 5 mm squared paper (graphs, tables, nets, plans)
      'blank' = plain space (constructions and protractor drawings)
      A string applies to the whole question; { a: 'grid' } to one part. A drawing part gets 3x the usual share
-     of the space. A question or part can also set grid: true | 'grid' | 'blank' itself. */
+     of the space. A question or part can also set grid: true | 'grid' | 'blank' | 'iso' itself
+     ('iso' = isometric dotty paper). A question with parts and a panel can set diagram.under: true to put its
+     diagram on the left under the question text, so the panel runs the full height of the question. */
   const B = 'blank', G = 'grid', ALL = (k) => ({ support: k, core: k, extend: k });
   RS.SPACE = {
     '5.13.04': { support: B, core: { a: B }, extend: B }, '5.13.05': { support: B, core: B, extend: { b: B } },
     '6.01.02': { core: G },
     '6.06.02': { extend: B }, '6.06.03': { extend: { a: G } },
     '6.07.03': ALL(B), '6.07.04': ALL(B),
-    '6.12.02': { core: { b: G } },
     '7.08.01': { core: G }, '7.08.06': { core: G, extend: G },
     '7.10.06': { extend: G }, '7.17.02': { support: G, core: G }, '7.17.03': { core: G, extend: G },
     '8.02.02': { core: G, extend: G }, '8.04.04': { core: { b: G }, extend: { a: G } },

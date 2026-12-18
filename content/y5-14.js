@@ -46,7 +46,7 @@
       const rest = r.shuffle([...Array(13).keys()].map((i) => i + 1).filter((v) => v !== a && v !== b)).slice(0, 3);
       const bi = r.shuffle([a, a, b, b].concat(rest));
       return { calc: false, parts: [
-        { q: 'A team scored these goals in ' + goals.length + ' matches:\n' + list(sh) + '\nFind the mode.', a: mg + (mg === 1 ? ' goal' : ' goals'), w: [[0, 1, 2, 3, 4].map((g) => g + ': ' + f[g] + ' times').join(',  '), 'The highest frequency is 4, for ' + mg + (mg === 1 ? ' goal' : ' goals')] },
+        { q: 'A team scored these goals in ' + goals.length + ' matches:\n' + list(sh) + '\nFind the mode.', a: mg + (mg === 1 ? ' goal' : ' goals'), w: [[0, 1, 2, 3, 4].map((g) => g + ': ' + (f[g] === 1 ? 'once' : f[g] + ' times')).join(',  '), 'The highest frequency is 4, for ' + mg + (mg === 1 ? ' goal' : ' goals')] },
         { q: 'Find the mode of  ' + list(bi), a: Math.min(a, b) + ' and ' + Math.max(a, b), w: [a + ' and ' + b + ' both appear twice, so there are two modes'] },
       ] };
     },
@@ -127,8 +127,9 @@
       ] };
     },
     extend: (r) => {
-      const [p, q] = [r.name(), r.name()], m1 = r.int(10, 20); let m2; do { m2 = r.int(10, 20); } while (m2 === m1);
-      const A = withMean(r, 5, m1, 4, 30), B = withMean(r, 5, m2, 4, 30), P = p === q ? 'Their friend' : q;
+      const p = r.name(); let q; do { q = r.name(); } while (q === p);
+      const m1 = r.int(10, 20); let m2; do { m2 = r.int(10, 20); } while (m2 === m1);
+      const A = withMean(r, 5, m1, 4, 30), B = withMean(r, 5, m2, 4, 30), P = q;
       let v; do { v = [...Array(4)].map(() => r.int(5, 30)); } while (sum(v) % 4 !== 2);
       return { calc: false, parts: [
         { q: p + '’s scores: ' + list(A) + '.   ' + P + '’s scores: ' + list(B) + '.\nWho has the higher mean score? By how much?', a: (m1 > m2 ? p : P) + ', by ' + Math.abs(m1 - m2), w: [p + ': ' + sum(A) + ' ÷ 5 = ' + m1, P + ': ' + sum(B) + ' ÷ 5 = ' + m2, Math.max(m1, m2) + ' − ' + Math.min(m1, m2) + ' = ' + Math.abs(m1 - m2)] },
@@ -158,7 +159,8 @@
       const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
       let t; do { t = [...Array(5)].map(() => r.int(-6, 9)); } while (Math.min(...t) >= 0 || Math.max(...t) <= 0);
       const hi = Math.max(...t), lo = Math.min(...t);
-      const [p, q] = [r.name(), r.name()], Q = p === q ? 'Their friend' : q, base = r.int(10, 14);
+      const p = r.name(); let Q; do { Q = r.name(); } while (Q === p);
+      const base = r.int(10, 14);
       const A = [...Array(4)].map(() => base + r.int(0, 3)), B = [...Array(4)].map(() => r.int(3, 20));
       const rA = Math.max(...A) - Math.min(...A), rB = Math.max(...B) - Math.min(...B);
       const fixB = rB <= rA ? B.map((v, i) => (i === 0 ? Math.min(...A) - 3 : i === 1 ? Math.max(...A) + 3 : v)) : B;
@@ -188,6 +190,9 @@
     { q: 'A teacher wants an average of the marks 14, 15, 13, 16, 15, 14 that uses every mark.', a: 'Mean (14.5): the values are close together and it uses them all' },
     { q: 'A café wants to know which sandwich sells best.', a: 'Mode: it shows the most popular sandwich' },
     { q: 'House prices in a street are £200,000, £210,000, £190,000, £205,000 and £2,000,000.', a: 'Median: the £2,000,000 house is an outlier' },
+    { q: 'Six friends are 132, 135, 134, 133, 136 and 134 cm tall. They want an average that uses every height.', a: 'Mean (134 cm): the values are close together and it uses them all' },
+    { q: 'The ages of the people at a party are 9, 10, 9, 10, 10, 9 and 78.', a: 'Median (10): 78 is an outlier and would pull the mean up' },
+    { q: 'A school wants to know which after-school club is the most popular.', a: 'Mode: it shows the most popular club' },
   ];
 
   topic('5.14.05', {
@@ -208,10 +213,13 @@
       ] };
     },
     core: (r) => {
-      for (;;) {
-        const md = r.int(4, 7), base = [md, md, md, md + 1, md + 1, md + 2].map((v) => v + 0);
-        const o = r.int(5, 12) * 5, v = base.concat(o), tot = sum(v);
-        if (tot % 7) continue;
+      // six usual amounts (the mode three times, three larger amounts) and one outlier that makes the mean a whole number
+      for (let t = 0; ; t++) {
+        const md = t < 300 ? r.int(4, 8) : 5, others = [0, 1, 2].map(() => md + r.int(1, 3));
+        const base = t < 300 ? [md, md, md].concat(others) : [5, 5, 5, 6, 6, 7], os = [];
+        for (let x = 25; x <= 60; x++) if ((sum(base) + x) % 7 === 0) os.push(x);
+        const o = r.pick(os), v = base.concat(o), tot = sum(v);
+        if (t < 300 && (new Set(others).size === 1 || tot / 7 <= Math.max(...base))) continue;
         const sh = r.shuffle(v), s = sorted(v), mean = tot / 7;
         return { q: 'Seven children get this pocket money each week:\n' + sh.map((x) => '£' + x).join(',  '), calc: false, parts: [
           { q: 'Work out the mean, the median and the mode.', a: 'Mean £' + mean + ',  median £' + s[3] + ',  mode £' + md, w: ['Mean: £' + tot + ' ÷ 7 = £' + mean, 'In order: ' + s.map((x) => '£' + x).join(', '), 'Median (4th value): £' + s[3] + '.  Mode (most common): £' + md] },

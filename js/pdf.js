@@ -156,7 +156,9 @@
     doc.setFillColor(...lc); doc.roundedRect(L, y0, lw, 6.2, 3.1, 3.1, 'F');
     font(doc, true, 9.5, [255, 255, 255]); doc.text(label, L + 3, y0 + 4.4);
     if (q.calc != null) { font(doc, false, 8, GREY); doc.text(q.calc ? 'Calculator allowed' : 'No calculator', R, y0 + 4.4, { align: 'right' }); }
-    const dW = q.diagram ? (q.diagram.w || 60) : 0;
+    // diagram.under: true puts the diagram on the left under the question text, so a drawing panel can use the full height
+    const under = !!(q.diagram && q.diagram.under && q.parts);
+    const dW = q.diagram && !under ? (q.diagram.w || 60) : 0;
     // a drawing question (with parts) gets a panel of squared paper or blank space down the right-hand side;
     // the parts sit in a column to its left, each with dotted working space
     const kinds = q.parts ? q.parts.map((p) => spaceKind(p)) : [];
@@ -168,14 +170,15 @@
     let y = y0 + 8.5;
     const size = 10.5;
     if (q.q) { y = MT.text(doc, q.q, L, y, textW, size) + 1; }
-    if (q.diagram) { q.diagram.draw(drawApi(doc, R - dW, y0 + 8, col)); }
-    const diagBottom = q.diagram ? y0 + 8 + q.diagram.h : y;
+    if (under) { q.diagram.draw(drawApi(doc, L, y, col)); y += q.diagram.h + 2; }
+    else if (q.diagram) { q.diagram.draw(drawApi(doc, R - dW, y0 + 8, col)); }
+    const diagBottom = q.diagram && !under ? y0 + 8 + q.diagram.h : y;
     const answerLine = !q.parts;
     if (q.parts) {
-      let colR = q.diagram ? R - dW - 4 : R;
-      if (q.diagram && diagBottom > y1) warn(q.level + ' question: diagram is too tall for the question block');
+      let colR = dW ? R - dW - 4 : R;
+      if (dW && diagBottom > y1) warn(q.level + ' question: diagram is too tall for the question block');
       if (panelKind) {
-        const pTop = q.diagram ? Math.max(diagBottom + 2, y) + 1 : y0 + 7;
+        const pTop = dW ? Math.max(diagBottom + 2, y) + 1 : y0 + 7;
         if (y1 - 1 - pTop < 24) warn(q.level + ' question: drawing panel is only ' + (y1 - 1 - pTop).toFixed(1) + 'mm tall (need 24+)');
         workSpace(doc, panelKind, R - PW, pTop, R, y1 - 1);
         if (panelKind === 'blank') { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.rect(R - PW, pTop + 1, PW, y1 - 2 - pTop); }
@@ -189,7 +192,7 @@
       const free = Math.max(0, y1 - Math.max(y, 0) - textH), wSum = wts.reduce((a, b) => a + b, 0);
       q.parts.forEach((p, i) => {
         const gap = free * wts[i] / wSum;
-        if (!inPanel[i] && gap < (panelKind ? 8 : 9)) warn(q.level + ' question: only ' + gap.toFixed(1) + 'mm working space per part (need 9+): fewer/shorter parts');
+        if (!inPanel[i] && gap < (under ? 2 : panelKind ? 8 : 9)) warn(q.level + ' question: only ' + gap.toFixed(1) + 'mm working space per part (need 9+): fewer/shorter parts');
         font(doc, true, size); doc.setTextColor(...INK);
         doc.text('(' + String.fromCharCode(97 + i) + ')', L, y + lays[i].rows[0].base);
         MT.draw(doc, lays[i], L + 8, y);
@@ -218,17 +221,20 @@
     }
   }
 
-  /* Working space: 'dots' (default), 'grid' (5 mm squared paper, cm lines darker) or 'blank' (for constructions).
+  /* Working space: 'dots' (default), 'grid' (5 mm squared paper, cm lines darker), 'iso' (isometric dotty paper)
+     or 'blank' (for constructions).
      A question or part sets it with grid: true / 'grid' / 'blank'; otherwise it is chosen from the wording. */
   function spaceKind(p) {
     if (p.grid === true || p.grid === 'grid') return 'grid';
     if (p.grid === 'blank') return 'blank';
+    if (p.grid === 'iso') return 'iso';
     if (p.grid === false || p.grid === 'dots') return 'dots';
     return 'dots';
   }
   function workSpace(doc, kind, x0, y0, x1, y1) {
     if (kind === 'grid') return squareGrid(doc, x0, y0, x1, y1);
     if (kind === 'blank') return;
+    if (kind === 'iso') return isoGrid(doc, x0, y0, x1, y1);
     dotGrid(doc, x0, y0, x1, y1);
   }
   function squareGrid(doc, x0, y0, x1, y1) {
@@ -239,6 +245,15 @@
       doc.setDrawColor(...(pass ? [175, 182, 192] : [218, 222, 228])); doc.setLineWidth(pass ? 0.18 : 0.12);
       for (let i = 0; i <= nx; i++) if ((i % 2 === 0) === !!pass) doc.line(gx + i * 5, gy, gx + i * 5, gy + ny * 5);
       for (let j = 0; j <= ny; j++) if ((j % 2 === 0) === !!pass) doc.line(gx, gy + j * 5, gx + nx * 5, gy + j * 5);
+    }
+  }
+
+  /* isometric dotty paper: columns 4.33 mm apart, dots 5 mm apart, every other column half a step down */
+  function isoGrid(doc, x0, y0, x1, y1) {
+    doc.setFillColor(150, 158, 170);
+    const dx = 4.33;
+    for (let i = 0, x = x0 + 1.5; x <= x1 - 1; i++, x += dx) {
+      for (let y = y0 + 2 + (i % 2 ? 2.5 : 0); y <= y1 - 1; y += 5) doc.circle(x, y, 0.28, 'F');
     }
   }
 

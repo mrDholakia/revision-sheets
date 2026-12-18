@@ -110,8 +110,8 @@
       const a = r.int(2000, 9999), k = r.int(2, 7), d = r.pick([1, 2, 3, 10]), add = k * 1000 - d;
       const m = r.int(4, 9) * 10000, j = r.int(11, 29), e = r.pick([1, 2, 3, 4]), sub = j * 1000 - e;
       return { calc: false, parts: [
-        { q: 'Work out ' + c(a) + ' + ' + c(add), a: c(a + add), w: [c(a) + ' + ' + c(k * 1000) + ' = ' + c(a + k * 1000), 'Added ' + d + ' too many: − ' + d + ' = ' + c(a + add)] },
-        { q: 'Work out ' + c(m) + ' − ' + c(sub), a: c(m - sub), w: [c(m) + ' − ' + c(j * 1000) + ' = ' + c(m - j * 1000), 'Took away ' + e + ' too many: + ' + e + ' = ' + c(m - sub)] },
+        { q: 'Work out ' + c(a) + ' + ' + c(add), a: c(a + add), w: [c(a) + ' + ' + c(k * 1000) + ' = ' + c(a + k * 1000), 'Added ' + d + ' too many: ' + c(a + k * 1000) + ' − ' + d + ' = ' + c(a + add)] },
+        { q: 'Work out ' + c(m) + ' − ' + c(sub), a: c(m - sub), w: [c(m) + ' − ' + c(j * 1000) + ' = ' + c(m - j * 1000), 'Took away ' + e + ' too many: ' + c(m - j * 1000) + ' + ' + e + ' = ' + c(m - sub)] },
       ] };
     },
     extend: (r) => {
@@ -185,8 +185,8 @@
         return { calc: false, q: 'A library had ' + c(s) + ' books. It gave away ' + c(g) + ' and bought ' + c(b) + ' new ones. How many books does it have now?', a: c(s - g + b), w: [c(s) + ' − ' + c(g) + ' = ' + c(s - g), c(s - g) + ' + ' + c(b) + ' = ' + c(s - g + b)] };
       }
       if (T === 1) {
-        const s = r.int(30000, 49999), e = r.int(30, 50) * 1000 + r.int(1, 999) + s, j = r.int(3000, 6999);
-        return { calc: false, q: 'A car\'s mileometer read ' + c(s) + ' at the start of a year and ' + c(e) + ' at the end. It did ' + c(j) + ' miles by June. How many miles did it do after June?', a: c(e - s - j) + ' miles', w: ['Whole year: ' + c(e) + ' − ' + c(s) + ' = ' + c(e - s), 'After June: ' + c(e - s) + ' − ' + c(j) + ' = ' + c(e - s - j)] };
+        const s = r.int(30000, 49999), e = r.int(8, 14) * 1000 + r.int(1, 999) + s, j = r.int(3000, 6999);
+        return { calc: false, q: 'A car\'s mileometer read ' + c(s) + ' at the start of a year and ' + c(e) + ' at the end. It did ' + c(j) + ' miles by the end of June. How many miles did it do after June?', a: c(e - s - j) + ' miles', w: ['Whole year: ' + c(e) + ' − ' + c(s) + ' = ' + c(e - s), 'After June: ' + c(e - s) + ' − ' + c(j) + ' = ' + c(e - s - j)] };
       }
       const t = r.int(25000, 60000), a = r.int(2000, 9999), b = r.int(2000, 9999);
       return { calc: false, q: 'A charity needs £' + c(t) + '. It raised £' + c(a) + ' in May and £' + c(b) + ' in June. How much more does it need?', a: money(t - a - b), w: ['Raised: ' + money(a) + ' + ' + money(b) + ' = ' + money(a + b), 'Still needed: ' + money(t) + ' − ' + money(a + b) + ' = ' + money(t - a - b)] };
@@ -226,9 +226,9 @@
     },
     extend: (r) => {
       const n = r.int(1050, 2499), t = r.int(2, 8), u = r.int(1, 9), b = t * 10 + u;
-      const thing = r.pick([['boxes', 'pencils'], ['crates', 'apples'], ['packs', 'stickers'], ['bags', 'beads']]);
+      const thing = r.pick([['boxes', 'paper clips'], ['tubs', 'beads'], ['rolls', 'stickers'], ['boxes', 'drawing pins']]);
       const est = r1(n) * r10(b);
-      return { calc: false, q: 'A school orders ' + b + ' ' + thing[0] + '. Each one holds ' + c(n) + ' ' + thing[1] + '.', parts: [
+      return { calc: false, q: 'A factory packs ' + b + ' ' + thing[0] + '. Each one holds ' + c(n) + ' ' + thing[1] + '.', parts: [
         { q: 'Estimate how many ' + thing[1] + ' there are altogether.', a: '≈ ' + c(est), w: [c(n) + ' ≈ ' + c(r1(n)) + ',  ' + b + ' ≈ ' + r10(b), c(r1(n)) + ' × ' + r10(b) + ' = ' + c(est)] },
         { q: 'Work out exactly how many ' + thing[1] + ' there are.', a: c(n * b), w: [c(n) + ' × ' + u + ' = ' + c(n * u), c(n) + ' × ' + t * 10 + ' = ' + c(n * t * 10), c(n * u) + ' + ' + c(n * t * 10) + ' = ' + c(n * b)] },
       ] };
@@ -339,7 +339,7 @@
       const t = r.pick([6, 8]), G = t * r.int(8, 15) + r.int(1, t - 1), tables = Math.ceil(G / t);
       return { calc: false, parts: [
         { q: 'Four friends share a £' + B + ' bill equally. How much does each pay?', a: money(B / 4), w: [B + ' ÷ 4 = ' + q + ' r ' + rem, '£' + rem + ' ÷ 4 = ' + rem * 25 + 'p, so ' + money(B / 4)] },
-        { q: 'Tables seat ' + t + ' people. There are ' + G + ' guests. How many tables are needed, and how many empty seats will there be?', a: tables + ' tables, ' + (tables * t - G) + ' empty seats', w: [G + ' ÷ ' + t + ' = ' + Math.floor(G / t) + ' r ' + (G % t) + ', so round up to ' + tables, tables + ' × ' + t + ' = ' + tables * t + ' seats, ' + tables * t + ' − ' + G + ' = ' + (tables * t - G)] },
+        { q: 'Tables seat ' + t + ' people. There are ' + G + ' guests. How many tables are needed, and how many empty seats will there be?', a: tables + ' tables, ' + (tables * t - G) + ' empty seat' + (tables * t - G === 1 ? '' : 's'), w: [G + ' ÷ ' + t + ' = ' + Math.floor(G / t) + ' r ' + (G % t) + ', so round up to ' + tables, tables + ' × ' + t + ' = ' + tables * t + ' seats, ' + tables * t + ' − ' + G + ' = ' + (tables * t - G)] },
       ] };
     },
   });

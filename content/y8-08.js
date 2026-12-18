@@ -4,6 +4,7 @@
   const n = F.n, ex = F.expr;
 
   /* A ruled table for a diagram: rows of cell strings, first column bold. */
+  const under = (t) => Object.assign(t, { under: true });
   const table = (rows, lw = 18, cw = 7, rh = 5.5, size = 8) => {
     const nc = rows[0].length - 1, W = lw + cw * nc, H = rh * rows.length;
     return {
@@ -22,6 +23,7 @@
   const range = (a, b) => { const o = []; for (let x = a; x <= b; x++) o.push(x); return o; };
   /** choose k of the indices to leave blank (never the first) */
   const blanks = (r, len, k) => r.shuffle(range(1, len - 1)).slice(0, k);
+  const PAPER = '';
   const pts = (xs, ys) => xs.map((x, i) => '(' + n(x) + ', ' + n(ys[i]) + ')').join(', ');
 
   /* ---------- curve on a grid (for reading solutions) ---------- */
@@ -72,10 +74,10 @@
       const bl = blanks(r, 7, 4);
       return {
         q: 'Here is a table of values for y = x^2 ' + F.signed(c) + '.',
-        diagram: table([['x'].concat(xs.map(n)), ['x^2'].concat(sq.map((v, i) => (bl.includes(i) ? '' : n(v)))), ['y'].concat(ys.map((v, i) => (bl.includes(i) ? '' : n(v))))]),
+        diagram: under(table([['x'].concat(xs.map(n)), ['x^2'].concat(sq.map((v, i) => (bl.includes(i) ? '' : n(v)))), ['y'].concat(ys.map((v, i) => (bl.includes(i) ? '' : n(v))))])),
         parts: [
           { q: 'Complete the table.', a: 'y: ' + ys.map(n).join(', '), w: ['x^2: ' + sq.join(', ')] },
-          { q: 'Plot the graph in the space below and write down the minimum point.', a: 'U-shaped curve through ' + pts(xs, ys) + ';  minimum (0, ' + n(c) + ')' },
+          { q: 'Plot the graph on the grid and write down the minimum point.' + PAPER, a: 'U-shaped curve through ' + pts(xs, ys) + ';  minimum (0, ' + n(c) + ')' },
         ],
       };
     },
@@ -86,16 +88,16 @@
       const eq = down ? 'y = ' + k + ' − ' + '(' + ex([[1, 'x'], [a, '']]) + ')^2' : 'y = (' + ex([[1, 'x'], [a, '']]) + ')^2 − ' + k;
       const bl = blanks(r, 7, 4);
       return {
-        q: 'Complete the table of values for ' + eq + '.',
-        diagram: table([['x'].concat(xs.map(n)), [ex([[1, 'x'], [a, '']])].concat(inner.map(n)), ['(' + ex([[1, 'x'], [a, '']]) + ')^2'].concat(sq.map((s, i) => (bl.includes(i) ? '' : n(s)))), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : n(y))))], 18, 7, 5),
+        q: 'Here is a table of values for ' + eq + '.',
+        diagram: under(table([['x'].concat(xs.map(n)), [ex([[1, 'x'], [a, '']])].concat(inner.map(n)), ['(' + ex([[1, 'x'], [a, '']]) + ')^2'].concat(sq.map((s, i) => (bl.includes(i) ? '' : n(s)))), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : n(y))))], 18, 7, 5)),
         parts: [
           { q: 'Complete the table.', a: 'y: ' + ys.map(n).join(', '), w: ['e.g. x = ' + n(xs[0]) + ':  (' + n(inner[0]) + ')^2 = ' + sq[0] + ',  y = ' + n(ys[0])] },
-          { q: 'Draw the graph and write down the ' + (down ? 'maximum' : 'minimum') + ' point and the line of symmetry.', a: (down ? '∩' : 'U') + '-shaped curve;  ' + (down ? 'maximum' : 'minimum') + ' point (' + n(v) + ', ' + n(down ? k : -k) + '),  line of symmetry x = ' + n(v) },
+          { q: 'Draw the graph and write down the ' + (down ? 'maximum' : 'minimum') + ' point and the line of symmetry.' + PAPER, a: (down ? '∩' : 'U') + '-shaped curve;  ' + (down ? 'maximum' : 'minimum') + ' point (' + n(v) + ', ' + n(down ? k : -k) + '),  line of symmetry x = ' + n(v) },
         ],
       };
     },
     extend: (r) => {
-      let a, c; do { a = r.int(-2, 2); c = r.int(5, 15); } while (Number.isInteger(Math.sqrt(c)));
+      const a = r.int(-2, 2), c = r.int(5, 8); // √c is between 2 and 3, so the crossing is inside the table (x up to a + 3)
       const xs = range(a - 3, a + 3), ys = xs.map((x) => c - (x - a) * (x - a));
       const eq = 'y = ' + c + ' − ' + (a === 0 ? 'x^2' : '(' + ex([[1, 'x'], [-a, '']]) + ')^2');
       const root = a + Math.sqrt(c), lo = Math.floor(root);
@@ -132,9 +134,9 @@
       const ys = xs.map((x) => k / x), bl = blanks(r, xs.length, Math.min(3, xs.length - 1));
       return {
         q: 'Here is a table of values for y = {' + k + '|x}.',
-        diagram: table([['x'].concat(xs), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : y)))], 10, 7),
+        diagram: under(table([['x'].concat(xs), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : y)))], 10, 7)),
         parts: [
-          { q: 'Complete the table. Plot the points and join them with a smooth curve.', a: 'y: ' + ys.join(', ') + ';  smooth curve through ' + pts(xs, ys), w: xs.filter((_, i) => bl.includes(i)).map((x) => k + ' ÷ ' + x + ' = ' + k / x) },
+          { q: 'Complete the table. Plot the points and join them with a smooth curve.' + PAPER, a: 'y: ' + ys.join(', ') + ';  smooth curve through ' + pts(xs, ys), w: xs.filter((_, i) => bl.includes(i)).map((x) => k + ' ÷ ' + x + ' = ' + k / x) },
           { q: 'Why is x = 0 not in the table?', a: 'You cannot divide by 0, so there is no y value when x = 0.' },
         ],
       };
@@ -143,11 +145,11 @@
       const k = r.pick([4, 6, 8, 10, 12]), pos = RECIP[k], xs = pos.slice().reverse().map((x) => -x).concat(pos);
       const ys = xs.map((x) => k / x), bl = blanks(r, 8, 4);
       return {
-        q: 'Complete the table of values for y = {' + k + '|x}.',
-        diagram: table([['x'].concat(xs.map(n)), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : n(y))))], 8, 7.5),
+        q: 'Here is a table of values for y = {' + k + '|x}.',
+        diagram: under(table([['x'].concat(xs.map(n)), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : n(y))))], 8, 7.5)),
         parts: [
           { q: 'Complete the table.', a: 'y: ' + ys.map(n).join(', '), w: ['e.g. ' + k + ' ÷ ' + F.b(xs[bl[0]]) + ' = ' + n(ys[bl[0]])] },
-          { q: 'Draw the graph for x from ' + n(xs[0]) + ' to ' + xs[7] + '. Which quadrants is it in?', a: 'Two separate curves (not joined across x = 0), in the top-right and bottom-left quadrants' },
+          { q: 'Draw the graph for x from ' + n(xs[0]) + ' to ' + xs[7] + '. Which quadrants is it in?' + PAPER, a: 'Two separate curves (not joined across x = 0), in the top-right and bottom-left quadrants' },
         ],
       };
     },
@@ -189,7 +191,7 @@
         diagram: curveGraph(f, p - 3, p + 3, q, q + 9),
         parts: [
           { q: 'Write down the coordinates of the minimum point.', a: '(' + n(p) + ', ' + n(q) + ')' },
-          { q: 'Draw the line y = ' + n(k) + ' and use it to solve ' + quad(p, q) + ' = ' + n(k) + '.', a: 'x = ' + n(r1) + ' or x = ' + n(r2), w: ['The line y = ' + n(k) + ' crosses the curve at x = ' + n(r1) + ' and x = ' + n(r2), 'Check x = ' + n(r2) + ':  ' + [r2 * r2, -2 * p * r2, p * p + q].filter((t, i) => i === 0 || t !== 0).map((t, i) => (i === 0 ? n(t) : F.signed(t))).join(' ') + ' = ' + n(k) + ' ✓'] },
+          { q: (k === 0 ? 'Use the x-axis (the line y = 0)' : 'Draw the line y = ' + n(k) + ' and use it') + ' to solve ' + quad(p, q) + ' = ' + n(k) + '.', a: 'x = ' + n(r1) + ' or x = ' + n(r2), w: ['The line y = ' + n(k) + (k === 0 ? ' (the x-axis)' : '') + ' crosses the curve at x = ' + n(r1) + ' and x = ' + n(r2), 'Check x = ' + n(r2) + ':  ' + [r2 * r2, -2 * p * r2, p * p + q].filter((t, i) => i === 0 || t !== 0).map((t, i) => (i === 0 ? n(t) : F.signed(t))).join(' ') + ' = ' + n(k) + ' ✓'] },
         ],
       };
     },
@@ -200,7 +202,7 @@
         q: 'The graph shows y = ' + quad(p, q) + '.\nDraw a suitable line and use it to solve ' + quad(p, q) + ' = ' + n(k) + '. Give your answers to 1 decimal place.',
         diagram: curveGraph(f, p - 3, p + 3, q, q + 9),
         a: 'x ≈ ' + est(r1) + ' or x ≈ ' + est(r2) + '  (accept ±0.1)',
-        w: ['Draw the horizontal line y = ' + n(k), 'Read the x-values where it crosses the curve', 'Exact values: ' + n(F.round(r1, 3)) + '… and ' + n(F.round(r2, 3)) + '…'],
+        w: ['Draw the horizontal line y = ' + n(k), 'Read the x-values where it crosses the curve', 'Calculator values: ' + n(Math.trunc(r1 * 1000) / 1000, { dp: 3 }) + '… and ' + n(Math.trunc(r2 * 1000) / 1000, { dp: 3 }) + '…'],
       };
     },
     extend: (r) => {

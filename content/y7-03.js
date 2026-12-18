@@ -128,7 +128,7 @@
     core: (r) => {
       const a1 = r.int(2, 5), a2 = r.int(a1 + 1, 9), b1 = r.int(2, 8), b2 = r.int(1, 6), c1 = r.int(2, 9), c2 = r.int(1, 9);
       const A = a1 - a2, B = b1 - b2, C = c1 - c2;
-      return { q: 'Simplify ' + a1 + 'a + ' + b1 + 'b − ' + a2 + 'a + ' + c1 + ' − ' + F.term(b2, 'b') + ' − ' + c2, a: ex([[A, 'a'], [B, 'b'], [C, '']]), w: ['a: ' + a1 + 'a − ' + a2 + 'a = ' + F.term(A, 'a'), 'b: ' + b1 + 'b − ' + F.term(b2, 'b') + ' = ' + F.term(B, 'b'), 'numbers: ' + c1 + ' − ' + c2 + ' = ' + n(C)] };
+      return { q: 'Simplify ' + a1 + 'a + ' + b1 + 'b − ' + a2 + 'a + ' + c1 + ' − ' + F.term(b2, 'b') + ' − ' + c2, a: ex([[A, 'a'], [B, 'b'], [C, '']]), w: ['a: ' + a1 + 'a − ' + a2 + 'a = ' + F.term(A, 'a'), 'b: ' + b1 + 'b − ' + F.term(b2, 'b') + ' = ' + (B === 0 ? '0, so the b terms cancel' : F.term(B, 'b')), 'numbers: ' + c1 + ' − ' + c2 + ' = ' + n(C)] };
     },
     extend: (r) => {
       const p = r.int(3, 6), q = r.int(1, 2), s = r.int(2, 7), t = r.int(s + 1, 11), u = r.int(2, 6), v = r.int(1, 5);
@@ -162,7 +162,7 @@
       ] };
     },
     extend: (r) => {
-      const a = r.int(2, 5), c = r.int(2, 7), p = r.int(2, 5), q = r.int(1, 6), s = r.int(2, 4), t = r.int(1, 7);
+      const a = r.int(2, 5), c = r.int(2, 7), p = r.int(2, 5), q = r.int(1, 6), s = r.not(2, 4, [2 * p]), t = r.int(1, 7);
       const k = r.int(3, 12), m = r.int(2, 5), d = r.int(1, 6);
       return { parts: [
         { q: 'Expand x(' + a + 'x − ' + c + ')', a: ex([[a, 'x^2'], [-c, 'x']]), w: ['x × ' + a + 'x = ' + a + 'x^2,  x × ' + M + c + ' = ' + M + c + 'x'] },
@@ -233,7 +233,7 @@
       const x1 = r.int(2, 9), a = r.int(2, 7), c = r.int(1, 12), x2 = r.int(2, 9), k = r.int(3, 9), m = r.int(1, 9), d = r.int(2, 5), x3 = d * r.int(2, 6), s = r.int(1, x3 / d - 1);
       return { parts: [
         { q: 'Solve ' + a + 'x + ' + c + ' = ' + (a * x1 + c), a: 'x = ' + x1, w: ['− ' + c + ':  ' + a + 'x = ' + a * x1, '÷ ' + a + ':  x = ' + x1] },
-        { q: 'Solve ' + k + 'x − ' + m + ' = ' + (k * x2 - m), a: 'x = ' + x2, w: ['+ ' + m + ':  ' + k + 'x = ' + k * x2, '÷ ' + k + ':  x = ' + x2] },
+        { q: 'Solve ' + k + 'x − ' + m + ' = ' + n(k * x2 - m), a: 'x = ' + x2, w: ['+ ' + m + ':  ' + k + 'x = ' + k * x2, '÷ ' + k + ':  x = ' + x2] },
         { q: 'Solve {x|' + d + '} − ' + s + ' = ' + (x3 / d - s), a: 'x = ' + x3, w: ['+ ' + s + ':  {x|' + d + '} = ' + x3 / d, '× ' + d + ':  x = ' + x3] },
       ] };
     },
@@ -271,7 +271,8 @@
       ] };
     },
     core: (r) => {
-      const x = r.int(2, 9), p = r.int(3, 6), a = r.int(1, 5), q = r.int(1, p - 1);
+      let x = r.int(2, 9); const p = r.int(3, 6), a = r.int(1, 5), q = r.int(1, p - 2);
+      if (p * (x - a) - q * x === 0) x++;   // never "+ 0" on the right
       const c = p * (x - a) - q * x;
       return { q: 'Solve ' + p + '(x − ' + a + ') = ' + F.term(q, 'x') + ' ' + F.signed(c), a: 'x = ' + x, w: ['Expand: ' + p + 'x − ' + p * a + ' = ' + F.term(q, 'x') + ' ' + F.signed(c), '− ' + F.term(q, 'x') + ':  ' + F.term(p - q, 'x') + ' − ' + p * a + ' = ' + n(c), '+ ' + p * a + ':  ' + F.term(p - q, 'x') + ' = ' + (c + p * a), '÷ ' + (p - q) + ':  x = ' + x] };
     },
@@ -282,8 +283,9 @@
         const xx = 2 * a + 3 * c;
         return { q: 'Solve {x + ' + a + '|3} = {x − ' + c + '|2}', a: 'x = ' + xx, w: ['× 6:  2(x + ' + a + ') = 3(x − ' + c + ')', '2x + ' + 2 * a + ' = 3x − ' + 3 * c, '+ ' + 3 * c + ', − 2x:  ' + (2 * a + 3 * c) + ' = x'] };
       }
-      const x = r.int(2, 8), p = r.int(3, 5), a = r.int(1, 4), q = r.int(2, p - 1), c = r.int(1, 6);
-      // p(2x − a) = q(x + c) + k
+      let x = r.int(2, 8); const p = r.int(3, 5), a = r.int(1, 4), q = r.int(2, p - 1), c = r.int(1, 6);
+      // p(2x − a) = q(x + c) + k; k and qc + k must not be 0 (each is 0 for at most one x, so this ends within 2 steps)
+      while (p * (2 * x - a) - q * (x + c) === 0 || p * (2 * x - a) - q * x === 0) x++;
       const k = p * (2 * x - a) - q * (x + c);
       return { q: 'Solve ' + p + '(2x − ' + a + ') = ' + q + '(x + ' + c + ') ' + F.signed(k), a: 'x = ' + x, w: ['Expand: ' + 2 * p + 'x − ' + p * a + ' = ' + q + 'x + ' + q * c + ' ' + F.signed(k), 'Simplify right side: ' + q + 'x ' + F.signed(q * c + k), '− ' + q + 'x:  ' + (2 * p - q) + 'x − ' + p * a + ' = ' + n(q * c + k), '+ ' + p * a + ':  ' + (2 * p - q) + 'x = ' + (q * c + k + p * a), '÷ ' + (2 * p - q) + ':  x = ' + x] };
     },

@@ -16,6 +16,8 @@
   const money = (v) => (Number.isInteger(v) ? '£' + v : F.money(v));
   /** pence → "45p" or "£1.05" */
   const pm = (p) => (p < 100 ? p + 'p' : F.money(p / 100));
+  /** "1 part", "3 parts" */
+  const pts = (k) => k + (k === 1 ? ' part' : ' parts');
   /** unit changes: small unit, big unit, factor, sizes of the big amount */
   const UNITS = [
     { s: ' cm', b: ' m', f: 100, big: [1, 1.2, 1.5, 2, 2.4, 3, 3.6] },
@@ -108,12 +110,12 @@
     },
     extend: (r) => {
       let b1, g1, b2, g2; do { b1 = r.pick([4, 5, 8, 10, 20]); b2 = r.pick([4, 5, 8, 10, 20]); g1 = r.int(b1 + 1, 2 * b1 + 6); g2 = r.int(b2 + 1, 2 * b2 + 6); } while (b1 === b2 || g1 / b1 === g2 / b2 || g1 % b1 === 0 || g2 % b2 === 0);
-      const [c1, c2] = r.shuffle(['Class A', 'Class B']);
+      const [c1, c2] = r.shuffle(['Club A', 'Club B']);
       const more = g1 / b1 > g2 / b2 ? c1 : c2;
       const u = r.pick([[' cm', ' m', 100, [1, 2, 3, 4]], [' g', ' kg', 1000, [1, 2, 3]]]), B = r.pick(u[3]);
       let A; do { A = r.pick([4, 5, 8, 20, 25, 40, 50, 80]); } while (A >= B * u[2]);
       return { calc: false, parts: [
-        { q: c1 + ' has ' + b1 + ' boys and ' + g1 + ' girls. ' + c2 + ' has ' + b2 + ' boys and ' + g2 + ' girls. Write each ratio of boys : girls in the form 1 : n, and say which class has more girls for each boy.', a: c1 + ' 1 : ' + n(g1 / b1) + ',  ' + c2 + ' 1 : ' + n(g2 / b2) + '. ' + more + ' has more girls for each boy.', w: [c1 + ': ' + g1 + ' ÷ ' + b1 + ' = ' + n(g1 / b1), c2 + ': ' + g2 + ' ÷ ' + b2 + ' = ' + n(g2 / b2)] },
+        { q: c1 + ' has ' + b1 + ' boys and ' + g1 + ' girls. ' + c2 + ' has ' + b2 + ' boys and ' + g2 + ' girls. Write each ratio of boys : girls in the form 1 : n, and say which club has more girls for each boy.', a: c1 + ' 1 : ' + n(g1 / b1) + ',  ' + c2 + ' 1 : ' + n(g2 / b2) + '. ' + more + ' has more girls for each boy.', w: [c1 + ': ' + g1 + ' ÷ ' + b1 + ' = ' + n(g1 / b1), c2 + ': ' + g2 + ' ÷ ' + b2 + ' = ' + n(g2 / b2)] },
         { q: 'Write ' + A + u[0] + ' : ' + B + u[1] + ' in the form 1 : n.', a: '1 : ' + n(B * u[2] / A), w: ['Same units: ' + A + ' : ' + B * u[2], B * u[2] + ' ÷ ' + A + ' = ' + n(B * u[2] / A)] },
       ] };
     },
@@ -179,8 +181,8 @@
       let s, t; do { [s, t] = cop(r, 1, 9); } while (t <= s);
       const v = r.int(3, 12);
       return { calc: false, parts: [
-        { q: 'The ratio of ' + x + ' to ' + y + ' is ' + rat(p, q) + '. There are ' + (p - q) * u + ' more ' + x + ' than ' + y + '. How many ' + y + ' are there?', a: q * u + ' ' + y, w: ['Difference: ' + p + ' − ' + q + ' = ' + (p - q) + (p - q === 1 ? ' part = ' : ' parts = ') + (p - q) * u, 'One part = ' + u, q + ' × ' + u + ' = ' + q * u] },
-        { q: 'Two numbers are in the ratio ' + rat(s, t) + '. Their difference is ' + (t - s) * v + '. What is their total?', a: String((s + t) * v), w: [(t - s) + ' parts = ' + (t - s) * v + ', so one part = ' + v, 'Total = ' + (s + t) + ' × ' + v + ' = ' + (s + t) * v] },
+        { q: 'The ratio of ' + x + ' to ' + y + ' is ' + rat(p, q) + '. There are ' + (p - q) * u + ' more ' + x + ' than ' + y + '. How many ' + y + ' are there?', a: q * u + ' ' + y, w: ['Difference: ' + p + ' − ' + q + ' = ' + pts(p - q), p - q === 1 ? '1 part is worth ' + u : pts(p - q) + ' are worth ' + (p - q) * u + ', so 1 part is worth ' + (p - q) * u + ' ÷ ' + (p - q) + ' = ' + u, q + ' × ' + u + ' = ' + q * u] },
+        { q: 'Two numbers are in the ratio ' + rat(s, t) + '. Their difference is ' + (t - s) * v + '. What is their total?', a: String((s + t) * v), w: [t - s === 1 ? 'Difference: 1 part, so 1 part is worth ' + v : 'Difference: ' + pts(t - s) + ', worth ' + (t - s) * v + ', so 1 part is worth ' + (t - s) * v + ' ÷ ' + (t - s) + ' = ' + v, 'Total = ' + (s + t) + ' × ' + v + ' = ' + (s + t) * v] },
       ] };
     },
     extend: (r) => {
@@ -190,7 +192,7 @@
       const u = r.int(2, 8), k = (b - a) * u;
       return { calc: false, parts: [
         { q: 'a : b = ' + rat(p, q) + ' and b : c = ' + rat(s, t) + '. Find a : b : c in its simplest form.', a: rat(A, B, C), w: ['Make the b parts the same: LCM of ' + q + ' and ' + s + ' is ' + L, 'a : b = ' + rat(p * L / q, L) + ',  b : c = ' + rat(L, t * L / s), 'a : b : c = ' + rat(p * L / q, L, t * L / s) + (g > 1 ? ' = ' + rat(A, B, C) : '')] },
-        { q: 'A bag has red and blue counters in the ratio ' + rat(a, b) + '. When ' + k + ' more red counters are added, the ratio becomes 1 : 1. How many blue counters are there?', a: b * u + ' blue counters', w: ['Red must go from ' + a + ' parts to ' + b + ' parts: ' + (b - a) + ' parts = ' + k, 'One part = ' + k + ' ÷ ' + (b - a) + ' = ' + u, 'Blue = ' + b + ' × ' + u + ' = ' + b * u] },
+        { q: 'A bag has red and blue counters in the ratio ' + rat(a, b) + '. When ' + k + ' more red counters are added, the ratio becomes 1 : 1. How many blue counters are there?', a: b * u + ' blue counters', w: ['Red must go from ' + pts(a) + ' to ' + pts(b) + ', so ' + pts(b - a) + (b - a === 1 ? ' is worth ' : ' are worth ') + k, b - a === 1 ? '1 part is worth ' + u : '1 part is worth ' + k + ' ÷ ' + (b - a) + ' = ' + u, 'Blue = ' + b + ' × ' + u + ' = ' + b * u] },
       ] };
     },
   });
@@ -228,7 +230,7 @@
       const most = Math.floor(Hg / f);
       return { calc: false, parts: [
         { q: '£1 = ' + n(rate) + ' euros. Change ' + n(E) + ' euros into pounds.', a: '£' + P, w: ['Divide by the rate: ' + n(E) + ' ÷ ' + n(rate) + ' = ' + P] },
-        { q: 'A recipe for ' + p0 + ' people uses ' + f * p0 + ' g of flour. ' + r.name() + ' has ' + n(H) + ' kg of flour. What is the greatest number of people the recipe can be made for?', a: most + ' people', w: ['1 person: ' + f * p0 + ' ÷ ' + p0 + ' = ' + f + ' g', n(H) + ' kg = ' + Hg + ' g', Hg + ' ÷ ' + f + ' = ' + n(F.round(Hg / f, 2)) + (Hg % f ? '…, so ' + most + ' people' : '')] },
+        { q: 'A recipe for ' + p0 + ' people uses ' + f * p0 + ' g of flour. ' + r.name() + ' has ' + n(H) + ' kg of flour. What is the greatest number of people the recipe can be made for?', a: most + ' people', w: ['1 person: ' + f * p0 + ' ÷ ' + p0 + ' = ' + f + ' g', n(H) + ' kg = ' + Hg + ' g', Hg + ' ÷ ' + f + ' = ' + ((Hg * 100) % f ? n(Math.floor((Hg * 100) / f) / 100) + '…' : n(Hg / f)) + (Hg % f ? ', so ' + most + ' people' : '')] },
       ] };
     },
   });

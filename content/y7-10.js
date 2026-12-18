@@ -18,12 +18,18 @@
     const ax = Y(Math.max(o.y0, Math.min(o.y1, 0))), ay = X(Math.max(o.x0, Math.min(o.x1, 0)));
     d.line(o.x, ax, o.x + o.w, ax, { w: 0.4 }); d.line(ay, o.y, ay, o.y + o.h, { w: 0.4 });
     const first = (v0, step) => Math.ceil(v0 / step - e) * step;
-    for (let v = first(o.x0, lx); v <= o.x1 + e; v += lx) { if (Math.abs(v) < e) continue; d.line(X(v), ax, X(v), ax + 0.8, { w: 0.3 }); d.text(n(F.round(v, 6)), X(v), ax + 2.4, { size: fs }); }
-    for (let v = first(o.y0, ly); v <= o.y1 + e; v += ly) { if (Math.abs(v) < e) continue; d.line(ay - 0.8, Y(v), ay, Y(v), { w: 0.3 }); d.text(n(F.round(v, 6)), ay - 1.3, Y(v), { size: fs, align: 'right' }); }
-    if (o.x0 >= 0 && o.y0 >= 0) d.text('0', ay - 1.3, ax + 2.4, { size: fs, align: 'right' });
+    // axis numbers; with back = true each number gets a white backing so a line drawn earlier cannot strike through it
+    const labels = (back) => {
+      const wid = (s) => ([...s].reduce((t, ch) => t + (ch === M ? 1.8 : 1.35), 0) * fs) / 6 + 0.4;
+      const bg = (xl, yc, wd) => { if (back) d.poly([[xl, yc - 1.15], [xl + wd, yc - 1.15], [xl + wd, yc + 1.15], [xl, yc + 1.15]], { fill: [255, 255, 255], color: [255, 255, 255], w: 0.1 }); };
+      for (let v = first(o.x0, lx); v <= o.x1 + e; v += lx) { if (Math.abs(v) < e) continue; const s = n(F.round(v, 6)); d.line(X(v), ax, X(v), ax + 0.8, { w: 0.3 }); bg(X(v) - wid(s) / 2, ax + 2.4, wid(s)); d.text(s, X(v), ax + 2.4, { size: fs }); }
+      for (let v = first(o.y0, ly); v <= o.y1 + e; v += ly) { if (Math.abs(v) < e) continue; const s = n(F.round(v, 6)); d.line(ay - 0.8, Y(v), ay, Y(v), { w: 0.3 }); bg(ay - 1.1 - wid(s), Y(v), wid(s)); d.text(s, ay - 1.3, Y(v), { size: fs, align: 'right' }); }
+      if (o.x0 >= 0 && o.y0 >= 0) d.text('0', ay - 1.3, ax + 2.4, { size: fs, align: 'right' });
+    };
+    if (!o.labelsLast) labels(false);
     d.text(o.xl || 'x', o.x + o.w + 1.2, ax, { size: 7, align: 'left' });
     d.text(o.yl || 'y', ay, o.y - 2, { size: 7 });
-    return { X, Y, o };
+    return { X, Y, o, labels };
   }
   const cross = (d, x, y, s = 0.8) => { d.line(x - s, y - s, x + s, y + s, { w: 0.3 }); d.line(x - s, y + s, x + s, y - s, { w: 0.3 }); };
   // line y = mx + c clipped to the grid
@@ -141,7 +147,7 @@
     },
     extend: (r) => {
       const D = pieData(r, 4), [A, B, C, Z] = D.items;
-      return { q: 'A pie chart shows ' + D.what.replace(D.T + ' ', '') + '. ' + A.name + ' is ' + A.angle + '° and stands for ' + A.f + ' pupils. ' + B.name + ' is ' + B.angle + '° and ' + C.name + ' is ' + C.angle + '°. The rest chose ' + Z.name + '.', calc: false, parts: [
+      return { q: 'A pie chart shows ' + D.what.replace(D.T + ' ', '') + '. ' + A.name + ' is ' + A.angle + '° and stands for ' + A.f + ' pupils. ' + B.name + ' is ' + B.angle + '° and ' + C.name + ' is ' + C.angle + '°. The rest of the chart is ' + Z.name + '.', calc: false, parts: [
         { q: 'How many pupils are there altogether?', a: n(D.T), w: ['One pupil = ' + A.angle + '° ÷ ' + A.f + ' = ' + n(D.per) + '°', '360° ÷ ' + n(D.per) + '° = ' + D.T] },
         { q: 'How many ' + D.ctx.verb(Z.name) + '?', a: n(Z.f), w: [Z.name + ': 360° − ' + A.angle + '° − ' + B.angle + '° − ' + C.angle + '° = ' + Z.angle + '°', Z.angle + '° ÷ ' + n(D.per) + '° = ' + Z.f] },
       ] };
@@ -149,7 +155,8 @@
   });
 
   const SG = { x: 5, y: 4, w: 32, h: 32, x0: -4, x1: 4, y0: -4, y1: 4 };
-  const signedDiagram = (extra) => ({ w: 42, h: 37, draw: (d) => { const g = axes(d, SG); if (extra) extra(d, g); } });
+  // the lines are drawn first and the axis numbers last, on a white backing, so every number can still be read
+  const signedDiagram = (extra) => ({ w: 42, h: 37, draw: (d) => { const g = axes(d, Object.assign({ labelsLast: true }, SG)); if (extra) extra(d, g); g.labels(true); } });
   const vLine = (d, g, a, lab) => { d.line(g.X(a), g.o.y, g.X(a), g.o.y + g.o.h, { w: 0.5 }); d.text(lab, g.X(a) + 1.6, g.Y(3.5), { size: 7, bold: true }); };
   const hLine = (d, g, c, lab) => { d.line(g.o.x, g.Y(c), g.o.x + g.o.w, g.Y(c), { w: 0.5 }); d.text(lab, g.o.x + 1.6, g.Y(c) - 1.8, { size: 7, bold: true }); };
 
@@ -296,8 +303,9 @@
         const A = ((c + (k + c)) * k) / 2;
         return { q: 'Work out the area of the shape enclosed by the line y = x + ' + c + ', the line x = ' + k + ' and both axes.\nHint: sketch the lines first.', a: n(A) + ' square units', calc: false, w: ['Corners: (0, 0), (' + k + ', 0), (' + k + ', ' + (k + c) + '), (0, ' + c + ')', 'Trapezium with parallel sides ' + c + ' and ' + (k + c) + ', width ' + k, '{1|2} × (' + c + ' + ' + (k + c) + ') × ' + k + ' = ' + n(A)] };
       }
-      const s = k + c, A = (s * s) / 2;
-      return { q: 'Work out the area of the triangle enclosed by the line y = x + ' + c + ', the line x = ' + k + ' and the x-axis.\nHint: sketch the lines first.', a: n(A) + ' square units', calc: false, w: ['y = x + ' + c + ' meets the x-axis at (' + n(-c) + ', 0) and x = ' + k + ' at (' + k + ', ' + s + ')', 'Base = ' + k + ' − (' + n(-c) + ') = ' + s + ', height = ' + s, '{1|2} × ' + s + ' × ' + s + ' = ' + n(A)] };
+      // gradient 2, so this is a step on from the worked example (y = x + 2) and can never repeat it
+      const c2 = 2 * r.int(1, 3), x0 = -c2 / 2, s = k - x0, H = 2 * k + c2, A = (s * H) / 2;
+      return { q: 'Work out the area of the triangle enclosed by the line y = 2x + ' + c2 + ', the line x = ' + k + ' and the x-axis.\nHint: sketch the lines first.', a: n(A) + ' square units', calc: false, w: ['y = 2x + ' + c2 + ' meets the x-axis where 2x + ' + c2 + ' = 0, at (' + n(x0) + ', 0), and x = ' + k + ' at (' + k + ', ' + H + ')', 'Base = ' + k + ' − (' + n(x0) + ') = ' + s + ', height = ' + H, '{1|2} × ' + s + ' × ' + H + ' = ' + n(A)] };
     },
   });
 })();

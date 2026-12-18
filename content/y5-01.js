@@ -248,7 +248,7 @@
       ] };
     },
     extend: (r) => {
-      const NOW = new Date().getFullYear();
+      const NOW = 2026; // fixed, so a sheet and its key always agree
       const y = r.int(1066, 1899), y2 = r.int(1900, NOW);
       return { calc: false, parts: [
         { q: 'A stone on a building says ' + roman(y) + '. In what year was it built?', a: String(y), w: [romPartsBack(y)] },

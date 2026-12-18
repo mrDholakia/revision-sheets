@@ -27,6 +27,8 @@
     };
   };
   /** horizontal table: label column then one column per value */
+  /** S ÷ N for a working line: exact if it ends within 3 d.p., otherwise cut off (not rounded) with dots */
+  const cut3 = (S, N) => ((S * 1000) % N === 0 ? n(S / N) : n(Math.floor(S * 1000 / N) / 1000, { dp: 3 }) + '…');
   const hTable = (rows, lw = 24, cw = 7) => table(rows, [lw].concat(rows[0].slice(1).map(() => cw)));
 
   /* ---------- data contexts ---------- */
@@ -224,8 +226,8 @@
       return {
         q: 'The table shows ' + c.intro(N) + '.\nWork out the mean. Give your answer to 1 decimal place.', calc: true,
         diagram: hTable([[c.col].concat(xs), ['Frequency (f)'].concat(fs)]),
-        a: u(c, n(F.round(S / N, 1))),
-        w: ['fx: ' + fx.join(', '), 'Σf = ' + N + ',  Σfx = ' + S, 'Mean = ' + S + ' ÷ ' + N + ' = ' + (S / N).toFixed(3) + '… = ' + n(F.round(S / N, 1))],
+        a: u(c, n(F.round(S / N, 1), { dp: 1 })),
+        w: ['fx: ' + fx.join(', '), 'Σf = ' + N + ',  Σfx = ' + S, 'Mean = ' + S + ' ÷ ' + N + ' = ' + cut3(S, N) + ' = ' + n(F.round(S / N, 1), { dp: 1 }) + ' (1 d.p.)'],
       };
     },
     extend: (r) => {
@@ -240,7 +242,7 @@
           q: 'The table shows the ' + g.plain.replace('{N}', N) + '.', calc: true,
           diagram: table(rows, [30, 18], { boldCol: false, boldRow: true }),
           parts: [
-            { q: 'Estimate the mean. Give your answer to 1 d.p.', a: n(F.round(S / N, 1)) + ' ' + g.unit, w: ['Midpoints: ' + mids.join(', '), 'fx: ' + fs.map((f, i) => f * mids[i]).join(', '), 'Σfx = ' + S + ',  Σf = ' + N, S + ' ÷ ' + N + ' = ' + (S / N).toFixed(3) + '…'] },
+            { q: 'Estimate the mean. Give your answer to 1 d.p.', a: n(F.round(S / N, 1), { dp: 1 }) + ' ' + g.unit, w: ['Midpoints: ' + mids.join(', '), 'fx: ' + fs.map((f, i) => f * mids[i]).join(', '), 'Σfx = ' + S + ',  Σf = ' + N, S + ' ÷ ' + N + ' = ' + cut3(S, N) + ' = ' + n(F.round(S / N, 1), { dp: 1 }) + ' (1 d.p.)'] },
             { q: 'Explain why your answer is only an estimate.', a: 'We do not know the exact values. Using midpoints assumes every value is in the middle of its class.' },
           ],
         };

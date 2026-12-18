@@ -7,6 +7,8 @@
   const FILL = [226, 235, 250], WATER = [196, 222, 245], DARK = [150, 160, 175];
   const lab = (d, s, x, y, o = {}) => d.text(s, x, y, Object.assign({ size: 8 }, o));
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  /** a ÷ b (whole numbers) cut off after 2 decimal places, with … only when the decimal really carries on */
+  const cut = (a, b) => N(Math.floor((a * 100) / b + 1e-9) / 100) + ((a * 100) % b ? '…' : '');
 
   /* ---------- drawing helpers ---------- */
   /** Oblique prism from a convex front face (screen mm, y down), back face offset by off = [dx, dy]. */
@@ -157,6 +159,23 @@
       };
     },
     core: (r) => {
+      if (r.chance(0.4)) {
+        // isosceles trapezium built on a 3-4-5 triangle at each end, so the slant sides are possible
+        const k = r.pick([1, 2]), a = r.int(4, 10), b = a + 6 * k, h = 4 * k, sl = 5 * k, A = (a + b) * h / 2, P = a + b + 2 * sl;
+        return {
+          q: 'The diagram shows a trapezium. Not drawn accurately.', calc: false,
+          diagram: { w: 60, h: 26, draw: (d) => {
+            d.poly([[10, 21], [50, 21], [40, 5], [20, 5]], { fill: FILL });
+            d.line(20, 5, 20, 21, { dash: true }); d.rightAngle(20, 21, 0, 90, 2);
+            lab(d, a + ' cm', 30, 2.5); lab(d, b + ' cm', 30, 23.8); lab(d, h + ' cm', 21, 13.5, { align: 'left' });
+            lab(d, sl + ' cm', 13.5, 12, { align: 'right' }); lab(d, sl + ' cm', 46.5, 12, { align: 'left' });
+          } },
+          parts: [
+            { q: 'Work out its area.', a: N(A) + C2, w: ['Use the perpendicular height ' + h + ' cm, not the ' + sl + ' cm slant sides', '{1|2} × (' + a + ' + ' + b + ') × ' + h + ' = {1|2} × ' + (a + b) + ' × ' + h + ' = ' + N(A)] },
+            { q: 'Work out its perimeter.', a: P + ' cm', w: [a + ' + ' + sl + ' + ' + b + ' + ' + sl + ' = ' + P] },
+          ],
+        };
+      }
       const rad = r.int(3, 12), useD = r.chance(0.5);
       const A = 3.14 * rad * rad, Cc = 6.28 * rad;
       const lbl = useD ? 2 * rad + ' cm' : rad + ' cm';
@@ -269,7 +288,7 @@
       const L = r.int(6, 15), rad = r.int(2, 5), w = 2 * rad;
       const semi = 1.57 * rad * rad, A = L * w + semi, arc = 3.14 * rad, P = 2 * L + w + arc;
       return {
-        q: 'The shape is a rectangle with a semicircle on one end. Use π = 3.14.', calc: true,
+        q: 'The shape is a rectangle with a semicircle on one end. Not drawn accurately. Use π = 3.14.', calc: true,
         diagram: { w: 60, h: 30, draw: (d) => {
           const x = 10, y = 4, lw = 30, hh = 20;
           d.poly([[x + lw, y]].concat(ell(x + lw, y + hh / 2, hh / 2, hh / 2, 90, -90, 24)).concat([[x, y + hh], [x, y]]), { fill: FILL });
@@ -381,9 +400,12 @@
     tips: ['1 m^3 is 1 000 000 cm^3, not 100 cm^3: there are 100 cm in each of the three directions.', 'Litres are bigger than ml, so the number gets smaller when you change ml into litres.'],
     support: (r) => {
       const L = r.int(12, 98) / 10, M = r.int(2, 58) * 50, K = r.int(2, 9);
+      const vol = r.pick(['the space a brick takes up', 'the amount of wood in a block', 'the space a football takes up']);
+      const cap = r.pick(['how much water a jug can hold', 'how much a bath can hold', 'how much petrol a fuel tank can hold']);
+      const volFirst = r.chance(0.5);
       return { calc: false, parts: [
-        { q: 'Write ' + N(L) + ' litres in ml.', a: N(L * 1000) + ' ml', w: [N(L) + ' × 1000'] },
-        { q: 'Write ' + M + ' ml in litres.', a: N(M / 1000) + ' litres', w: [M + ' ÷ 1000'] },
+        { q: 'Capacity or volume?  (i) ' + (volFirst ? vol : cap) + '   (ii) ' + (volFirst ? cap : vol), a: volFirst ? '(i) volume  (ii) capacity' : '(i) capacity  (ii) volume', w: ['Volume is the space an object takes up; capacity is how much a container holds'] },
+        r.chance(0.5) ? { q: 'Write ' + N(L) + ' litres in ml.', a: N(L * 1000) + ' ml', w: [N(L) + ' × 1000'] } : { q: 'Write ' + M + ' ml in litres.', a: N(M / 1000) + ' litres', w: [M + ' ÷ 1000'] },
         { q: 'How many cm^3 are there in ' + K + ' litres?', a: N(K * 1000) + C3, w: [K + ' × 1000 = ' + K * 1000 + ' ml, and 1 ml = 1 cm^3'] },
       ] };
     },
@@ -392,16 +414,16 @@
       const cnt = Math.floor(B * 1000 / G), V = r.int(3, 19) * 100;
       return { calc: false, parts: [
         { q: 'Write ' + N(m) + ' m^3 in litres.', a: N(m * 1000) + ' litres', w: ['1 m^3 = 1000 litres', N(m) + ' × 1000 = ' + N(m * 1000)] },
-        { q: 'A bottle holds ' + N(B) + ' litres. How many ' + G + ' ml glasses can be filled completely from it?', a: String(cnt), w: [N(B) + ' litres = ' + B * 1000 + ' ml', B * 1000 + ' ÷ ' + G + ' = ' + N(F.round(B * 1000 / G, 2)) + (B * 1000 % G ? '…, so ' + cnt + ' full glasses' : '')] },
+        { q: 'A bottle holds ' + N(B) + ' litres. How many ' + G + ' ml glasses can be filled completely from it?', a: String(cnt), w: [N(B) + ' litres = ' + B * 1000 + ' ml', B * 1000 + ' ÷ ' + G + ' = ' + cut(B * 1000, G) + (B * 1000 % G ? ', so ' + cnt + ' full glasses' : '')] },
         { q: 'A box has a volume of ' + V + ' cm^3. Write this in litres.', a: N(V / 1000) + ' litres', w: [V + ' cm^3 = ' + V + ' ml', V + ' ÷ 1000 = ' + N(V / 1000)] },
       ] };
     },
     extend: (r) => {
-      const s = r.pick([10, 20, 25, 50]), G = r.pick([330, 500, 750, 1500]);
+      const s = r.pick([20, 25, 50]), G = r.pick([330, 500, 750, 1500]);
       const V = s ** 3, cnt = Math.floor(V / G), left = V - cnt * G;
       return { q: 'A cube-shaped tank has inside edges of ' + s + ' cm. It is full of water.', calc: true, parts: [
         { q: 'How many litres of water does it hold?', a: N(V / 1000) + ' litres', w: [s + ' × ' + s + ' × ' + s + ' = ' + N(V) + ' cm^3', N(V) + ' ÷ 1000 = ' + N(V / 1000) + ' litres'] },
-        { q: 'It is poured into ' + G + ' ml bottles. How many bottles are filled, and how much is left?', a: cnt + ' bottles, ' + N(left) + ' ml left over', w: [N(V) + ' ÷ ' + G + ' = ' + N(F.round(V / G, 2)) + (V % G ? '…' : ''), cnt + ' × ' + G + ' = ' + N(cnt * G), N(V) + ' − ' + N(cnt * G) + ' = ' + N(left) + ' ml'] },
+        { q: 'It is poured into ' + G + ' ml bottles. How many bottles are filled, and how much is left?', a: cnt + ' bottles, ' + N(left) + ' ml left over', w: [N(V) + ' ÷ ' + G + ' = ' + cut(V, G), cnt + ' × ' + G + ' = ' + N(cnt * G), N(V) + ' − ' + N(cnt * G) + ' = ' + N(left) + ' ml'] },
         { q: 'How many tanks of water would fill 1 m^3?', a: String(1000000 / V), w: ['1 m^3 = 1 000 000 cm^3', '1 000 000 ÷ ' + N(V) + ' = ' + 1000000 / V] },
       ] };
     },
@@ -472,11 +494,13 @@
     tips: ['The cross-section is the face that is the same all along. It is not always the face the prism stands on.', 'Do not forget the {1|2} when the cross-section is a triangle.'],
     support: (r) => {
       const l = r.int(3, 12), w = r.int(2, 8), h = r.int(2, 9), A = r.int(5, 40), L = r.int(3, 15);
+      const yes = r.shuffle(['cuboid', 'triangular prism', 'cylinder', 'hexagonal prism']).slice(0, 2), no = r.shuffle(['cone', 'sphere', 'square-based pyramid']).slice(0, 2), mix = r.shuffle(yes.concat(no));
       return { calc: false,
         diagram: { w: 60, h: 34, draw: (d) => cuboid(d, l, w, h, [l + ' cm', w + ' cm', h + ' cm']) },
         parts: [
           { q: 'Work out the volume of the cuboid.', a: l * w * h + C3, w: [l + ' × ' + w + ' × ' + h + ' = ' + l * w * h] },
-          { q: 'A prism has a cross-section of area ' + A + ' cm^2 and a length of ' + L + ' cm. Work out its volume.', a: A * L + C3, w: [A + ' × ' + L + ' = ' + A * L] },
+          r.chance(0.5) ? { q: 'A prism has a cross-section of area ' + A + ' cm^2 and a length of ' + L + ' cm. Work out its volume.', a: A * L + C3, w: [A + ' × ' + L + ' = ' + A * L] }
+          : { q: 'Which of these solids are prisms?  ' + mix.join(', '), a: mix.filter((m) => yes.includes(m)).join(' and '), w: ['A prism has the same cross-section all the way along' + (yes.includes('cylinder') ? ' (for a cylinder it is a circle)' : '')] },
         ],
       };
     },
@@ -590,7 +614,7 @@
       const gv100 = 314 * gr * gr * gh, j100 = Jl * 100000, cnt = Math.floor(j100 / gv100);
       return { calc: true, parts: [
         { q: 'A cylinder has radius ' + rad + ' cm and volume ' + N(V) + ' cm^3. Work out its height. Use π = 3.14.', a: h + ' cm', w: ['Area of circle = 3.14 × ' + rad + '^2 = ' + N(3.14 * rad * rad) + ' cm^2', 'h = ' + N(V) + ' ÷ ' + N(3.14 * rad * rad) + ' = ' + h] },
-        { q: 'A glass is a cylinder with radius ' + gr + ' cm and height ' + gh + ' cm. How many glasses can be filled completely from a ' + N(Jl) + ' litre jug? Use π = 3.14.', a: cnt + ' glasses', w: ['Glass: 3.14 × ' + gr + '^2 × ' + gh + ' = ' + N(gv100 / 100) + ' ml', N(Jl) + ' litres = ' + N(Jl * 1000) + ' ml', N(Jl * 1000) + ' ÷ ' + N(gv100 / 100) + ' = ' + N(F.round(j100 / gv100, 2)) + '…, so ' + cnt] },
+        { q: 'A glass is a cylinder with radius ' + gr + ' cm and height ' + gh + ' cm. How many glasses can be filled completely from a ' + N(Jl) + ' litre jug? Use π = 3.14.', a: cnt + ' glasses', w: ['Glass: 3.14 × ' + gr + '^2 × ' + gh + ' = ' + N(gv100 / 100) + ' ml', N(Jl) + ' litres = ' + N(Jl * 1000) + ' ml', N(Jl * 1000) + ' ÷ ' + N(gv100 / 100) + ' = ' + cut(j100, gv100) + ', so ' + cnt] },
       ] };
     },
   });

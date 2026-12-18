@@ -112,7 +112,7 @@
       ] };
     },
     core: (r) => {
-      const m = r.int(3, 9), s = r.int(2, 12), x = r.int(3, 12), out = m * x - s;
+      const m = r.int(3, 9), x = r.int(3, 12), s = r.int(2, Math.min(12, m * x - 1)), out = m * x - s;
       const d = r.int(2, 5), a = r.int(2, 9), y = d * r.int(2, 9), out2 = y / d + a;
       const sb = r.int(2, 9), mu = r.int(2, 6), z = sb + r.int(2, 9), out3 = (z - sb) * mu;
       const pb = r.chance(0.5) ? { q: 'I think of a number, divide it by ' + d + ' and add ' + a + '. The answer is ' + out2 + '. What was my number?', a: String(y), w: ['Undo + ' + a + ': ' + out2 + ' − ' + a + ' = ' + y / d, 'Undo ÷ ' + d + ': ' + y / d + ' × ' + d + ' = ' + y] }
@@ -155,8 +155,8 @@
       ] };
     },
     core: (r) => {
-      const a = r.int(2, 9), c = r.int(1, 15), x = r.int(2, 12), m = r.int(2, 8), s = r.int(1, 9), y = r.int(2, 10);
-      const p = r.int(2, 6), q = r.int(3, 6), t = q * r.int(2, 6);
+      const a = r.int(2, 9), c = r.int(1, 15), x = r.int(2, 12), m = r.int(2, 8), y = r.int(2, 10), s = r.int(1, Math.min(9, m * y - 1));
+      const p = r.int(2, 6), q = r.not(3, 6, [p]), t = q * r.int(2, 6);
       return { calc: false, parts: [
         { q: 'Solve ' + a + 'x + ' + c + ' = ' + (a * x + c), a: 'x = ' + x, w: ['− ' + c + ' both sides:  ' + a + 'x = ' + a * x, '÷ ' + a + ' both sides:  x = ' + x] },
         { q: 'Solve ' + m + 'y − ' + s + ' = ' + (m * y - s), a: 'y = ' + y, w: ['+ ' + s + ' both sides:  ' + m + 'y = ' + m * y, '÷ ' + m + ' both sides:  y = ' + y] },

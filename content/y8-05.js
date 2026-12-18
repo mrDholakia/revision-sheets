@@ -8,7 +8,7 @@
   const cm = (v) => n(F.round(v, 1)) + ' cm';
   const dg = (v) => Math.round(v) + '°';
   const TOL_L = ' (allow ±0.1 cm)', TOL_A = ' (allow ±2°)';
-  const SPACE = ' Use the working space and leave your construction arcs showing.';
+  const SPACE = ' Leave your arcs showing. Use plain paper if you need more room.';
 
   /** triangle from three sides, AB = c along the base: returns angles A, B, C and height of C above AB */
   function sss(a, b, c) {
@@ -34,7 +34,7 @@
       '**SSS** (three sides): draw one side with a ruler, then arcs from each end with the other two lengths. Where the arcs cross is the third vertex.',
       '**SAS** (two sides and the angle between): draw a side, measure the angle with a protractor, then measure the second side along that arm.',
       '**ASA** (two angles and the side between): draw the side, then draw both angles at its ends.',
-      'Accurate means within **1 mm** and **1°**. Leave your arcs showing.',
+      'Accurate means within **1 mm** and **2°**. Leave your arcs showing.',
     ],
     example: { q: 'Construct triangle PQR with PQ = 8 cm, PR = 6 cm and QR = 5 cm, then measure angle P.', steps: ['Draw PQ = 8 cm with a ruler', 'Compasses at 6 cm: arc from P. Compasses at 5 cm: arc from Q. They cross at R', 'Join PR and QR, leave the arcs, then measure angle P'], a: 'Angle P ≈ 39°' },
     tips: ['Keep the compasses fixed at the right width for each arc: check against the ruler.', 'With a protractor, start from 0 on the line you have drawn and read the correct scale.'],
@@ -118,9 +118,10 @@
         w: ['Arcs of ' + n(s) + ' cm from A and B cross at P', 'With centre P, an arc cuts AB twice; equal arcs from those points cross below AB', 'Join P to the crossing point', 'Distance ≈ ' + cm(h) + ' (check: √(' + n(s) + '^2 − ' + n(L / 2) + '^2))'] };
     },
     core: (r) => {
-      const t = smallTri(r), area = Math.round((t.c * Math.round(t.h * 10)) / 2) / 10; // ½ × base × height to 1 d.p., in whole numbers so 11.55 rounds up
+      const t = smallTri(r), h10 = Math.round(t.h * 10), area = Math.round((t.c * h10) / 2) / 10; // ½ × base × height to 1 d.p., in whole numbers so 11.55 rounds up
+      const lo = Math.round((t.c * (h10 - 1)) / 2) / 10, hi = Math.round((t.c * (h10 + 1)) / 2) / 10; // areas from the smallest and largest allowed heights
       return { q: 'Construct triangle ABC with AB = ' + n(t.c) + ' cm, AC = ' + n(t.b) + ' cm and BC = ' + n(t.a) + ' cm. Construct the perpendicular from C to AB. Measure it and use it to work out the area of the triangle.' + SPACE,
-        a: 'Height ≈ ' + cm(t.h) + TOL_L + '; area ≈ ' + n(F.round(area, 1)) + ' cm^2',
+        a: 'Height ≈ ' + cm(t.h) + TOL_L + '; area ≈ ' + n(F.round(area, 1)) + ' cm^2 (allow ' + n(lo) + ' to ' + n(hi) + ' cm^2)',
         w: ['Construct the triangle with arcs (SSS)', 'Arc from C cuts AB twice; equal arcs below AB cross; join C to the crossing', 'Height ≈ ' + cm(t.h), 'Area = {1|2} × ' + n(t.c) + ' × ' + n(F.round(t.h, 1)) + ' ≈ ' + n(F.round(area, 1)) + ' cm^2'] };
     },
     extend: (r) => {
@@ -135,12 +136,12 @@
   /* ======================================================================= */
   const angDiagram = { h: 26, draw: (d) => {
     const V = [6, 23], a2 = 50;
-    d.line(V[0], V[1], 66, V[1], { w: 0.5 });
-    d.line(V[0], V[1], V[0] + 58 * Math.cos(a2 * RAD), V[1] - 58 * Math.sin(a2 * RAD), { w: 0.5 });
+    d.line(V[0], V[1], 50, V[1], { w: 0.5 });
+    d.line(V[0], V[1], V[0] + 28 * Math.cos(a2 * RAD), V[1] - 28 * Math.sin(a2 * RAD), { w: 0.5 }); // 28 sin 50° = 21.4 mm: stays inside the 26 mm box
     d.arc(V[0], V[1], 16, -4, a2 + 4);
     const P1 = [V[0] + 16, V[1]], P2 = [V[0] + 16 * Math.cos(a2 * RAD), V[1] - 16 * Math.sin(a2 * RAD)];
     d.arc(P1[0], P1[1], 13, 55, 95); d.arc(P2[0], P2[1], 13, -15, 25);
-    d.line(V[0], V[1], V[0] + 58 * Math.cos(25 * RAD), V[1] - 58 * Math.sin(25 * RAD), { dash: true });
+    d.line(V[0], V[1], V[0] + 44 * Math.cos(25 * RAD), V[1] - 44 * Math.sin(25 * RAD), { dash: true });
     d.text('V', V[0] - 2.5, V[1], { size: 7.5 });
   } };
   topic('8.05.04', {
@@ -169,7 +170,7 @@
     },
     extend: (r) => {
       let c, b, A, h;
-      do { c = r.int(6, 9); b = r.int(4, 8); A = r.pick([40, 50, 60, 70, 80]); h = b * Math.sin(A * RAD); } while (h > 3.4 || h < 1.8);
+      do { c = r.int(6, 9); b = r.int(3, 8); A = r.pick([30, 36, 40, 44, 50, 56, 60]); h = b * Math.sin(A * RAD); } while (h > 3.4 || h < 1.8);
       const AP = c / 2 / Math.cos((A / 2) * RAD);
       return { q: 'Construct triangle ABC with AB = ' + c + ' cm, angle A = ' + A + '° and AC = ' + b + ' cm. Construct the bisector of angle A and the perpendicular bisector of AB. They meet at P. Measure AP. Explain what is special about point P.' + SPACE,
         a: 'AP ≈ ' + cm(AP) + TOL_L + '; P is the same distance from A and B, and the same distance from the lines AB and AC',
@@ -245,9 +246,10 @@
       const p = para(r);
       const BD = F.round(p.BD, 1);
       const t = Math.acos((p.a * p.a + p.b * p.b - BD * BD) / (2 * p.a * p.b)) / RAD, h = p.b * Math.sin(t * RAD);
-      return { q: 'Construct parallelogram ABCD with AB = ' + p.a + ' cm, AD = ' + n(p.b) + ' cm and diagonal BD = ' + n(BD) + ' cm, using compasses only (no protractor). Measure angle DAB. Construct the perpendicular from D to AB and use it to find the area.' + SPACE,
-        a: 'Angle DAB ≈ ' + dg(t) + TOL_A + '; height ≈ ' + cm(h) + '; area ≈ ' + n(F.round(p.a * F.round(h, 1), 1)) + ' cm^2',
-        w: ['Draw AB = ' + p.a + ' cm; arcs of ' + n(p.b) + ' cm from A and ' + n(BD) + ' cm from B cross at D (SSS)', 'Arcs of ' + n(p.b) + ' cm from B and ' + p.a + ' cm from D cross at C', 'Angle DAB ≈ ' + dg(t) + '; perpendicular height from D ≈ ' + cm(h), 'Area = base × height ≈ ' + p.a + ' × ' + n(F.round(h, 1)) + ' ≈ ' + n(F.round(p.a * F.round(h, 1), 1)) + ' cm^2'] };
+      const h10 = Math.round(h * 10), area = (p.a * h10) / 10, lo = (p.a * (h10 - 1)) / 10, hi = (p.a * (h10 + 1)) / 10; // whole-number arithmetic; lo and hi use the allowed heights
+      return { q: 'Construct parallelogram ABCD with AB = ' + p.a + ' cm, AD = ' + n(p.b) + ' cm and diagonal BD = ' + n(BD) + ' cm, using a ruler and compasses only. Then measure angle DAB with a protractor. Construct the perpendicular from D to AB and use it to find the area.' + SPACE,
+        a: 'Angle DAB ≈ ' + dg(t) + TOL_A + '; height ≈ ' + cm(h) + TOL_L + '; area ≈ ' + n(area) + ' cm^2 (allow ' + n(lo) + ' to ' + n(hi) + ' cm^2)',
+        w: ['Draw AB = ' + p.a + ' cm; arcs of ' + n(p.b) + ' cm from A and ' + n(BD) + ' cm from B cross at D (SSS)', 'Arcs of ' + n(p.b) + ' cm from B and ' + p.a + ' cm from D cross at C', 'Angle DAB ≈ ' + dg(t) + '; perpendicular height from D ≈ ' + cm(h), 'Area = base × height ≈ ' + p.a + ' × ' + n(h10 / 10) + ' ≈ ' + n(area) + ' cm^2'] };
     },
   });
 })();

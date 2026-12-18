@@ -46,11 +46,11 @@
   const arrow = (d, x, y, k = 1) => { for (let i = 0; i < k; i++) { const xx = x + i * 1.6; d.line(xx - 1.5, y - 1.2, xx, y, { w: 0.3 }); d.line(xx - 1.5, y + 1.2, xx, y, { w: 0.3 }); } };
   /** Two lines cut by a transversal at acute drawing angle th. Labels: { 'T-UR': text, 'B-LL': text, ... }. */
   function parallel(d, w, h, th, labels, o = {}) {
-    const y1 = 9, y2 = h - 9, mid = w / 2, dx = (y2 - y1) / Math.tan(rad(th));
+    const mg = o.m || 9, y1 = mg, y2 = h - mg, mid = w / 2, dx = (y2 - y1) / Math.tan(rad(th)); // o.m: space above and below the parallel lines
     const T = [mid + dx / 2, y1], B = [mid - dx / 2, y2];
     d.line(2, y1, w - 2, y1); d.line(2, y2, w - 2, y2);
     if (o.arrows !== false) { arrow(d, 9.5, y1); arrow(d, 9.5, y2); }
-    const e = 7 / Math.sin(rad(th));
+    const e = (mg - 2) / Math.sin(rad(th));
     const P1 = at(B, 180 + th, e), P2 = at(T, th, e);
     d.line(P1[0], P1[1], P2[0], P2[1]);
     const span = { UR: [0, th], UL: [th, 180 - th], LL: [180, th], LR: [180 + th, 180 - th] };
@@ -107,7 +107,7 @@
       diagram: { w: 60, h: 38, draw: (d) => parallel(d, 60, 38, clamp(th, 50, 68), labels) },
       parts: [
         { q: 'Which angle, p, q, r or s, is ' + R.name + ' to the ' + D(g) + ' angle?', a: at4[tq], w: [key === 'alternate' ? 'Alternate angles are inside the parallel lines, on opposite sides of the crossing line (Z shape).' : key === 'cointerior' ? 'Co-interior angles are inside the parallel lines, on the same side of the crossing line (C shape).' : 'Corresponding angles are in the same position at each crossing (F shape).'] },
-        { q: 'Work out the size of angle ' + at4[tq] + '. Give a reason.', a: at4[tq] + ' = ' + D(ans) + ' (' + R.reason + ')', w: key === 'cointerior' ? ['180° − ' + D(g) + ' = ' + D(ans)] : [] },
+        { q: 'Work out the size of the angle you chose in (a). Give a reason.', a: at4[tq] + ' = ' + D(ans) + ' (' + R.reason + ')', w: key === 'cointerior' ? ['180° − ' + D(g) + ' = ' + D(ans)] : [] },
       ],
     };
   }
@@ -293,7 +293,7 @@
     ],
     example: {
       q: 'Find angle x. Give a reason.',
-      diagram: { h: 28, draw: (d) => parallel(d, 64, 28, 58, { 'T-LL': '65°', 'B-UL': 'x' }) },
+      diagram: { h: 28, draw: (d) => parallel(d, 64, 28, 58, { 'T-LL': '65°', 'B-UL': 'x' }, { m: 6 }) }, // lines further apart, so the two labels do not overlap
       steps: ['The 65° angle and x are inside the parallel lines, on the same side: a C shape.', 'Co-interior angles add up to 180°.', 'x = 180° − 65° = 115°'],
       a: 'x = 115° (co-interior angles add up to 180°)',
     },
@@ -482,7 +482,7 @@
       const [st, ex] = r.pick(QTF);
       return { calc: false,
         diagram: { w: 40, h: 36, draw: (d) => {
-          const Tp = [20, 3], Bp = [20, 33], wy = 3 + 30 * clamp(t / (t + b), 0.25, 0.55), Lp = [5, wy], Rp = [35, wy];
+          const Tp = [20, 3], Bp = [20, 33], wy = 3 + 30 * clamp(b / (t + b), 0.3, 0.7), Lp = [5, wy], Rp = [35, wy];
           d.poly([Tp, Rp, Bp, Lp], { fill: FILL }); tick(d, Tp, Lp); tick(d, Tp, Rp); tick(d, Bp, Lp, 2); tick(d, Bp, Rp, 2);
           markAngle(d, Tp, Lp, Rp, D(t), { r: 3, dist: 7.5 }); markAngle(d, Bp, Lp, Rp, D(b), { r: 3, dist: 7.5 });
           markAngle(d, Lp, Tp, Bp, 'x', { r: 3, dist: 6 }); markAngle(d, Rp, Tp, Bp, 'x', { r: 3, dist: 6 });
@@ -515,7 +515,7 @@
     tips: ['Use n − 2 triangles, not n.', 'Only a triangle\'s angles add up to 180°. Check the number of sides first.'],
     support: (r) => {
       const [a, b] = r.shuffle([5, 6, 7, 8, 9, 10]);
-      return { q: 'Work out the sum of the interior angles of a', calc: false, parts: [a, b].map((k) => ({ q: PN[k] + ' (' + k + ' sides).', a: D(sum(k)), w: ['(' + k + ' − 2) × 180° = ' + (k - 2) + ' × 180° = ' + D(sum(k))] })) };
+      return { q: 'Work out the sum of the interior angles of each polygon.', calc: false, parts: [a, b].map((k) => ({ q: (/^[aeiou]/.test(PN[k]) ? 'An ' : 'A ') + PN[k] + ' (' + k + ' sides)', a: D(sum(k)), w: ['(' + k + ' − 2) × 180° = ' + (k - 2) + ' × 180° = ' + D(sum(k))] })) };
     },
     core: (r) => {
       const k = r.pick([5, 6, 9, 10, 12]);

@@ -52,6 +52,14 @@
     d.poly(S, { fill: FILL });
     S.forEach((V, i) => { if (labels[i]) markAngle(d, V, S[(i + S.length - 1) % S.length], S[(i + 1) % S.length], labels[i], { r: 2.6 }); });
   }
+  /** centre of the label that markAngle puts on the angle PVQ */
+  function angPos(V, P, Q) {
+    let a = dir(V, P), b = dir(V, Q), sw = ((b - a) % 360 + 360) % 360;
+    if (sw > 180) { [a, b] = [b, a]; sw = 360 - sw; }
+    return at(V, a + sw / 2, clamp(3.6 / Math.sin(rad(Math.min(sw, 150) / 2)), 5.5, 11));
+  }
+  /** would any two angle labels (about 6 mm × 3 mm) run into each other? */
+  const clash = (pts) => pts.some((p, i) => pts.some((q, j) => j > i && Math.abs(p[0] - q[0]) < 6.5 && Math.abs(p[1] - q[1]) < 3.2));
   /** a single angle of size A at V, first arm in direction a0 */
   function oneAngle(d, V, a0, A, L, text, o = {}) {
     const P = at(V, a0, L), Q = at(V, a0 + A, L);
@@ -66,6 +74,7 @@
   const turnTo = (i, deg45, cw) => (i + (cw ? 1 : -1) * deg45 + 800) % 8;
   const steps = (i, k, cw) => { const out = []; for (let s = 1; s <= k; s++) out.push(FULL[PTS[turnTo(i, s, cw)]]); return out.join(' → '); };
   const TURN = { 2: 'a quarter turn', 4: 'a half turn', 6: 'a three-quarter turn' };
+  const stp = (k) => k + (k === 1 ? ' step' : ' steps');
   function compass(d, cx, cy, R) {
     d.circle(cx, cy, 0.8, { fill: [20, 24, 33] });
     PTS.forEach((p, i) => {
@@ -103,19 +112,23 @@
       let s, e; do { s = r.int(0, 7); e = r.int(0, 7); } while ((e - s + 8) % 8 === 0 || (e - s + 8) % 8 === 4);
       const c = (e - s + 8) % 8, small = c <= 4 ? c : 8 - c, sdir = c <= 4 ? 'clockwise' : 'anticlockwise';
       return { calc: false, parts: [
-        { q: 'You face ' + FULL[PTS[i]] + ' and turn ' + 45 * k + '° ' + (cw ? 'clockwise' : 'anticlockwise') + '. Which way do you face now?', a: FULL[PTS[a1]][0].toUpperCase() + FULL[PTS[a1]].slice(1), w: [45 * k + '° ÷ 45° = ' + k + ' steps', steps(i, k, cw)] },
-        { q: 'You face ' + FULL[PTS[s]] + ' and want to face ' + FULL[PTS[e]] + '. What is the smallest turn, and in which direction?', a: 45 * small + '° ' + sdir, w: ['Clockwise: ' + c + ' steps = ' + 45 * c + '°', 'Anticlockwise: ' + (8 - c) + ' steps = ' + 45 * (8 - c) + '°', 'The smaller one is ' + 45 * small + '° ' + sdir] },
+        { q: 'You face ' + FULL[PTS[i]] + ' and turn ' + 45 * k + '° ' + (cw ? 'clockwise' : 'anticlockwise') + '. Which way do you face now?', a: FULL[PTS[a1]][0].toUpperCase() + FULL[PTS[a1]].slice(1), w: [45 * k + '° ÷ 45° = ' + stp(k), steps(i, k, cw)] },
+        { q: 'You face ' + FULL[PTS[s]] + ' and want to face ' + FULL[PTS[e]] + '. What is the smallest turn, and in which direction?', a: 45 * small + '° ' + sdir, w: ['Clockwise: ' + stp(c) + ' = ' + 45 * c + '°', 'Anticlockwise: ' + stp(8 - c) + ' = ' + 45 * (8 - c) + '°', 'The smaller one is ' + 45 * small + '° ' + sdir] },
       ] };
     },
     extend: (r) => {
-      const i = r.int(0, 7), a = r.int(1, 6), b = r.int(1, 6), mid = turnTo(i, a, true), fin = turnTo(mid, b, false);
-      const net = a - b;
+      const i = r.int(0, 7), a = r.int(1, 6), b = r.not(1, 6, [a]), mid = turnTo(i, a, true), fin = turnTo(mid, b, false);
+      const net = a - b, big = Math.abs(net) > 4, sm = big ? 8 - Math.abs(net) : Math.abs(net);
+      const way = (cw) => (cw ? 'clockwise' : 'anticlockwise');
+      // the smallest single turn: more than 180° one way is less than 180° the other way
+      const single = net === 0 ? 'no turn (it faces the same way)' : sm === 4 ? '180° (clockwise or anticlockwise)' : 45 * sm + '° ' + way(big ? net < 0 : net > 0);
+      const overall = net === 0 ? 45 * a + '° − ' + 45 * b + '° = 0°' : 45 * Math.max(a, b) + '° − ' + 45 * Math.min(a, b) + '° = ' + 45 * Math.abs(net) + '° ' + way(net > 0);
       let s, e; do { s = r.int(0, 7); e = r.int(0, 7); } while (s === e);
       const c = (e - s + 8) % 8;
       return { calc: false, parts: [
-        { q: 'A robot faces ' + FULL[PTS[i]] + '. It turns ' + 45 * a + '° clockwise, then ' + 45 * b + '° anticlockwise. Which way does it face now? What single turn would do the same job?', a: FULL[PTS[fin]][0].toUpperCase() + FULL[PTS[fin]].slice(1) + '; ' + (net === 0 ? 'no turn (it faces the same way)' : 45 * Math.abs(net) + '° ' + (net > 0 ? 'clockwise' : 'anticlockwise')),
-          w: ['After the first turn: ' + FULL[PTS[mid]], 'After the second turn: ' + FULL[PTS[fin]], 'Overall: ' + 45 * a + '° − ' + 45 * b + '° = ' + (net === 0 ? '0°' : 45 * Math.abs(net) + '° ' + (net > 0 ? 'clockwise' : 'anticlockwise'))] },
-        { q: 'How many degrees is it from ' + FULL[PTS[s]] + ' to ' + FULL[PTS[e]] + ' turning clockwise? How many degrees turning anticlockwise?', a: 45 * c + '° clockwise; ' + 45 * (8 - c) + '° anticlockwise', w: ['Clockwise: ' + c + ' steps × 45° = ' + 45 * c + '°', 'The two turns make a full turn: 360° − ' + 45 * c + '° = ' + 45 * (8 - c) + '°'] },
+        { q: 'A robot faces ' + FULL[PTS[i]] + '. It turns ' + 45 * a + '° clockwise, then ' + 45 * b + '° anticlockwise. Which way does it face now? What is the smallest single turn that would do the same job?', a: FULL[PTS[fin]][0].toUpperCase() + FULL[PTS[fin]].slice(1) + '; ' + single,
+          w: ['After the first turn: ' + FULL[PTS[mid]], 'After the second turn: ' + FULL[PTS[fin]], 'Overall: ' + overall].concat(big ? ['The other way round is smaller: 360° − ' + 45 * Math.abs(net) + '° = ' + 45 * sm + '° ' + way(net < 0)] : []) },
+        { q: 'How many degrees is it from ' + FULL[PTS[s]] + ' to ' + FULL[PTS[e]] + ' turning clockwise? How many degrees turning anticlockwise?', a: 45 * c + '° clockwise; ' + 45 * (8 - c) + '° anticlockwise', w: ['Clockwise: ' + stp(c) + ' × 45° = ' + 45 * c + '°', 'The two turns make a full turn: 360° − ' + 45 * c + '° = ' + 45 * (8 - c) + '°'] },
       ] };
     },
   });
@@ -137,17 +150,18 @@
     support: (r) => {
       const A = r.shuffle([r.int(3, 8) * 10, r.int(10, 17) * 10, r.int(20, 33) * 10]);
       const a0 = A.map(() => r.int(0, 3) * 30 - 15);
-      return { q: 'Write whether each angle is acute, obtuse or reflex.', calc: false, a: A.map((v, i) => 'abc'[i] + ': ' + type(v)).join(',  '),
+      return { q: 'Write whether each angle is acute, obtuse or reflex. Then estimate the size of each angle.', calc: false, a: A.map((v, i) => 'abc'[i] + ': ' + type(v) + ', about ' + D(v)).join(';  ') + '  (accept estimates within 15°)',
         w: A.map((v, i) => 'abc'[i] + ' is ' + (v < 90 ? 'smaller than a right angle' : v < 180 ? 'bigger than a right angle but less than a straight line' : 'bigger than a straight line') + ': ' + type(v)),
         diagram: { w: 60, h: 25, draw: (d) => A.forEach((v, i) => { oneAngle(d, [10 + 20 * i, 10.5], a0[i], v, 8.5, '', { r: 3.4 }); lab(d, '**' + 'abc'[i] + '**', 10 + 20 * i, 23); }) } };
     },
     core: (r) => {
-      const vals = r.shuffle([r.int(5, 85), r.int(95, 175), r.int(185, 355), r.pick([90, r.int(5, 85), r.int(95, 175)])]);
+      let vals, tries = 0; do { vals = r.shuffle([r.int(5, 85), r.int(95, 175), r.int(185, 355), r.pick([90, r.int(5, 85), r.int(95, 175)])]); } while (new Set(vals).size < 4 && ++tries < 100);
+      if (new Set(vals).size < 4) vals = r.shuffle([40, 90, 135, 250]);
       const sorted = vals.slice().sort((a, b) => a - b);
       const h = r.pick([1, 2, 3, 4, 5, 7, 8, 9, 10, 11]), big = 30 * h, small = Math.min(big, 360 - big);
       return { calc: false, parts: [
         { q: 'Put these angles in order, smallest first, and name each type: ' + vals.map(D).join(',  '), a: sorted.map((v) => D(v) + ' (' + type(v) + ')').join(', '), w: sorted.map((v) => D(v) + ' is ' + why(v)) },
-        { q: 'What is the smaller angle between the hands of a clock at ' + h + ' o\'clock? What type of angle is it?', a: D(small) + ', ' + type(small), w: ['Each hour is 360° ÷ 12 = 30°', (h <= 6 ? h : 12 - h) + ' hours apart: ' + (h <= 6 ? h : 12 - h) + ' × 30° = ' + D(small), D(small) + ' is ' + why(small)] },
+        { q: 'What is the smaller angle between the hands of a clock at ' + h + ' o\'clock? What type of angle is it?', a: D(small) + ', ' + type(small), w: ['Each hour is 360° ÷ 12 = 30°', (h === 1 || h === 11 ? '1 hour' : (h <= 6 ? h : 12 - h) + ' hours') + ' apart: ' + (h <= 6 ? h : 12 - h) + ' × 30° = ' + D(small), D(small) + ' is ' + why(small)] },
       ] };
     },
     extend: (r) => {
@@ -215,6 +229,9 @@
     },
   });
 
+  /** does a triangle (points in cm, first side along the bottom) fit the blank drawing box? */
+  const fitsBox = (pts) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return Math.max(...xs) - Math.min(...xs) <= 6.4 && Math.max(...ys) - Math.min(...ys) <= 4.3; };
+
   /* ---------- 5.13.04 drawing angles ---------- */
   topic('5.13.04', {
     title: 'Drawing angles accurately',
@@ -241,7 +258,8 @@
       ] };
     },
     extend: (r) => {
-      const a = r.int(4, 8), c = r.int(4, 8), B = r.int(6, 24) * 5;
+      let a, c, B, tries = 0; do { a = r.int(3, 6); c = r.int(3, 6); B = r.int(6, 24) * 5; } while (!fitsBox([[0, 0], [a, 0], [c * Math.cos(rad(B)), c * Math.sin(rad(B))]]) && ++tries < 200);
+      if (tries >= 200) { a = 5; c = 4; B = 60; }
       const AC = Math.sqrt(a * a + c * c - 2 * a * c * Math.cos(rad(B)));
       const R = r.int(41, 66) * 5;
       return { calc: false, parts: [
@@ -261,18 +279,20 @@
       '**One side and two angles**: draw the side, measure an angle at each end, extend the lines until they meet.',
       'Leave your construction lines. Check: the angles add up to **180°**.',
     ],
-    example: { q: 'Construct triangle ABC with AB = 7 cm, angle A = 40° and angle B = 65°. What should angle C measure?', steps: ['Sketch, then draw AB exactly 7 cm long.', 'Measure 40° at A and 65° at B. Draw long lines until they cross at C.', 'Check: C = 180° − 40° − 65° = 75°'], a: 'Angle C should measure 75°' },
+    example: { q: 'Construct triangle ABC with AB = 6 cm, angle A = 40° and angle B = 65°. What should angle C measure?', steps: ['Sketch, then draw AB exactly 6 cm long.', 'Measure 40° at A and 65° at B. Draw long lines until they cross at C.', 'Check: C = 180° − 40° − 65° = 75°'], a: 'Angle C should measure 75°' },
     tips: ['The **included** angle must be between the two sides you are given.', 'Draw the lines from each end long enough to cross.'],
     support: (r) => {
-      let A, B; do { A = r.int(6, 14) * 5; B = r.int(6, 14) * 5; } while (A === B);
-      const c = r.int(5, 9), t = sides(c, A, B);
+      let A, B, c, t, tries = 0;
+      do { A = r.int(6, 14) * 5; B = r.int(6, 14) * 5; c = r.int(3, 6); t = sides(c, A, B); } while ((A === B || !fitsBox([[0, 0], [c, 0], [t.b * Math.cos(rad(A)), t.b * Math.sin(rad(A))]])) && ++tries < 200);
+      if (tries >= 200) { A = 40; B = 60; c = 5; t = sides(c, A, B); }
       return { q: 'Construct triangle ABC with AB = ' + c + ' cm, angle A = ' + D(A) + ' and angle B = ' + D(B) + '.', calc: false, parts: [
         { q: 'What should angle C measure?', a: D(t.C), w: ['180° − ' + D(A) + ' − ' + D(B) + ' = ' + D(t.C)] },
         { q: 'Measure AC on your drawing.', a: 'AC ≈ ' + r1(t.b) + ' cm (accept ± 0.2 cm)', w: ['Draw AB = ' + c + ' cm, measure ' + D(A) + ' at A and ' + D(B) + ' at B, extend until the lines meet at C.'] },
       ] };
     },
     core: (r) => {
-      const p = r.int(4, 8), q = r.int(4, 8), A = r.int(8, 22) * 5;
+      let p, q, A, tries = 0; do { p = r.int(3, 6); q = r.int(3, 6); A = r.int(8, 22) * 5; } while (!fitsBox([[0, 0], [p, 0], [q * Math.cos(rad(A)), q * Math.sin(rad(A))]]) && ++tries < 200);
+      if (tries >= 200) { p = 5; q = 4; A = 60; }
       const BC = Math.sqrt(p * p + q * q - 2 * p * q * Math.cos(rad(A)));
       const cosB = (p * p + BC * BC - q * q) / (2 * p * BC), B = deg(Math.acos(cosB));
       return { q: 'Construct triangle ABC with AB = ' + p + ' cm, AC = ' + q + ' cm and angle BAC = ' + D(A) + '.', calc: false, parts: [
@@ -282,8 +302,9 @@
     },
     extend: (r) => {
       let x, y; do { x = r.int(16, 22) * 5; y = r.int(14, 20) * 5; } while (x + y <= 180);
-      let A, B; do { A = r.int(6, 16) * 5; B = r.int(6, 16) * 5; } while (A === B || 180 - A - B >= Math.max(A, B) || 180 - A - B < 25);
-      const c = r.int(5, 8), t = sides(c, A, B);
+      let A, B, c, t, tries = 0;
+      do { A = r.int(6, 16) * 5; B = r.int(6, 16) * 5; c = r.int(3, 6); t = sides(c, A, B); } while ((A === B || t.C >= Math.max(A, B) || t.C < 25 || !fitsBox([[0, 0], [c, 0], [t.b * Math.cos(rad(A)), t.b * Math.sin(rad(A))]])) && ++tries < 300);
+      if (tries >= 300) { A = 50; B = 70; c = 5; t = sides(c, A, B); }
       const opts = [{ n: 'QR', v: t.a, ang: A, at: 'P' }, { n: 'PR', v: t.b, ang: B, at: 'Q' }, { n: 'PQ', v: c, ang: t.C, at: 'R' }].sort((u, v) => v.v - u.v);
       const L = opts[0];
       return { calc: false, parts: [
@@ -300,7 +321,10 @@
       As.push(360 - As[0] - As[1] - As[2]);
       if (As[3] < 60 || As[3] > 140) continue;
       const P = quadPts(As, 0.7 + 0.6 * r.next());
-      if (P) return { As, P };
+      if (!P) continue;
+      const S = P.map(fit([P], 46, 36, 6)); // as drawn: the four angle labels must not collide
+      if (clash(S.map((V, i) => angPos(V, S[(i + 3) % 4], S[(i + 1) % 4])))) continue;
+      return { As, P };
     }
   }
   topic('5.13.06', {
@@ -335,7 +359,10 @@
       diagram: { w: 46, h: 36, draw: (d) => { const T = fit([Q.P], 46, 36, 6); polyAngles(d, Q.P.map(T), lab4); } } };
     },
     extend: (r) => {
-      let A, B; do { A = r.int(35, 85); B = r.int(40, 100); } while (A + B > 150);
+      // as drawn: the labels at A, b, c and the outside angle must not collide
+      const crowded = (A, B) => { const T = triPts(A, B), Tf = fit([T, [[1.45, 0]]], 50, 32, 5), S = T.map(Tf), X = Tf([1.45, 0]); return clash([angPos(S[0], S[1], S[2]), angPos(S[1], S[2], S[0]), angPos(S[2], S[0], S[1]), angPos(S[1], X, S[2])]); };
+      let A, B, tries = 0; do { A = r.int(35, 85); B = r.int(40, 100); } while ((A + B > 150 || crowded(A, B)) && ++tries < 300);
+      if (tries >= 300) { A = 50; B = 60; }
       const e = 180 - B, C = 180 - A - B;
       const k = r.int(25, 60), m = r.int(80, 120), y = (360 - k - m) / 2;
       const ok = Number.isInteger(y);
@@ -386,7 +413,7 @@
     },
     core: (r) => {
       const p = r.int(60, 150), q = r.int(60, 150), x = 360 - p - q;
-      const e = r.int(50, 100), m = 360 - 3 * e;
+      const e = r.not(50, 100, [90]), m = 360 - 3 * e; // not 90°, or all four angles would be equal
       const a0 = r.int(0, 60);
       return { q: 'Not drawn accurately.', calc: false, parts: [
         { q: 'Find the angle marked x.', a: 'x = ' + D(x) + ' (angles at a point add up to 360°)', w: [p + ' + ' + q + ' + x = 360', (p + q) + ' + x = 360, so x = 360 − ' + (p + q) + ' = ' + x] },
