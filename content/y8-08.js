@@ -4,7 +4,6 @@
   const n = F.n, ex = F.expr;
 
   /* A ruled table for a diagram: rows of cell strings, first column bold. */
-  const under = (t) => Object.assign(t, { under: true });
   const table = (rows, lw = 18, cw = 7, rh = 5.5, size = 8) => {
     const nc = rows[0].length - 1, W = lw + cw * nc, H = rh * rows.length;
     return {
@@ -25,22 +24,53 @@
   const blanks = (r, len, k) => r.shuffle(range(1, len - 1)).slice(0, k);
   const PAPER = '';
   const pts = (xs, ys) => xs.map((x, i) => '(' + n(x) + ', ' + n(ys[i]) + ')').join(', ');
+  const FAINT = [205, 210, 218];
+
+  /** a label on a white patch, so a curve drawn underneath never strikes through it */
+  const tag = (d, s, x, y, o = {}) => {
+    const size = o.size || 6, w = String(s).length * size * 0.21 + 0.6, h = size * 0.36 + 0.3;
+    const x0 = o.align === 'right' ? x - w + 0.3 : o.align === 'left' ? x - 0.3 : x - w / 2;
+    d.poly([[x0, y - h / 2], [x0 + w, y - h / 2], [x0 + w, y + h / 2], [x0, y + h / 2]], { fill: [255, 255, 255], color: [255, 255, 255], w: 0.01 });
+    d.text(s, x, y, Object.assign({ size }, o));
+  };
+
+  /* ---------- printed axes for pupils to plot on ----------
+     A 68 (or o.w) × 50 mm diagram beside the parts: an optional table at the top, then a grid with numbered axes
+     that covers every point the question needs (x from xmin to xmax, y from ymin to ymax, 0 included). */
+  function plotDiagram(o) {
+    const AW = o.w || 68, AH = 50, tblH = o.tbl ? o.tbl.h : 0;
+    const xmin = Math.min(0, o.xmin), xmax = Math.max(0, o.xmax), ymin = Math.min(0, o.ymin), ymax = Math.max(0, o.ymax);
+    const gx = 7, gw = AW - gx - 4, gy = tblH + (o.tbl ? 4.5 : 3.5), gh = AH - gy - (ymin === 0 ? 4 : 1);
+    const sx = gw / (xmax - xmin), sy = gh / (ymax - ymin);
+    const X = (x) => gx + (x - xmin) * sx, Y = (y) => gy + (ymax - y) * sy;
+    return {
+      w: AW, h: AH, sx, sy,
+      draw: (d) => {
+        if (o.tbl) o.tbl.draw(d);
+        if (sx >= 7) for (let x = xmin + 0.5; x < xmax; x++) d.line(X(x), Y(ymax), X(x), Y(ymin), { color: FAINT, w: 0.08 });
+        if (sy >= 7) for (let y = ymin + 0.5; y < ymax; y++) d.line(X(xmin), Y(y), X(xmax), Y(y), { color: FAINT, w: 0.08 });
+        for (let x = xmin; x <= xmax; x++) d.line(X(x), Y(ymax), X(x), Y(ymin), { color: FAINT, w: 0.15 });
+        for (let y = ymin; y <= ymax; y++) d.line(X(xmin), Y(y), X(xmax), Y(y), { color: FAINT, w: 0.15 });
+        d.line(X(xmin), Y(0), X(xmax), Y(0), { w: 0.35 }); d.line(X(0), Y(ymin), X(0), Y(ymax), { w: 0.35 });
+        const xs = sx < 4 ? 2 : 1, ys = sy < 3.6 ? 2 : 1;
+        for (let x = Math.ceil(xmin / xs) * xs; x <= xmax; x += xs) if (x !== 0) tag(d, n(x), X(x), Y(0) + 2.1);
+        for (let y = Math.ceil(ymin / ys) * ys; y <= ymax; y += ys) if (y !== 0) tag(d, n(y), X(0) - 1, Y(y), { align: 'right' });
+        d.text('0', X(0) - 1, Y(0) + 2.1, { size: 6, align: 'right' });
+        d.text('x', X(xmax) + 2, Y(0), { size: 7 }); d.text('y', X(0), Y(ymax) - 2.2, { size: 7 });
+      },
+    };
+  }
 
   /* ---------- curve on a grid (for reading solutions) ---------- */
   function curveGraph(f, x0, x1, y0, y1, extra = []) {
     const ux = 8, uy = 3.5, left = 6, top = 2;
     const X = (x) => left + (x - x0) * ux, Y = (y) => top + (y1 - y) * uy;
-    const FAINT = [205, 210, 218];
     return {
       w: left + (x1 - x0) * ux + 4, h: top + (y1 - y0) * uy + 6,
       draw: (d) => {
         for (let x = x0; x <= x1 + 1e-9; x += 0.5) d.line(X(x), Y(y0), X(x), Y(y1), { w: Number.isInteger(x) ? 0.15 : 0.08, color: FAINT });
         for (let y = y0; y <= y1; y++) d.line(X(x0), Y(y), X(x1), Y(y), { w: 0.15, color: FAINT });
         d.line(X(x0), Y(0), X(x1), Y(0), { w: 0.3 }); d.line(X(0), Y(y0), X(0), Y(y1), { w: 0.3 });
-        for (let x = x0; x <= x1; x++) if (x !== 0) d.text(n(x), X(x), Y(0) + 2.2, { size: 6 });
-        for (let y = y0; y <= y1; y++) if (y !== 0 && y % 2 === 0) d.text(n(y), X(0) - 1, Y(y), { size: 6, align: 'right' });
-        d.text('0', X(0) - 1, Y(0) + 2.2, { size: 6, align: 'right' });
-        d.text('x', X(x1) + 2, Y(0), { size: 7 }); d.text('y', X(0) + 1, Y(y1) + 0.5, { size: 7, align: 'left' });
         // curve, split where it leaves the box
         let seg = [];
         const flush = () => { if (seg.length > 1) d.poly(seg, { open: true, w: 0.5 }); seg = []; };
@@ -50,6 +80,11 @@
         }
         flush();
         extra.forEach(([ya]) => d.line(X(x0), Y(ya), X(x1), Y(ya), { w: 0.4, dash: true }));
+        // axis numbers last, on white patches, so the curve never runs through them
+        for (let x = x0; x <= x1; x++) if (x !== 0) tag(d, n(x), X(x), Y(0) + 2.2);
+        for (let y = y0; y <= y1; y++) if (y !== 0 && y % 2 === 0) tag(d, n(y), X(0) - 1, Y(y), { align: 'right' });
+        tag(d, '0', X(0) - 1, Y(0) + 2.2, { align: 'right' });
+        d.text('x', X(x1) + 2, Y(0), { size: 7 }); tag(d, 'y', X(0) + 1, Y(y1) + 0.5, { size: 7, align: 'left' });
       },
     };
   }
@@ -70,40 +105,48 @@
     },
     tips: ['Work inside the bracket **before** squaring: (−3 + 1)^2 = (−2)^2 = 4.', 'A negative squared is positive, but 7 − (x + 1)^2 can still be negative.'],
     support: (r) => {
-      const c = r.int(1, 6) * r.sign(), xs = range(-3, 3), sq = xs.map((x) => x * x), ys = sq.map((s) => s + c);
+      // c from −6 to 1 keeps y (and 0) within 10 units, so the printed axes are big enough to plot on
+      const c = r.pick([-6, -5, -4, -3, -2, -1, 1]), xs = range(-3, 3), sq = xs.map((x) => x * x), ys = sq.map((s) => s + c);
       const bl = blanks(r, 7, 4);
+      const tbl = table([['x'].concat(xs.map(n)), ['x^2'].concat(sq.map((v, i) => (bl.includes(i) ? '' : n(v)))), ['y'].concat(ys.map((v, i) => (bl.includes(i) ? '' : n(v))))], 12, 7.5, 4.5, 7.5);
       return {
         q: 'Here is a table of values for y = x^2 ' + F.signed(c) + '.',
-        diagram: under(table([['x'].concat(xs.map(n)), ['x^2'].concat(sq.map((v, i) => (bl.includes(i) ? '' : n(v)))), ['y'].concat(ys.map((v, i) => (bl.includes(i) ? '' : n(v))))])),
+        diagram: plotDiagram({ tbl, xmin: -3, xmax: 3, ymin: Math.min(...ys), ymax: Math.max(...ys) }),
         parts: [
           { q: 'Complete the table.', a: 'y: ' + ys.map(n).join(', '), w: ['x^2: ' + sq.join(', ')] },
-          { q: 'Plot the graph on the grid and write down the minimum point.' + PAPER, a: 'U-shaped curve through ' + pts(xs, ys) + ';  minimum (0, ' + n(c) + ')' },
+          { q: 'Plot the graph on the grid and write down the minimum point.' + PAPER, grid: 'dots', a: 'U-shaped curve through ' + pts(xs, ys) + ';  minimum (0, ' + n(c) + ')' },
         ],
       };
     },
     core: (r) => {
-      const a = r.int(1, 3) * r.sign(), k = r.int(5, 12), down = r.chance(0.6);
+      // k up to 9 keeps y (and 0) within 9 units, so the printed axes are big enough; never the worked example, 7 − (x + 1)^2
+      let a, k, down, tries = 0;
+      do { a = r.int(1, 3) * r.sign(); k = r.int(5, 9); down = r.chance(0.6); } while (down && k === 7 && a === 1 && ++tries < 50);
       const v = -a, xs = range(v - 3, v + 3), inner = xs.map((x) => x + a), sq = inner.map((t) => t * t);
       const ys = sq.map((s) => (down ? k - s : s - k));
       const eq = down ? 'y = ' + k + ' − ' + '(' + ex([[1, 'x'], [a, '']]) + ')^2' : 'y = (' + ex([[1, 'x'], [a, '']]) + ')^2 − ' + k;
       const bl = blanks(r, 7, 4);
       return {
         q: 'Here is a table of values for ' + eq + '.',
-        diagram: under(table([['x'].concat(xs.map(n)), [ex([[1, 'x'], [a, '']])].concat(inner.map(n)), ['(' + ex([[1, 'x'], [a, '']]) + ')^2'].concat(sq.map((s, i) => (bl.includes(i) ? '' : n(s)))), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : n(y))))], 18, 7, 5)),
+        diagram: plotDiagram({ tbl: table([['x'].concat(xs.map(n)), [ex([[1, 'x'], [a, '']])].concat(inner.map(n)), ['(' + ex([[1, 'x'], [a, '']]) + ')^2'].concat(sq.map((s, i) => (bl.includes(i) ? '' : n(s)))), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : n(y))))], 18, 7, 4, 7.5),
+          xmin: xs[0], xmax: xs[6], ymin: Math.min(...ys), ymax: Math.max(...ys) }),
         parts: [
           { q: 'Complete the table.', a: 'y: ' + ys.map(n).join(', '), w: ['e.g. x = ' + n(xs[0]) + ':  (' + n(inner[0]) + ')^2 = ' + sq[0] + ',  y = ' + n(ys[0])] },
-          { q: 'Draw the graph and write down the ' + (down ? 'maximum' : 'minimum') + ' point and the line of symmetry.' + PAPER, a: (down ? '∩' : 'U') + '-shaped curve;  ' + (down ? 'maximum' : 'minimum') + ' point (' + n(v) + ', ' + n(down ? k : -k) + '),  line of symmetry x = ' + n(v) },
+          { q: 'Draw the graph on the grid and write down the ' + (down ? 'maximum' : 'minimum') + ' point and the line of symmetry.' + PAPER, grid: 'dots', a: (down ? '∩' : 'U') + '-shaped curve;  ' + (down ? 'maximum' : 'minimum') + ' point (' + n(v) + ', ' + n(down ? k : -k) + '),  line of symmetry x = ' + n(v) },
         ],
       };
     },
     extend: (r) => {
-      const a = r.int(-2, 2), c = r.int(5, 8); // √c is between 2 and 3, so the crossing is inside the table (x up to a + 3)
+      // √c is between 2 and 3, so the crossing is inside the table (x up to a + 3); never the worked example, 7 − (x + 1)^2
+      let a, c, tries = 0;
+      do { a = r.int(-2, 2); c = r.int(5, 8); } while (a === -1 && c === 7 && ++tries < 50);
       const xs = range(a - 3, a + 3), ys = xs.map((x) => c - (x - a) * (x - a));
       const eq = 'y = ' + c + ' − ' + (a === 0 ? 'x^2' : '(' + ex([[1, 'x'], [-a, '']]) + ')^2');
       const root = a + Math.sqrt(c), lo = Math.floor(root);
       return {
+        diagram: plotDiagram({ w: 50, xmin: a - 3, xmax: a + 3, ymin: c - 9, ymax: c }),
         parts: [
-          { q: 'Make a table of values for ' + eq + ', for x = ' + n(a - 3) + ' to ' + n(a + 3) + '. Draw the graph.', a: 'y: ' + ys.map(n).join(', ') + ';  ∩-shaped curve', w: ['e.g. x = ' + n(a + 3) + ':  ' + c + ' − 3^2 = ' + n(c - 9)] },
+          { q: 'Draw the graph of ' + eq + ' for x\u00a0=\u00a0' + n(a - 3) + ' to ' + n(a + 3) + '.', grid: 'dots', a: 'y: ' + ys.map(n).join(', ') + ';  ∩-shaped curve', w: ['e.g. x = ' + n(a + 3) + ':  ' + c + ' − 3^2 = ' + n(c - 9)] },
           { q: 'Write down the maximum point and the line of symmetry.', a: 'Maximum (' + n(a) + ', ' + c + '),  line of symmetry x = ' + n(a) },
           { q: 'Between which two whole numbers is the right-hand x-axis crossing? Explain.', a: 'Between ' + n(lo) + ' and ' + n(lo + 1) + ': y changes sign from ' + n(c - (lo - a) ** 2) + ' to ' + n(c - (lo + 1 - a) ** 2), w: ['x = ' + n(lo) + ': y = ' + n(c - (lo - a) ** 2), 'x = ' + n(lo + 1) + ': y = ' + n(c - (lo + 1 - a) ** 2)] },
         ],
@@ -112,12 +155,13 @@
   });
 
   /* x-values (divisors of k) for y = k/x tables */
-  const RECIP = { 4: [0.5, 1, 2, 4], 6: [1, 2, 3, 6], 8: [1, 2, 4, 8], 10: [1, 2, 5, 10], 12: [2, 3, 4, 6] };
+  // (not 6: that is the worked example; each keeps x and y within ±6 so the printed axes are big enough)
+  const RECIP = { 2: [0.5, 1, 2, 4], 3: [0.5, 1, 1.5, 3], 12: [2, 3, 4, 6] };
 
   topic('8.08.02', {
     title: 'Reciprocal graphs',
     notes: [
-      'A reciprocal graph has equation y = {k|x} (y = k ÷ x). For every point, **x × y = k**.',
+      'A reciprocal graph has equation y\u00a0=\u00a0{k|x} (y\u00a0=\u00a0k\u00a0÷\u00a0x). For every point, **x × y = k**.',
       'There is **no point at x = 0**, because you cannot divide by 0.',
       'The graph has **two separate branches**. For y = {6|x} they are in the top-right and bottom-left.',
       'The curves get closer and closer to the axes but **never touch** them.',
@@ -130,26 +174,27 @@
     },
     tips: ['Do **not** join the two branches across x = 0.', 'Check each point: x × y should always equal k.'],
     support: (r) => {
-      const k = r.pick([6, 8, 10, 12]), xs = { 6: [0.5, 1, 2, 3, 6], 8: [0.5, 1, 2, 4, 8], 10: [0.5, 1, 2, 5, 10], 12: [1, 2, 3, 4, 6, 12] }[k];
-      const ys = xs.map((x) => k / x), bl = blanks(r, xs.length, Math.min(3, xs.length - 1));
+      // x and y stay within 0 to 10, so the printed axes are big enough (not 6: that is the worked example)
+      const k = r.pick([4, 8, 10]), xs = { 4: [0.5, 1, 2, 4, 8], 8: [1, 2, 4, 8], 10: [1, 2, 4, 5, 10] }[k];
+      const ys = xs.map((x) => k / x), bl = blanks(r, xs.length, 3);
       return {
         q: 'Here is a table of values for y = {' + k + '|x}.',
-        diagram: under(table([['x'].concat(xs), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : y)))], 10, 7)),
+        diagram: plotDiagram({ tbl: table([['x'].concat(xs), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : y)))], 10, 7), xmin: 0, xmax: Math.max(...xs), ymin: 0, ymax: Math.max(...ys) }),
         parts: [
-          { q: 'Complete the table. Plot the points and join them with a smooth curve.' + PAPER, a: 'y: ' + ys.join(', ') + ';  smooth curve through ' + pts(xs, ys), w: xs.filter((_, i) => bl.includes(i)).map((x) => k + ' ÷ ' + x + ' = ' + k / x) },
+          { q: 'Complete the table. Plot the points on the grid and join them with a smooth curve.' + PAPER, grid: 'dots', a: 'y: ' + ys.join(', ') + ';  smooth curve through ' + pts(xs, ys), w: xs.filter((_, i) => bl.includes(i)).map((x) => k + ' ÷ ' + x + ' = ' + k / x) },
           { q: 'Why is x = 0 not in the table?', a: 'You cannot divide by 0, so there is no y value when x = 0.' },
         ],
       };
     },
     core: (r) => {
-      const k = r.pick([4, 6, 8, 10, 12]), pos = RECIP[k], xs = pos.slice().reverse().map((x) => -x).concat(pos);
-      const ys = xs.map((x) => k / x), bl = blanks(r, 8, 4);
+      const k = r.pick([2, 3, 12]), pos = RECIP[k], xs = pos.slice().reverse().map((x) => -x).concat(pos);
+      const ys = xs.map((x) => k / x), bl = blanks(r, 8, 4), M = Math.max(...ys);
       return {
         q: 'Here is a table of values for y = {' + k + '|x}.',
-        diagram: under(table([['x'].concat(xs.map(n)), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : n(y))))], 8, 7.5)),
+        diagram: plotDiagram({ tbl: table([['x'].concat(xs.map(n)), ['y'].concat(ys.map((y, i) => (bl.includes(i) ? '' : n(y))))], 8, 7.2, 5, 7.5), xmin: xs[0], xmax: xs[7], ymin: -M, ymax: M }),
         parts: [
           { q: 'Complete the table.', a: 'y: ' + ys.map(n).join(', '), w: ['e.g. ' + k + ' ÷ ' + F.b(xs[bl[0]]) + ' = ' + n(ys[bl[0]])] },
-          { q: 'Draw the graph for x from ' + n(xs[0]) + ' to ' + xs[7] + '. Which quadrants is it in?' + PAPER, a: 'Two separate curves (not joined across x = 0), in the top-right and bottom-left quadrants' },
+          { q: 'Draw the graph on the grid for x from ' + n(xs[0]) + ' to ' + xs[7] + '. Which quadrants is it in?' + PAPER, grid: 'dots', a: 'Two separate curves (not joined across x = 0), in the top-right and bottom-left quadrants' },
         ],
       };
     },

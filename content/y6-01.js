@@ -17,13 +17,13 @@
     for (let v = o.y0; v <= o.y1 + e; v += 1) d.line(o.x, Y(v), o.x + o.w, Y(v), { color: FAINT, w: 0.15 });
     const ax = Y(0), ay = X(0);
     d.line(o.x, ax, o.x + o.w, ax, { w: 0.4 }); d.line(ay, o.y, ay, o.y + o.h, { w: 0.4 });
-    for (let v = o.x0; v <= o.x1 + e; v += 1) { if (!v) continue; d.line(X(v), ax, X(v), ax + 0.8, { w: 0.3 }); d.text(n(v), X(v), ax + 2.3, { size: fs }); }
-    for (let v = o.y0; v <= o.y1 + e; v += 1) { if (!v) continue; d.line(ay - 0.8, Y(v), ay, Y(v), { w: 0.3 }); d.text(n(v), ay - 1.2, Y(v), { size: fs, align: 'right' }); }
+    for (let v = o.x0; v <= o.x1 + e; v += 1) { if (!v) continue; d.line(X(v), ax, X(v), ax + 0.8, { w: 0.3 }); d.text(n(v), X(v) - (v < 0 ? 0.6 : 0), ax + 2.3, { size: fs }); }
+    for (let v = o.y0; v <= o.y1 + e; v += 1) { if (!v) continue; d.line(ay - 0.8, Y(v), ay, Y(v), { w: 0.3 }); d.text(n(v), ay - 1.2, Y(v) + (v === -1 ? 0.6 : 0), { size: fs, align: 'right' }); }
     d.text('x', o.x + o.w + 1.2, ax, { size: 7, align: 'left' });
     d.text('y', ay, o.y - 2, { size: 7 });
     return { X, Y, o };
   }
-  const G5 = { x: 5, y: 4, w: 34, h: 34, x0: -5, x1: 5, y0: -5, y1: 5 };
+  const G5 = { x: 5, y: 4, w: 44, h: 44, x0: -5, x1: 5, y0: -5, y1: 5, fs: 6 };
   const dot = (d, g, p, lab) => { d.circle(g.X(p[0]), g.Y(p[1]), 0.6, { fill: [30, 30, 30] }); d.text(lab, g.X(p[0]) + 1.5, g.Y(p[1]) - 1.5, { size: 7, bold: true, align: 'left' }); };
   const gridDiagram = (G, extra) => ({ w: G.x + G.w + 4, h: G.y + G.h + 1, draw: (d) => { const g = axes(d, G); if (extra) extra(d, g); } });
   const quad = (x, y) => (x > 0 ? (y > 0 ? '1st' : '4th') : (y > 0 ? '2nd' : '3rd'));
@@ -88,7 +88,7 @@
       steps: ['(−3, 2) and (1, 2) are level, so each side is 1 − (−3) = 4 units', '(1, −2) is 4 units below (1, 2), which fits', 'The missing vertex is 4 units below (−3, 2): (−3, 2 − 4)'],
       a: '(−3, −2), in the 3rd quadrant;  each side is 4 units',
     },
-    tips: ['Keep the order (x, y) and the minus signs: (−1, 4) is 1 left and 4 up, but (4, −1) is 4 right and 1 down.', 'Count from the **origin**, not from the last point you plotted.'],
+    tips: ['Keep the order (x, y) and the minus signs: (−1, 4) is 1 left and 4 up, but (4, −1) is 4 right and 1 down.', 'Count from the **origin**, not from the last point you plotted.', 'Midpoint of a level line: add the two x values and ÷ 2, e.g. (−2 + 4) ÷ 2 = 1. y stays the same.'],
     support: (r) => {
       const qs = r.shuffle([1, 2, 3, 4]), A = inQuad(r, qs[0], 4, 2), B = inQuad(r, qs[1], 4, 2), C = inQuad(r, qs[2], 4, 2), P = inQuad(r, qs[3], 5);
       return { q: 'Look at the points A, B and C on the grid.', diagram: gridDiagram(G5, (d, g) => { dot(d, g, A, 'A'); dot(d, g, B, 'B'); dot(d, g, C, 'C'); }), calc: false, parts: [
@@ -112,7 +112,7 @@
       const A = [ax, ay], B = [ax + s, ay], C = [ax + s, ay + (up ? s : -s)], D = [ax, ay + (up ? s : -s)];
       return { q: 'A = ' + pt(...A) + ' and B = ' + pt(...B) + ' are two corners of a square ABCD. C and D are ' + (up ? 'above' : 'below') + ' the line AB.', calc: false, parts: [
         { q: 'Find the coordinates of C and D.', a: 'C ' + pt(...C) + ',  D ' + pt(...D), w: ['Side AB = ' + n(B[0]) + ' − ' + b(A[0]) + ' = ' + s, 'Go ' + s + (up ? ' up' : ' down') + ' from B and from A: y = ' + n(ay) + (up ? ' + ' : ' − ') + s + ' = ' + n(C[1])] },
-        { q: 'M is the midpoint of AB. Find the coordinates of M.', a: pt(ax + s / 2, ay), w: ['Halfway across: ' + n(ax) + ' + ' + s / 2 + ' = ' + n(ax + s / 2) + ';  y stays ' + n(ay)] },
+        { q: 'M is the midpoint of AB. Find the coordinates of M.', a: pt(ax + s / 2, ay), w: ['Halfway across: (' + n(ax) + ' + ' + b(ax + s) + ') ÷ 2 = ' + n(ax + s / 2) + ';  y stays ' + n(ay)] },
       ] };
     },
   });
@@ -130,7 +130,7 @@
       steps: ['Weeks go across; height goes up to 16 cm', 'Plot crosses at (0, 2), (1, 5), (2, 9) ...', 'Join with a ruler, label the axes, add a title'],
       a: 'Lines rising from 2 cm to 14 cm',
     },
-    tips: ['Every step on an axis must be the same size: 0, 10, 20, 30, not 0, 10, 20, 40.'],
+    tips: ['Every step on an axis must be the same size: 0, 10, 20, 30, not 0, 10, 20, 40.', 'To estimate between two points, read from the line halfway between them.'],
     support: (r) => {
       const T = temps(r, 5), xt = HOURS(r.int(8, 10), 5);
       return { q: 'The table shows the temperature in a garden.\nTime:   ' + xt.join('   ') + '\nTemp (°C):   ' + T.ys.join('      '), diagram: chartDiagram({ xt, y1: 30, gy: 2, ly: 10, ys: null, xl: 'Time', yl: 'Temperature (°C)' }), calc: false, parts: [
@@ -234,8 +234,9 @@
     title: 'Interpreting line graphs',
     notes: [
       'To read a value: go **up** from the horizontal axis to the line, then **across** to the vertical axis.',
-      'A **steep** line shows a fast change. A **flat** line shows no change.',
-      'Reading between points is **interpolation**. Rate of change = change ÷ time taken.',
+      'First describe the **trend**: increasing, decreasing or constant. A **steep** line shows a fast change. A **flat** line shows no change.',
+      'Reading between points is **interpolation**. Going beyond the data is **extrapolation**: only an estimate.',
+      'Rate of change = change ÷ time taken.',
     ],
     example: {
       q: 'Describe this cycle ride.',

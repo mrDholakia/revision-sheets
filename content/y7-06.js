@@ -4,7 +4,7 @@
   const n = F.n, fr = F.frac;
   const pct = (a, b) => n(F.round((100 * a) / b, 2)) + '%';
   const dec = (a, b) => n(F.round(a / b, 4));
-  const word = (a, b) => (a === 0 ? 'impossible' : a === b ? 'certain' : 2 * a === b ? 'even chance' : 2 * a < b ? 'unlikely' : 'likely');
+  const word = (a, b) => (a === 0 ? 'impossible' : a === b ? 'certain' : 2 * a === b ? 'even chance' : 2 * a < b ? 'unlikely' : 5 * a >= 4 * b ? 'very likely' : 'likely');
   const COLS = ['red', 'blue', 'green', 'yellow', 'white', 'black'];
   const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
 
@@ -43,7 +43,7 @@
   function tree(d, p1, p2, o = {}) {
     const W = o.w || 58, H = o.h || 38, rx = 1, ry = H / 2, ax = W * 0.42, bx = W * 0.9;
     const y1 = [H * 0.25, H * 0.75], y2 = [[H * 0.08, H * 0.42], [H * 0.58, H * 0.92]];
-    const lab = ['R', 'B'], t2 = o.t2 || 0.5, off2 = o.off2 || 2.4;
+    const lab = ['R', 'B'], t2 = o.t2 || 0.5, off2 = o.off2 || 2.4, off2lo = o.off2lo || off2 + 1;
     for (let i = 0; i < 2; i++) {
       d.line(rx, ry, ax - 2.5, y1[i], { w: 0.35 });
       d.text(lab[i], ax - 0.6, y1[i], { size: 7.5, bold: true });
@@ -51,7 +51,7 @@
       for (let j = 0; j < 2; j++) {
         d.line(ax + 1.5, y1[i], bx - 2, y2[i][j], { w: 0.35 });
         d.text(lab[j], bx, y2[i][j], { size: 7.5, bold: true });
-        d.text(p2[i][j], ax + t2 * (bx - ax) - 1, y1[i] + t2 * (y2[i][j] - y1[i]) + (j ? off2 : -off2), { size: 6.5 });
+        d.text(p2[i][j], ax + t2 * (bx - ax) - (j ? 1.8 : 1), y1[i] + t2 * (y2[i][j] - y1[i]) + (j ? off2lo : -off2), { size: 6.5 }); // lower label sits further off: its top-right corner is nearest the line
       }
     }
   }
@@ -108,14 +108,14 @@
     title: 'The probability scale',
     notes: [
       'Probabilities go from **0** (impossible) to **1** (certain).',
-      '{1|2} is an **even chance**. Below {1|2} is **unlikely**; above {1|2} is **likely**.',
+      '{1|2} is an **even chance**. Below {1|2} is **unlikely**; above {1|2} is **likely**; 0.8 or more (but not 1) is **very likely**.',
       'To mark an event on the scale, work out its probability first, then draw an arrow.',
     ],
     example: { q: 'Mark on a scale: A, a 1 to 8 spinner lands on less than 3;  B, a dice shows an even number.', diagram: { h: 16, draw: (d) => scale(d, { div: 4, y: 9, marks: [{ at: 0.25, label: 'A' }, { at: 0.5, label: 'B' }] }) }, steps: ['A: 2 of the 8 numbers are less than 3, so P = {2|8} = {1|4}', 'B: 3 of the 6 numbers are even, so P = {3|6} = {1|2}'], a: 'A at {1|4} (unlikely), B at {1|2} (even chance)' },
     tips: ['Unlikely does not mean impossible: unlikely events can still happen.', 'A probability is never bigger than 1 or less than 0.'],
     support: (r) => {
       const pool = dicePool(r), ev = r.shuffle(pool).slice(0, 2).concat([bagEvent(r)]);
-      return { q: 'Describe each event as impossible, unlikely, even chance, likely or certain.', parts: ev.map(([t, a, b]) => ({ q: t[0].toUpperCase() + t.slice(1), a: word(a, b) + ' (P = ' + fr(a, b) + ')' })) };
+      return { q: 'Describe each event as impossible, unlikely, even chance, likely, very likely or certain.', parts: ev.map(([t, a, b]) => ({ q: t[0].toUpperCase() + t.slice(1), a: word(a, b) + ' (P = ' + fr(a, b) + ')' })) };
     },
     core: (r) => {
       let ev; do { ev = r.shuffle(dicePool(r).filter((e) => e[2] <= 2)).slice(0, 2).concat([bagEvent(r)]); } while (new Set(ev.map((e) => e[1] / e[2])).size < 3);
@@ -156,7 +156,7 @@
       return { q: a + ' drops a drawing pin ' + n1 + ' times. It lands point up ' + u + ' times.', calc: false, parts: [
         { q: 'Find the relative frequency of it landing point up.', a: fr(u, n1) + ' = ' + dec(u, n1), w: ['{' + u + '|' + n1 + '} = ' + dec(u, n1)] },
         { q: 'Estimate how many times it lands point up in ' + M + ' drops.', a: n(u * k), w: [dec(u, n1) + ' × ' + M + ' = ' + u * k] },
-        { q: b + ' drops the same pin ' + n2 + ' times: point up ' + u2 + ' times. Whose estimate is better? Why?', a: a + '’s, because ' + a + ' did more trials (' + n1 + ' > ' + n2 + ')' },
+        { q: b + ' drops the same pin ' + n2 + ' times: point up ' + u2 + (u2 === 1 ? ' time' : ' times') + '. Whose estimate is better? Why?', a: a + '’s, because ' + a + ' did more trials (' + n1 + ' > ' + n2 + ')' },
       ] };
     },
     extend: (r) => {
@@ -220,17 +220,17 @@
       '**Multiply along** the branches for a pair of outcomes. **Add** the results for different pairs.',
       'Without replacement the second branches change: there is one fewer counter in the bag.',
     ],
-    example: { q: 'Bag: 2 red, 1 blue. Take a ball, put it back, take another. Find P(one of each colour).', diagram: { h: 30, draw: (d) => tree(d, [f(2, 3), f(1, 3)], [[f(2, 3), f(1, 3)], [f(2, 3), f(1, 3)]], { w: 52, h: 30, t2: 0.36, off2: 2.9 }) }, steps: ['P(R, B) = {2|3} × {1|3} = {2|9}', 'P(B, R) = {2|9}, so add: {2|9} + {2|9} = {4|9}'], a: '{4|9}' },
+    example: { q: 'Bag: 2 red, 1 blue. Take a ball, put it back, take another. Find P(one of each colour).', diagram: { h: 30, draw: (d) => tree(d, [f(2, 3), f(1, 3)], [[f(2, 3), f(1, 3)], [f(2, 3), f(1, 3)]], { w: 52, h: 30, t2: 0.3, off2: 2.9, off2lo: 3.3 }) }, steps: ['P(R, B) = {2|3} × {1|3} = {2|9}', 'P(B, R) = {2|9}, so add: {2|9} + {2|9} = {4|9}'], a: '{4|9}' },
     tips: ['Multiply **along** the branches and add **between** outcomes. Check: the four end results add up to 1.'],
     support: (r) => {
-      const { R, B, T } = bag(r);
+      const R = r.int(2, 4), B = r.int(2, 3), T = R + B; // 4 to 7 counters: never the same bag as Core (8 to 11)
       return { q: 'A bag holds ' + R + ' red (R) and ' + B + ' blue (B) counters. A counter is taken, put back, then a second is taken.', diagram: { w: 58, h: 38, draw: (d) => tree(d, [f(R, T), '☐'], [['☐', '☐'], ['☐', '☐']]) }, calc: false, parts: [
         { q: 'Complete the tree diagram.', a: 'First B: ' + f(B, T) + '; second branches each R ' + f(R, T) + ', B ' + f(B, T), w: ['Put back, so the second pick is the same as the first'] },
         { q: 'Find P(both counters are red).', a: f(R * R, T * T) + (F.gcd(R * R, T * T) > 1 ? ' = ' + fr(R * R, T * T) : ''), w: [f(R, T) + ' × ' + f(R, T) + ' = ' + f(R * R, T * T)] },
       ] };
     },
     core: (r) => {
-      const { R, B, T } = bag(r), rr = R * R, rb = R * B, bb = B * B, TT = T * T;
+      const R = r.int(3, 6), B = r.int(Math.max(3, 8 - R), 5), T = R + B, rb = R * B, bb = B * B, TT = T * T;
       return { q: 'A bag holds ' + R + ' red (R) and ' + B + ' blue (B) counters. A counter is taken, put back, then a second is taken.', diagram: { w: 58, h: 38, draw: (d) => tree(d, [f(R, T), f(B, T)], [[f(R, T), f(B, T)], [f(R, T), f(B, T)]]) }, calc: false, parts: [
         { q: 'Find P(both blue).', a: f(bb, TT) + (F.gcd(bb, TT) > 1 ? ' = ' + fr(bb, TT) : ''), w: [f(B, T) + ' × ' + f(B, T) + ' = ' + f(bb, TT)] },
         { q: 'Find P(one of each colour).', a: f(2 * rb, TT) + (F.gcd(2 * rb, TT) > 1 ? ' = ' + fr(2 * rb, TT) : ''), w: ['P(R, B) = ' + f(R, T) + ' × ' + f(B, T) + ' = ' + f(rb, TT), 'P(B, R) = ' + f(B, T) + ' × ' + f(R, T) + ' = ' + f(rb, TT), 'Add: ' + f(2 * rb, TT)] },

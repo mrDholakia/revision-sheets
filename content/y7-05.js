@@ -1,6 +1,14 @@
 /* Year 7 · Unit 7.05 BIDMAS and Standard Form */
 (function () {
-  const { topic, fmt: F } = RS;
+  const { fmt: F } = RS;
+  /* keep numbers such as 26 500 or 4 000 000 on one line: the spaces between digit groups become non-breaking */
+  const keep = (v) => (typeof v === 'string' ? v.replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0') : Array.isArray(v) ? v.map(keep)
+    : v && typeof v === 'object' ? Object.assign({}, v, ...['q', 'a', 'w', 'steps', 'parts'].filter((k) => v[k] != null).map((k) => ({ [k]: keep(v[k]) }))) : v);
+  const topic = (code, d) => {
+    const t = Object.assign({}, d, { notes: keep(d.notes), tips: keep(d.tips), example: keep(d.example) });
+    for (const l of ['support', 'core', 'extend']) if (typeof d[l] === 'function') t[l] = (...a) => keep(d[l](...a));
+    return RS.topic(code, t);
+  };
   const n = F.n, b = F.b, M = F.MINUS;
 
   /* ---- exact numbers {m, k}: value = m × 10^k, m an integer (no floating-point drift) ---- */
@@ -355,7 +363,7 @@
       'Read the display carefully, then write the answer in standard form with 1 ≤ A < 10.',
     ],
     example: { q: 'Work out (6.2 × 10^{5}) × (3.5 × 10^{' + M + '2})', steps: ['Key in 6.2 ×10^{x} 5 × 3.5 ×10^{x} (−) 2 =', 'The display shows 21700', 'Write it in standard form'], a: '2.17 × 10^{4}' },
-    tips: ['If you type "× 10 ^" instead of the ×10^{x} key, put each number in brackets, or division goes wrong.', 'Check the answer is really in standard form: A must be less than 10.'],
+    tips: ['If you type × 10 then the power key instead of the ×10^{x} key, put each number in brackets, or division goes wrong.', 'Check the answer is really in standard form: A must be less than 10.'],
     support: (r) => {
       const x = mk(sig(r, 2), r.int(2, 5)), y = mk(r.int(2, 9), r.int(2, 4)), q = mk(sig(r, 2), r.int(1, 4)), d = mk(r.int(2, 9), r.int(1, 3)), dd = mul(q, d);
       return { calc: true, q: 'Use your calculator. Give each answer in standard form.', parts: [
@@ -388,9 +396,9 @@
       'Group the numbers and the powers of 10: (a × 10^{m}) × (b × 10^{n}) = ab × 10^{m+n}.',
       'Multiplying: **add** the powers. Dividing: **subtract** the powers.',
       'If the new A is not between 1 and 10, **adjust**: 28 × 10^{4} = 2.8 × 10^{5}.',
-      'Going the other way: 0.25 × 10^{' + M + '2} = 2.5 × 10^{' + M + '3}.',
+      'Going the other way: 0.25\u00a0×\u00a010^{' + M + '2} = 2.5\u00a0×\u00a010^{' + M + '3}.',
     ],
-    example: { q: 'Work out (4 × 10^{3}) × (7 × 10^{' + M + '5}) without a calculator.', steps: ['Numbers: 4 × 7 = 28', 'Powers: 10^{3} × 10^{' + M + '5} = 10^{' + M + '2}', '28 × 10^{' + M + '2} is not standard form: 28 = 2.8 × 10^{1}', '2.8 × 10^{1} × 10^{' + M + '2}'], a: '2.8 × 10^{' + M + '1}' },
+    example: { q: 'Work out (4 × 10^{3}) × (7 × 10^{' + M + '5}) without a calculator.', steps: ['Numbers: 4 × 7 = 28', 'Powers: 10^{3} × 10^{' + M + '5} = 10^{' + M + '2}', '28 × 10^{' + M + '2} is not standard form: 28\u00a0=\u00a02.8\u00a0×\u00a010^{1}', '2.8 × 10^{1} × 10^{' + M + '2}'], a: '2.8 × 10^{' + M + '1}' },
     tips: ['After multiplying, always check A: 28 × 10^{4} is **not** standard form.', 'Take care subtracting negative powers: 10^{5} ÷ 10^{' + M + '2} = 10^{7}.'],
     support: (r) => {
       const [a, c] = r.pick([[2, 3], [2, 4], [3, 3], [2, 2], [4, 2], [3, 2]]);
@@ -431,7 +439,7 @@
       'Write the answer from the display in standard form, with 1 ≤ A < 10.',
     ],
     example: { q: 'Work out (5.3 × 10^{6}) + (8.4 × 10^{5})', steps: ['Key in 5.3 ×10^{x} 6 + 8.4 ×10^{x} 5 =', 'The display shows 6140000', 'Write it in standard form'], a: '6.14 × 10^{6}' },
-    tips: ['(5.3 × 10^{6}) + (8.4 × 10^{5}) is **not** 13.7 × 10^{11}.', 'Use brackets round each number if you type × 10 ^ instead of the ×10^{x} key.'],
+    tips: ['(5.3 × 10^{6}) + (8.4 × 10^{5}) is **not** 13.7 × 10^{11}.', 'Use brackets round each number if you type × 10 then the power key instead of the ×10^{x} key.'],
     support: (r) => {
       const p = r.int(3, 6), x = mk(sig(r, 2), p), y = mk(sig(r, 2), p - 1);
       const u = mk(sig(r, 2), p + 1), v = mk(sig(r, 2), p);
@@ -464,10 +472,10 @@
     title: 'Adding and subtracting without a calculator',
     notes: [
       'Change both numbers to **ordinary numbers**, add or subtract, then change back.',
-      'Or make the powers the same first: 8 × 10^{4} = 0.8 × 10^{5}.',
+      'Or make the powers the same first: 8\u00a0×\u00a010^{4} = 0.8\u00a0×\u00a010^{5}.',
       'Check the final answer is in standard form, with 1 ≤ A < 10.',
     ],
-    example: { q: 'Work out (6.4 × 10^{5}) − (8 × 10^{4}) without a calculator.', steps: ['As ordinary numbers: 640 000 − 80 000', '= 560 000', 'Back into standard form'], a: '5.6 × 10^{5}' },
+    example: { q: 'Work out (6.4 × 10^{5}) − (8 × 10^{4}) without a calculator.', steps: ['As ordinary numbers: 640\u00a0000 − 80\u00a0000', '= 560\u00a0000', 'Back into standard form'], a: '5.6 × 10^{5}' },
     tips: ['Never just add the A values and the powers: (2 × 10^{3}) + (5 × 10^{2}) is not 7 × 10^{5}.', 'Line up place values carefully when writing the ordinary numbers.'],
     support: (r) => {
       const p = r.int(2, 6), a = r.int(1, 5), c = r.int(1, 9 - a);

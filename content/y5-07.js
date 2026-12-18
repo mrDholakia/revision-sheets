@@ -131,6 +131,16 @@
       if (isNet(norm) === want) return { cells: norm, C, R };
     }
   }
+  /** the same key for two hexominoes that are rotations or reflections of each other */
+  function shapeKey(cells) {
+    const keys = [];
+    for (let k = 0; k < 8; k++) {
+      const t = cells.map(([x, y]) => { let [u, v] = k & 4 ? [y, x] : [x, y]; if (k & 1) u = -u; if (k & 2) v = -v; return [u, v]; });
+      const mx = Math.min(...t.map((c) => c[0])), my = Math.min(...t.map((c) => c[1]));
+      keys.push(t.map(([x, y]) => (x - mx) + ',' + (y - my)).sort().join(' '));
+    }
+    return keys.sort()[0];
+  }
   function drawCells(d, H, x, y, u, labels) {
     H.cells.forEach(([cx, cy], i) => {
       d.poly([[x + cx * u, y + cy * u], [x + (cx + 1) * u, y + cy * u], [x + (cx + 1) * u, y + (cy + 1) * u], [x + cx * u, y + (cy + 1) * u]], { fill: NETF, w: 0.35 });
@@ -141,23 +151,26 @@
   function whyNot(H, names) {
     if (has2x2(H.cells)) return 'It has a 2 by 2 block of squares. Four faces would meet at one corner, but only 3 faces of a cube meet at a corner.';
     const f = faces(H.cells);
-    for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) if (f[i] === f[j]) return 'When it is folded, squares ' + names[i] + ' and ' + names[j] + ' land on the same face (they overlap), so one face is left open.';
+    const pr = [];
+    for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) if (f[i] === f[j]) pr.push(names[i] + ' and ' + names[j]);
+    if (pr.length === 1) return 'When it is folded, squares ' + pr[0] + ' land on the same face (they overlap), so one face is left open.';
+    return 'When it is folded, two squares land on the same face (' + pr[0] + '; ' + pr.slice(1).join(', ') + ' also overlap), so one face is left open. Accept any of these pairs.';
   }
 
   /* ---------- 2D shapes: pts in a unit box (y down); ticks = equal-side marks on each side; ra = corners with a right-angle mark ---------- */
   const reg = (k) => Array.from({ length: k }, (_, i) => { const a = rad(270 - 180 / k + (i * 360) / k); return [0.5 + 0.5 * Math.cos(a), 0.5 - 0.5 * Math.sin(a)]; });
   const FLAT = [
     { name: 'equilateral triangle', why: '3 equal sides', pts: [[0, 0.93], [1, 0.93], [0.5, 0.064]], ticks: [1, 1, 1] },
-    { name: 'isosceles triangle', why: '3 sides, and just 2 of them are equal', pts: [[0.2, 1], [0.8, 1], [0.5, 0]], ticks: [0, 1, 1] },
+    { name: 'isosceles triangle', why: '3 sides, and 2 of them are equal', pts: [[0.2, 1], [0.8, 1], [0.5, 0]], ticks: [0, 1, 1] },
     { name: 'right-angled triangle', why: '3 sides and one right angle', pts: [[0.05, 0.9], [1, 0.9], [0.05, 0.2]], ra: [0] },
     { name: 'square', why: '4 equal sides and 4 right angles', pts: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], ticks: [1, 1, 1, 1], ra: [0, 1, 2, 3] },
     { name: 'rectangle', why: '4 right angles, and opposite sides are equal', pts: [[0, 0.22], [1, 0.22], [1, 0.78], [0, 0.78]], ticks: [1, 2, 1, 2], ra: [0, 1, 2, 3] },
     { name: 'parallelogram', why: 'opposite sides are equal and parallel, with no right angles', pts: [[0.25, 0.25], [1, 0.25], [0.75, 0.75], [0, 0.75]], ticks: [1, 2, 1, 2] },
     { name: 'rhombus', why: '4 equal sides and no right angles', pts: [[0.5, 0], [0.84, 0.5], [0.5, 1], [0.16, 0.5]], ticks: [1, 1, 1, 1] },
-    { name: 'trapezium', why: '4 sides with just one pair of parallel sides', pts: [[0.3, 0.22], [0.72, 0.22], [1, 0.78], [0, 0.78]] },
+    { name: 'trapezium', why: '4 sides with just one pair of parallel sides', pts: [[0.12, 0.22], [0.62, 0.22], [1, 0.78], [0, 0.78]] },
     { name: 'kite', why: '2 pairs of equal sides that are next to each other', pts: [[0.5, 0], [0.84, 0.34], [0.5, 1], [0.16, 0.34]], ticks: [1, 2, 2, 1] },
-    { name: 'pentagon', why: '5 sides', pts: reg(5) },
-    { name: 'hexagon', why: '6 sides', pts: reg(6) },
+    { name: 'pentagon', why: '5 sides', pts: reg(5), ticks: [1, 1, 1, 1, 1] },
+    { name: 'hexagon', why: '6 sides', pts: reg(6), ticks: [1, 1, 1, 1, 1, 1] },
     { name: 'heptagon', why: '7 sides', pts: reg(7) },
     { name: 'octagon', why: '8 sides', pts: reg(8) },
   ];
@@ -184,7 +197,7 @@
     { d: '4 sides and just one pair of parallel sides', a: 'trapezium', w: 'A parallelogram has two pairs of parallel sides.' },
     { d: '4 sides and no parallel sides. It has two pairs of equal sides, and the equal sides are next to each other', a: 'kite', w: 'In a parallelogram the equal sides are opposite each other.' },
     { d: '3 equal sides and 3 equal angles', a: 'equilateral triangle', w: 'Equilateral means equal sides.' },
-    { d: '3 sides. Just two of the sides are equal', a: 'isosceles triangle', w: 'Three equal sides would make it equilateral.' },
+    { d: '3 sides. Just two of the sides are equal', a: 'isosceles triangle', w: 'Isosceles means at least 2 equal sides. With all 3 equal we call it equilateral.' },
     { d: '3 sides, and all the sides are different lengths', a: 'scalene triangle', w: 'Two equal sides would make it isosceles.' },
     { d: '5 equal sides and 5 equal angles', a: 'regular pentagon', w: '5 sides: a pentagon. Equal sides and angles: regular.' },
     { d: '6 equal sides and 6 equal angles', a: 'regular hexagon', w: '6 sides: a hexagon. Equal sides and angles: regular.' },
@@ -238,7 +251,7 @@
     title: 'Properties of 2D and 3D shapes',
     notes: [
       '**2D** shapes are flat, with sides and vertices. Rhombus: 4 equal sides. Parallelogram: 2 pairs of parallel sides. Trapezium: 1 pair of parallel sides. Kite: 2 pairs of equal sides next to each other.',
-      '**3D** shapes are solid. A **face** is a flat surface, an **edge** is where two faces meet and a **vertex** is a corner point.',
+      '**3D** shapes are solid. A **face** is a flat or curved surface, an **edge** is where two faces meet and a **vertex** is a corner point.',
       'A **prism** has the same cross-section all the way through. A **pyramid** has a base and triangles meeting at a point.',
       '**Euler\'s rule:** faces + vertices − edges = 2',
       'Cube and cuboid: 6 faces, 12 edges, 8 vertices.',
@@ -247,7 +260,7 @@
     tips: ['An edge is a **line**; a vertex is a **point**. Do not mix them up.', 'Mark each edge as you count it so you do not count it twice. Remember the hidden ones.'],
     support: (r) => {
       const s = r.pick([prismData(3), prismData(4), prismData(5), prismData(6), pyrData(3), pyrData(4), pyrData(5)]);
-      const fl = r.pick(FLAT);
+      const fl = r.pick(FLAT.filter((x) => !/heptagon|octagon/.test(x.name))); // the school's 5.07 notes name polygons only up to the hexagon
       return { q: 'A is a 3D shape. B is a 2D shape. Marks on the sides of B show equal sides.', calc: false,
         parts: [
           { q: 'Name shape A and shape B.', a: 'A: ' + s.name + '.  B: ' + fl.name, w: ['A: ' + describe(s), 'B has ' + fl.why + '.'] },
@@ -257,7 +270,8 @@
     },
     core: (r) => {
       const all = [3, 4, 5, 6].map(prismData).concat([3, 4, 5, 6].map(pyrData));
-      const [s, t] = r.shuffle(all), flat = r.chance(0.5), R2 = r.pick(RIDDLE);
+      let [s, t] = r.shuffle(all); if (s.kind === 'prism' && s.k === 3) [s, t] = [t, s]; // the triangular prism is the worked example
+      const flat = r.chance(0.5), R2 = r.pick(RIDDLE.filter((x) => !/heptagon|octagon/.test(x.a)));
       return { calc: false, parts: [
         flat ? { q: 'A 2D shape has ' + R2.d + '. Name the shape.', a: R2.a, w: [R2.w] }
           : { q: 'A 3D shape has ' + fev(s) + '. ' + describe(s) + ' Name the shape.', a: s.name, w: [s.kind === 'prism' ? 'Two matching ends joined by rectangles: a prism.' : 'Triangles meeting at a point: a pyramid.', 'Check with Euler: ' + s.F + ' + ' + s.V + ' − ' + s.E + ' = 2 ✓'] },
@@ -265,7 +279,7 @@
       ] };
     },
     extend: (r) => {
-      const k = r.int(7, 10), s = prismData(k), m = r.int(3, 8), p = pyrData(m);
+      const k = r.int(7, 10), s = prismData(k), m = r.int(3, 6), p = pyrData(m); // bases up to a hexagon: the names pupils have met
       return { calc: false, parts: [
         { q: 'A prism has two ends that are ' + GON[k] + 's (' + k + ' sides). How many faces, edges and vertices does it have? Check your answer with Euler\'s rule.', a: fev(s), w: countWork(s).concat(['Check: ' + s.F + ' + ' + s.V + ' − ' + s.E + ' = 2 ✓']) },
         { q: 'A pyramid has ' + p.E + ' edges. How many sides does its base have? Name the pyramid and say how many faces it has.', a: m + ' sides; ' + p.name + ' with ' + p.F + ' faces', w: ['Half the edges are round the base and half go up to the top.', p.E + ' ÷ 2 = ' + m + ' sides, so the base is ' + (m === 8 ? 'an ' : 'a ') + GON[m] + '.', 'Faces: 1 base + ' + m + ' triangles = ' + p.F] },
@@ -344,7 +358,9 @@
     tips: ['A 2 by 2 block of squares can never be part of a cube net.', 'A net can look right but still fail: check each face lands in a new place.'],
     support: (r) => {
       const want = r.shuffle([true, false, r.chance(0.5)]);
-      const S = want.map((wv) => hexo(r, wv)), u = 3.5;
+      const S = [], seen = [];
+      want.forEach((wv) => { let H, g = 0; do { H = hexo(r, wv); } while (seen.includes(shapeKey(H.cells)) && ++g < 50); S.push(H); seen.push(shapeKey(H.cells)); }); // three different shapes
+      const u = 3.5;
       const yes = 'ABC'.split('').filter((_, i) => want[i]);
       return { q: 'Which of these shapes are nets of a cube?', calc: false, a: yes.join(' and '),
         w: S.map((H, i) => 'ABC'[i] + ': ' + (want[i] ? 'folds into a cube' : 'does not fold: ' + (has2x2(H.cells) ? 'it has a 2 by 2 block of squares' : 'two squares land on the same face'))),

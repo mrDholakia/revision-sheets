@@ -166,7 +166,7 @@
       'Find one part, scale up, then **read the question again**: what does it ask for?',
     ],
     example: { q: 'Girls to boys in a club is 5 : 2. There are 18 more girls than boys. How many boys are there?', steps: ['The difference is 5 − 2 = 3 parts, which is 18', 'One part = 18 ÷ 3 = 6', 'Boys are 2 parts = 2 × 6 = 12'], a: '12 boys' },
-    tips: ['Underline what the question asks for: one share, the difference or the total.', 'A bar model shows the parts clearly.'],
+    tips: ['Underline what the question asks for: one share, the difference or the total.', 'A bar model shows the parts clearly.', 'To join a : b and b : c, make the b parts the same (use the LCM).'],
     support: (r) => {
       const [p, q] = cop(r, 2, 9), u = r.int(2, 9), [a, b] = r.pick([['cats', 'dogs'], ['adults', 'children'], ['cars', 'vans']]);
       const [s, t] = cop(r, 2, 9), v = r.int(2, 8), [c, d] = r.pick([['red', 'blue'], ['green', 'yellow'], ['white', 'black']]);
@@ -207,7 +207,7 @@
       'Use it for recipes, costs and currency conversions.',
     ],
     example: { q: '4 notebooks cost £5.20. How much do 7 notebooks cost?', steps: ['1 notebook costs £5.20 ÷ 4 = £1.30', '7 notebooks cost 7 × £1.30 = £9.10'], a: '£9.10' },
-    tips: ['Multiply or divide, never add: going from 4 people to 7 does not mean adding 3 of everything.', 'Check the answer makes sense: more items should cost more.'],
+    tips: ['Multiply or divide, never add: going from 4 people to 7 does not mean adding 3 of everything.', 'To change back to pounds, divide by the rate. For the greatest number you can make, round down.'],
     support: (r) => {
       const k = r.int(3, 6), m = r.not(2, 12, [k]), u = r.int(4, 30) * 5, item = r.pick(['pens', 'rulers', 'cakes', 'pencils']);
       const [rate, step] = r.pick(RATES), P = step * r.int(2, 10);
@@ -253,10 +253,12 @@
     },
     core: (r) => {
       const item = r.pick(['cereal', 'pasta', 'rice', 'coffee', 'biscuits']);
-      let s1, s2, v1, v2; do { s1 = r.pick([2, 3, 4, 5]); s2 = r.pick([5, 6, 6.5, 7.5, 8, 10]); v1 = r.int(20, 90); v2 = v1 + r.nz(-12, 12); } while (s1 === s2 || Math.abs(v1 - v2) < 2 || !Number.isInteger(s1 * v1) || !Number.isInteger(s2 * v2));
+      // not the worked example's packs (400 g for £2.60, 1 kg for £6.20)
+      let s1, s2, v1, v2, t = 0; do { s1 = r.pick([2, 3, 4, 5]); s2 = r.pick([5, 6, 6.5, 7.5, 8, 10]); v1 = r.int(20, 90); v2 = v1 + r.nz(-12, 12); } while ((s1 === s2 || Math.abs(v1 - v2) < 2 || !Number.isInteger(s1 * v1) || !Number.isInteger(s2 * v2) || (s1 === 4 && v1 === 65) || (s2 === 10 && v2 === 62)) && ++t < 500);
+      if (t >= 500) { s1 = 5; s2 = 8; v1 = 48; v2 = 45; }
       const p1 = s1 * v1, p2 = s2 * v2, g1 = s1 * 100, g2 = s2 * 100;
       const l1 = g1 + ' g', l2 = g2 >= 1000 ? n(g2 / 1000) + ' kg' : g2 + ' g', win = v1 < v2 ? l1 : l2;
-      return { calc: false, q: 'A ' + l1 + ' pack of ' + item + ' costs ' + F.money(p1 / 100) + (/^8/.test(l2) ? '. An ' : '. A ') + l2 + ' pack costs ' + F.money(p2 / 100) + '. Which is better value? Show your working.', a: 'The ' + win + ' pack', w: [l1 + ': ' + F.money(p1 / 100) + ' ÷ ' + s1 + ' = ' + pm(v1) + ' per 100 g', (g2 >= 1000 ? l2 + ' = ' + g2 + ' g: ' : l2 + ': ') + F.money(p2 / 100) + ' ÷ ' + n(s2) + ' = ' + pm(v2) + ' per 100 g', 'The ' + win + ' pack costs less per 100 g'] };
+      return { calc: false, q: 'A ' + l1 + ' pack of ' + item + ' costs ' + F.money(p1 / 100) + (/^8/.test(l2) ? '. An ' : '. A ') + l2 + ' pack costs ' + F.money(p2 / 100) + '. Which is better value? Show your working.', a: 'The ' + win + ' pack (' + pm(Math.min(v1, v2)) + ' per 100 g against ' + pm(Math.max(v1, v2)) + ')', w: [l1 + ': ' + F.money(p1 / 100) + ' ÷ ' + s1 + ' = ' + pm(v1) + ' per 100 g', (g2 >= 1000 ? l2 + ' = ' + g2 + ' g: ' : l2 + ': ') + F.money(p2 / 100) + ' ÷ ' + n(s2) + ' = ' + pm(v2) + ' per 100 g', 'The ' + win + ' pack costs less per 100 g'] };
     },
     extend: (r) => {
       const item = r.pick(['orange juice', 'milk', 'squash', 'apple juice']);

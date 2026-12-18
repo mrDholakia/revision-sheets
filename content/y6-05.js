@@ -43,29 +43,29 @@
     support: (r) => {
       let R, B; do { R = r.int(1, 9); B = r.int(1, 9); } while (R === B || R + B > 12);
       const T = R + B, c3 = r.pick(['green', 'yellow']);
-      return { q: 'A bag holds ' + R + ' red and ' + B + ' blue counters. Describe the chance of picking', calc: false, parts: [
-        { q: 'a red counter', a: cap(word(R, T)), w: [R + ' out of ' + T + ' are red'] },
-        { q: 'a blue counter', a: cap(word(B, T)), w: [B + ' out of ' + T + ' are blue'] },
+      return { q: 'A bag holds ' + R + ' red counter' + (R === 1 ? '' : 's') + ' and ' + B + ' blue counter' + (B === 1 ? '' : 's') + '. Describe the chance of picking', calc: false, parts: [
+        { q: 'a red counter', a: cap(word(R, T)), w: [R + ' out of ' + T + (R === 1 ? ' is' : ' are') + ' red'] },
+        { q: 'a blue counter', a: cap(word(B, T)), w: [B + ' out of ' + T + (B === 1 ? ' is' : ' are') + ' blue'] },
         { q: 'a ' + c3 + ' counter', a: 'Impossible', w: ['There are no ' + c3 + ' counters'] },
       ] };
     },
     core: (r) => {
       const N = r.pick([6, 8, 10]), b = r.not(1, N - 1, [N / 2]), ev = r.pick(DICE.filter((e) => e[1].length !== 1 && e[0] !== '0'));
       return { calc: false, parts: [
-        { q: 'A spinner has ' + N + ' equal sections and ' + b + ' are blue. Describe the chance of landing on blue and of not landing on blue.', a: 'Blue is ' + word(b, N) + ' (' + b + ' out of ' + N + '); not blue is ' + word(N - b, N) + ' (' + (N - b) + ' out of ' + N + ')', w: ['Not blue: ' + N + ' − ' + b + ' = ' + (N - b) + ' sections'] },
+        { q: 'A spinner has ' + N + ' equal sections and ' + b + (b === 1 ? ' is' : ' are') + ' blue. Describe the chance of landing on blue and of not landing on blue.', a: 'Blue is ' + word(b, N) + ' (' + b + ' out of ' + N + '); not blue is ' + word(N - b, N) + ' (' + (N - b) + ' out of ' + N + ')', w: ['Not blue: ' + N + ' − ' + b + ' = ' + (N - b) + (N - b === 1 ? ' section' : ' sections')] },
         { q: 'Describe the chance that a fair 1–6 dice lands on ' + ev[0] + '. Give a reason.', a: cap(word(ev[1].length, 6)) + ': ' + ev[1].length + ' out of 6' + (ev[1].length ? ' (' + ev[1].join(', ') + ')' : ''), w: ['Count the numbers that work'] },
       ] };
     },
     extend: (r) => {
       const S = r.pick([
-        { q: 'red is likely, blue is unlikely and green is impossible', a: 'e.g. 7 red, 3 blue, 0 green (red 6 to 9, blue 1 to 4, no green)' },
-        { q: 'red has an even chance, and blue and green are both unlikely', a: 'e.g. 5 red, 3 blue, 2 green (5 red, the other 5 split, none 0)' },
-        { q: 'picking red is certain', a: '10 red, 0 blue, 0 green: every counter must be red' },
-        { q: 'blue is likely, red is unlikely and green is unlikely', a: 'e.g. 6 blue, 2 red, 2 green (blue 6 to 8, red and green at least 1 each)' },
+        { q: 'red is likely, blue is unlikely and green is impossible', a: 'e.g. 7 red, 3 blue, 0 green (red 6 to 9, blue 1 to 4, no green)', w: 'Likely: more than 5 of 10.  Unlikely: fewer than 5 but not 0.  Impossible: 0' },
+        { q: 'red has an even chance, and blue and green are both unlikely', a: 'e.g. 5 red, 3 blue, 2 green (5 red, the other 5 split, none 0)', w: 'Even chance: exactly 5 of 10.  Unlikely: fewer than 5 but not 0' },
+        { q: 'picking red is certain', a: '10 red, 0 blue, 0 green: every counter must be red', w: 'Certain: it must happen, so every counter is red' },
+        { q: 'blue is likely, red is unlikely and green is unlikely', a: 'e.g. 6 blue, 2 red, 2 green (blue 6 to 8, red and green at least 1 each)', w: 'Likely: more than 5 of 10.  Unlikely: fewer than 5 but not 0' },
       ]);
       const nm = r.name(), ev = r.pick(['it will rain tomorrow', 'they will win the raffle', 'the bus will be late']);
       return { calc: false, parts: [
-        { q: 'A bag has 10 counters coloured red, blue or green. Choose how many of each colour so that ' + S.q + '.', a: S.a, w: ['Likely: more than 5 of 10.  Even chance: exactly 5.  Unlikely: fewer than 5 but not 0'] },
+        { q: 'A bag has 10 counters coloured red, blue or green. Choose how many of each colour so that ' + S.q + '.', a: S.a, w: [S.w] },
         { q: nm + ' says, “It is unlikely ' + ev + ', so it will not happen.” Is ' + nm + ' right? Explain.', a: 'No: unlikely is not impossible. There is a small chance, so it could still happen' },
       ] };
     },
@@ -131,7 +131,7 @@
       'Two players does **not** make a game fair.',
     ],
     example: { q: 'A bag holds 5 red, 3 blue and 2 yellow balls. Sam wins on red. Tia wins on blue or yellow. Is the game fair?', steps: ['Total: 5 + 3 + 2 = 10', 'P(Sam wins) = {5|10}', 'P(Tia wins) = {3 + 2|10} = {5|10}', 'The two probabilities are equal'], a: 'Yes, fair: each has {1|2}' },
-    tips: ['Count every outcome. If nobody wins on a 6, that does not make the game unfair, but check each player’s count.', 'A player winning on a 6 has {1|6}; a player winning on 1 to 5 has {5|6}. Not fair!'],
+    tips: ['Count every outcome. Compare each player’s count of winning numbers. Numbers where nobody wins do not matter.', 'A player winning on a 6 has {1|6}; a player winning on 1 to 5 has {5|6}. Not fair!'],
     support: (r) => {
       const G = diceGame(r, r.chance(0.5)), [p, q] = ['Amy', 'Ben'], R = r.int(2, 8), B = r.chance(0.5) ? R : r.not(2, 8, [R]);
       return { calc: false, parts: [
@@ -147,7 +147,7 @@
       const d = B - R;
       return { calc: false, parts: [
         { q: 'A bag holds ' + a + ' ' + x + ', ' + b + ' ' + y + ' and ' + c + ' ' + z + ' balls. Sam wins on ' + x + '. Tia wins on ' + y + ' or ' + z + '. Is the game fair? Explain.', a: (fair ? 'Yes' : 'No') + ': P(Sam) = ' + '{' + a + '|' + T + '}, P(Tia) = {' + (b + c) + '|' + T + '}', w: ['Total: ' + a + ' + ' + b + ' + ' + c + ' = ' + T, 'Tia: ' + b + ' + ' + c + ' = ' + (b + c)] },
-        { q: 'A bag has ' + R + ' red and ' + B + ' blue counters. Red team wins on red, Blue team on blue. How could you make the game fair?', a: 'Add ' + d + ' red (' + B + ' of each) or take away ' + d + ' blue (' + R + ' of each)' + (d % 2 === 0 ? ', or change ' + d / 2 + ' blue to red' : ''), w: ['Fair means the same number of red and blue', B + ' − ' + R + ' = ' + d] },
+        { q: 'A bag has ' + R + ' red and ' + B + ' blue counters. Red team wins on red, Blue team on blue. How could you make the game fair?', a: 'e.g. add ' + d + ' red (' + B + ' of each) or take away ' + d + ' blue (' + R + ' of each)' + (d % 2 === 0 ? ', or change ' + d / 2 + ' blue to red' : '') + '. Accept any change that makes red and blue equal', w: ['Fair means the same number of red and blue', B + ' − ' + R + ' = ' + d] },
       ] };
     },
     extend: (r) => {
@@ -176,7 +176,7 @@
       const T = R + B, wd = r.pick(WORDS), counts = {}; [...wd].forEach((ch) => (counts[ch] = (counts[ch] || 0) + 1));
       const L = r.pick(Object.keys(counts).filter((ch) => counts[ch] > 1));
       return { calc: false, parts: [
-        { q: 'A bag has ' + R + ' red and ' + B + ' blue counters. One is picked at random. Find P(red).', a: fr(R, T), w: ['Total: ' + R + ' + ' + B + ' = ' + T, 'P(red) = ' + show(R, T)] },
+        { q: 'A bag has ' + R + ' red counter' + (R === 1 ? '' : 's') + ' and ' + B + ' blue counter' + (B === 1 ? '' : 's') + '. One is picked at random. Find P(red).', a: fr(R, T), w: ['Total: ' + R + ' + ' + B + ' = ' + T, 'P(red) = ' + show(R, T)] },
         { q: 'Find P(blue) for the same bag.', a: fr(B, T), w: ['P(blue) = ' + show(B, T)] },
         { q: 'A letter is picked at random from the word ' + wd + '. What is P(' + L + ')?', a: fr(counts[L], wd.length), w: [wd.length + ' letters, and ' + counts[L] + ' are ' + L] },
       ] };
@@ -185,7 +185,7 @@
       const N = 12; let a, b, c; do { a = r.int(1, 6); b = r.int(1, 7); c = N - a - b; } while (c < 1 || a === b || b === c || a === c);
       const D = fr(b, N);
       return { q: 'A spinner has 12 equal sections: ' + a + ' red, ' + b + ' yellow and ' + c + ' blue.', diagram: lineQ(12, [], true), calc: false, parts: [
-        { q: 'Find P(yellow). Mark it on the probability line.', a: D + ', marked ' + b + ' twelfths of the way along', w: ['P(yellow) = ' + show(b, 12), 'The line has 12 parts: count ' + b + ' from 0'] },
+        { q: 'Find P(yellow). Mark it on the probability line.', a: D + ', marked ' + b + ' twelfth' + (b === 1 ? '' : 's') + ' of the way along', w: ['P(yellow) = ' + show(b, 12), 'The line has 12 parts: count ' + b + ' from 0'] },
         { q: 'Find P(not blue).', a: fr(N - c, N), w: ['Not blue = red or yellow: ' + a + ' + ' + b + ' = ' + (N - c), 'P(not blue) = ' + show(N - c, 12)] },
       ] };
     },
@@ -193,7 +193,7 @@
       const [k, m] = r.pick([[1, 4], [3, 4], [1, 3], [2, 3], [2, 5], [3, 5], [1, 6], [5, 6]]), T = m * r.int(3, 6), red = (T / m) * k;
       let R, B; do { R = r.int(1, 7); B = r.int(2, 11); } while (R >= B);
       return { calc: false, parts: [
-        { q: 'A bag has ' + T + ' counters and P(red) = {' + k + '|' + m + '}. How many red counters are there? What is P(not red)?', a: red + ' red;  P(not red) = ' + fr(m - k, m), w: ['{' + k + '|' + m + '} of ' + T + ' = ' + T + ' ÷ ' + m + ' × ' + k + ' = ' + red, '1 − {' + k + '|' + m + '} = ' + fr(m - k, m)] },
+        { q: 'A bag has ' + T + ' counters and P(red) = {' + k + '|' + m + '}. How many red counters are there? What is P(not\u00a0red)?', a: red + ' red;  P(not red) = ' + fr(m - k, m), w: ['{' + k + '|' + m + '} of ' + T + ' = ' + T + ' ÷ ' + m + ' × ' + k + ' = ' + red, '1 − {' + k + '|' + m + '} = ' + fr(m - k, m)] },
         { q: 'A bag has ' + R + ' red and ' + B + ' blue counters. How many red counters must be added to make P(red) = {1|2}?', a: n(B - R), w: ['P(red) = {1|2} needs the same number of red and blue', B + ' − ' + R + ' = ' + (B - R)] },
       ] };
     },

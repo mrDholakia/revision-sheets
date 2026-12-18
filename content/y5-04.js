@@ -207,7 +207,7 @@
     example: { q: 'Work out {2|5} + {4|5}. Write the answer as a mixed number.', steps: ['Add the numerators: {2|5} + {4|5} = {6|5}', '6 ÷ 5 = 1 r 1, so {6|5} = 1{1|5}'], a: '1{1|5}' },
     tips: ['The denominator stays the same when you convert. Only the whole number and the numerator change.', 'The remainder becomes the new numerator.'],
     support: (r) => {
-      const q = r.int(3, 6), p = r.int(1, q - 1), w = r.int(1, 2);
+      const q = r.int(3, 6), p = r.pick([...Array(q - 1).keys()].map((i) => i + 1).filter((v) => gcd(v, q) === 1)), w = r.int(1, 2); // shaded part already in simplest form
       const q2 = r.pick([2, 3, 4, 5]); let N; do { N = r.int(q2 + 1, 3 * q2 + 2); } while (N % q2 === 0);
       return { q: 'Each bar is one whole.', diagram: { w: 54, h: 3 + (w + 1) * 7, draw: (d) => {
         for (let i = 0; i < w; i++) bar(d, 2, 2 + i * 7, 50, 5, q, q);
@@ -236,9 +236,8 @@
       const items = vals.map((v, i) => ({ v, s: i % 2 ? F.mixed(v, q2) : raw(v, q2) }));
       items.forEach((it, i) => { if (i % 2) it.s = Math.floor(it.v / q2) + raw(it.v % q2, q2); });
       const sorted = items.slice().sort((x, y) => x.v - y.v);
-      const food = q === 6 ? 'pizzas. Each pizza is cut into 6 equal slices' : 'cakes. Each cake is cut into 8 equal slices';
       return { calc: false, parts: [
-        { q: nm + ' has ' + N + ' slices left over from some ' + food + '. How many ' + (q === 6 ? 'pizzas' : 'cakes') + ' is this? Write it as an improper fraction and as a mixed number. How many more slices would make ' + (whole + 1) + ' whole ' + (q === 6 ? 'pizzas' : 'cakes') + '?', a: raw(N, q) + ' = ' + whole + raw(rem, q) + (gcd(rem, q) > 1 ? ' (= ' + F.mixed(N, q) + ')' : '') + ';  ' + more + ' more slice' + (more === 1 ? '' : 's'), w: ['Each slice is ' + raw(1, q) + ', so ' + N + ' slices = ' + raw(N, q), N + ' ÷ ' + q + ' = ' + whole + ' r ' + rem, (whole + 1) + ' × ' + q + ' = ' + (whole + 1) * q + ',  ' + (whole + 1) * q + ' − ' + N + ' = ' + more] },
+        { q: N + ' slices of ' + (q === 6 ? 'pizza are left; 6 slices make 1 pizza' : 'cake are left; 8 slices make 1 cake') + '. Write this as an improper fraction and a mixed number of ' + (q === 6 ? 'pizzas' : 'cakes') + '. How many more slices make ' + (whole + 1) + ' whole ' + (q === 6 ? 'pizzas' : 'cakes') + '?', a: raw(N, q) + ' = ' + whole + raw(rem, q) + (gcd(rem, q) > 1 ? ' (= ' + F.mixed(N, q) + ')' : '') + ';  ' + more + ' more slice' + (more === 1 ? '' : 's'), w: ['Each slice is ' + raw(1, q) + ', so ' + N + ' slices = ' + raw(N, q), N + ' ÷ ' + q + ' = ' + whole + ' r ' + rem, (whole + 1) + ' × ' + q + ' = ' + (whole + 1) * q + ',  ' + (whole + 1) * q + ' − ' + N + ' = ' + more] },
         { q: 'Put these in order, smallest first:   ' + items.map((x) => x.s).join(',   '), a: sorted.map((x) => x.s).join(',  '), w: ['Change the mixed numbers to improper fractions: ' + items.filter((x, i) => i % 2).map((x) => x.s + ' = ' + raw(x.v, q2)).join(',  ')] },
       ] };
     },

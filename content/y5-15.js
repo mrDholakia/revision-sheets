@@ -14,7 +14,7 @@
       const [px, py] = P(a, R); d.line(cx, cy, px, py, { w: 0.35 });
       const mid = a + it.angle / 2, s = Math.sin((mid * Math.PI) / 180), c = Math.cos((mid * Math.PI) / 180);
       const [lx, ly] = P(mid, R * 0.6); if (it.label) d.text(it.label, lx, ly, { size: 6.5 });
-      const [nx, ny] = P(mid, R + 1.4);
+      const [nx, ny] = P(mid, R + 2.2);
       d.text(it.name, nx, ny + (Math.abs(s) < 0.35 ? (c > 0 ? -1.6 : 1.6) : 0), { size: 6.5, align: s > 0.35 ? 'left' : s < -0.35 ? 'right' : 'center' });
       a += it.angle;
     }
@@ -87,7 +87,7 @@
   });
 
   // blank circle with its centre and a starting radius, for drawing a pie chart
-  const BLANK = { w: 40, h: 38, draw: (d) => { d.circle(20, 19, 17, { w: 0.4 }); d.circle(20, 19, 0.5, { fill: [20, 24, 33] }); d.line(20, 19, 20, 2, { w: 0.4 }); } };
+  const BLANK = { w: 52, h: 48, draw: (d) => { d.circle(26, 24, 23, { w: 0.4 }); d.circle(26, 24, 0.5, { fill: [20, 24, 33] }); d.line(26, 24, 26, 1, { w: 0.4 }); } }; // 4.6 cm across: room for a protractor and labels
 
   topic('5.15.02', {
     title: 'Drawing pie charts',

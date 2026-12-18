@@ -46,22 +46,27 @@
   }
 
   /* ---------- small graph for straight lines ---------- */
+  /** a label on a white patch, so a line drawn underneath never strikes through it */
+  const tag = (d, s2, x, y, o = {}) => {
+    const size = o.size || 6, w = String(s2).length * size * 0.21 + 0.6, h = size * 0.36 + 0.3;
+    const x0 = o.align === 'right' ? x - w + 0.3 : o.align === 'left' ? x - 0.3 : x - w / 2;
+    d.poly([[x0, y - h / 2], [x0 + w, y - h / 2], [x0 + w, y + h / 2], [x0, y + h / 2]], { fill: [255, 255, 255], color: [255, 255, 255], w: 0.01 });
+    d.text(s2, x, y, Object.assign({ size }, o));
+  };
+  /** Grid with numbered axes and the lines y = mx + c (the second dashed). With no lines it is printed axes for
+   *  pupils to draw on. o: ymin, ymax, xmax (default 6), ux, uy (mm per unit). */
   function linesGraph(lines, o = {}) {
-    const x0 = 0, x1 = 6, y0 = o.ymin != null ? o.ymin : -2, y1 = o.ymax != null ? o.ymax : 8;
-    const ux = 7, uy = 3.2, left = 6, top = 2;
-    const W = left + (x1 - x0) * ux + 4, H = top + (y1 - y0) * uy + 6;
+    const x0 = 0, x1 = o.xmax || 6, y0 = o.ymin != null ? o.ymin : -2, y1 = o.ymax != null ? o.ymax : 8;
+    const ux = o.ux || 7, uy = o.uy || 3.2, left = 6, top = 4.5;
+    const W = left + (x1 - x0) * ux + 4, H = top + (y1 - y0) * uy + (y0 === 0 ? 4.5 : 1.5);
     const X = (x) => left + (x - x0) * ux, Y = (y) => top + (y1 - y) * uy;
-    const FAINT = [205, 210, 218];
+    const FAINT = [205, 210, 218], ys = uy < 3.6 ? 2 : 1;
     return {
       w: W, h: H,
       draw: (d) => {
         for (let x = x0; x <= x1; x++) d.line(X(x), Y(y0), X(x), Y(y1), { w: 0.12, color: FAINT });
         for (let y = y0; y <= y1; y++) d.line(X(x0), Y(y), X(x1), Y(y), { w: 0.12, color: FAINT });
         d.line(X(x0), Y(0), X(x1), Y(0), { w: 0.3 }); d.line(X(0), Y(y0), X(0), Y(y1), { w: 0.3 });
-        for (let x = x0 + 1; x <= x1; x++) d.text(String(x), X(x), Y(0) + 2.2, { size: 6 });
-        for (let y = y0; y <= y1; y += 2) if (y !== 0) d.text(n(y), X(0) - 1.2, Y(y), { size: 6, align: 'right' });
-        d.text('0', X(0) - 1.2, Y(0) + 2.2, { size: 6, align: 'right' });
-        d.text('x', X(x1) + 2, Y(0), { size: 7 }); d.text('y', X(0) + 1, Y(y1) + 1.2, { size: 7, align: 'left' });
         lines.forEach(([m, c], i) => {
           // clip y = mx + c to the box
           let xa = x0, xb = x1;
@@ -71,11 +76,24 @@
           }
           if (xb > xa) d.line(X(xa), Y(m * xa + c), X(xb), Y(m * xb + c), { w: 0.5, dash: i === 1 });
         });
+        // axis numbers last, on white patches, so a line never runs through them
+        for (let x = x0 + 1; x <= x1; x++) tag(d, String(x), X(x), Y(0) + 2.2);
+        for (let y = Math.ceil(y0 / ys) * ys; y <= y1; y += ys) tag(d, n(y), X(0) - 1.2, Y(y), { align: 'right' });
+        d.text('x', X(x1) + 2, Y(0), { size: 7 }); d.text('y', X(0), Y(y1) - 2.4, { size: 7 });
       },
     };
   }
+  /** printed axes for x = 0 to 4 that hold every y-value of both lines (and 0), about 50 mm tall */
+  function blankAxes(L, ux = 11) {
+    const ys = [0, 4].flatMap((x) => [L.m1 * x + L.c1, L.m2 * x + L.c2]).concat(0);
+    const ymin = Math.min(...ys), ymax = Math.max(...ys);
+    return linesGraph([], { xmax: 4, ux, ymin, ymax, uy: Math.min(5, (ymin === 0 ? 41 : 44) / (ymax - ymin)) });
+  }
+  /** y-values of both lines for x = 0 to 4 (and 0) span at most 12 units, so they fit the printed axes */
+  const fits = (L) => { const ys = [0, 4].flatMap((x) => [L.m1 * x + L.c1, L.m2 * x + L.c2]).concat(0); return Math.max(...ys) - Math.min(...ys) <= 12; };
+  const nb = (t) => t.replace(/ /g, '\u00a0'); // keep an equation on one line
   /** 'y = mx + c' */
-  const lineEq = (m, c) => 'y = ' + ex([[m, 'x'], [c, '']]);
+  const lineEq = (m, c) => nb('y = ' + ex([[m, 'x'], [c, '']]));
 
   /* ---------- 8.04.01 ---------- */
   topic('8.04.01', {
@@ -135,7 +153,7 @@
   topic('8.04.02', {
     title: 'Simultaneous equations: substitution',
     notes: [
-      'Substitution works when one equation can be written as **y = ...** or **x = ...**.',
+      'Substitution works when one equation can be written as **y = ...** or **x = ...** (one letter on its own).',
       'Rearrange it and label it (3): x + y = 7 becomes y = 7 − x.',
       'Replace that letter in the other equation, **keeping the bracket**, to get one equation with one letter.',
       'Solve it, substitute back into (3) for the other letter, then check.',
@@ -254,7 +272,7 @@
     const m1 = r.pick([1, 2, 3]), m2 = r.pick([-1, -1, -2]);
     return { p, q, m1, c1: q - m1 * p, m2, c2: q - m2 * p };
   }
-  const eq2 = (m, c) => (m === -1 ? 'x + y = ' + n(c) : lineEq(m, c));
+  const eq2 = (m, c) => (m === -1 ? nb('x + y = ' + n(c)) : lineEq(m, c));
 
   topic('8.04.04', {
     title: 'Simultaneous equations: graphs',
@@ -282,27 +300,31 @@
       };
     },
     core: (r) => {
-      let L; do { L = twoLines(r, [1, 3], [1, 6]); } while (Math.abs(L.c1) > 6 || L.c2 > 10);
+      let L, k = 0; do { L = twoLines(r, [1, 3], [1, 6]); } while ((Math.abs(L.c1) > 6 || L.c2 > 10 || !fits(L)) && ++k < 500);
+      if (k >= 500) L = { p: 2, q: 3, m1: 1, c1: 1, m2: -1, c2: 5 }; // not reached in testing
       const xs = [0, 1, 2, 3, 4];
       const t1 = xs.map((x) => n(L.m1 * x + L.c1)), t2 = xs.map((x) => n(L.m2 * x + L.c2));
       return {
         q: 'Solve the simultaneous equations  ' + lineEq(L.m1, L.c1) + '  and  ' + eq2(L.m2, L.c2) + '  by drawing graphs.',
+        diagram: blankAxes(L),
         parts: [
           { q: 'Complete a table of values for each equation, for x = 0, 1, 2, 3, 4.', a: lineEq(L.m1, L.c1) + ':  ' + t1.join(', ') + ';   y = ' + ex([[L.c2, ''], [L.m2, 'x']]) + ':  ' + t2.join(', '), w: L.m2 === -1 ? ['Rearrange: x + y = ' + L.c2 + ' becomes y = ' + L.c2 + ' − x'] : [] },
-          { q: 'Draw both lines on the same axes and write down the solution.', a: 'x = ' + L.p + ', y = ' + L.q, w: ['The lines cross at (' + L.p + ', ' + L.q + ')'] },
+          { q: 'Draw both lines on the grid and write down the solution.', grid: 'dots', a: 'x = ' + L.p + ', y = ' + L.q, w: ['The lines cross at (' + L.p + ', ' + L.q + ')'] },
         ],
       };
     },
     extend: (r) => {
-      let L; do { L = twoLines(r, [1, 3], [1, 6]); } while (Math.abs(L.c1) > 6 || L.c2 > 10 || L.m2 === -1);
+      let L, k = 0; do { L = twoLines(r, [1, 3], [1, 6]); } while ((Math.abs(L.c1) > 6 || L.c2 > 10 || L.m2 === -1 || !fits(L)) && ++k < 500);
+      if (k >= 500) L = { p: 2, q: 3, m1: 1, c1: 1, m2: -2, c2: 7 }; // not reached in testing
       const s = r.int(3, 6), t = r.int(s + 2, 10), m = r.int(2, 3), c1 = r.int(1, 4), c2 = -r.int(1, 4);
       const xs = [0, 1, 2, 3, 4];
       return {
+        diagram: blankAxes(L, 9),
         parts: [
-          { q: 'By drawing graphs for x = 0 to 4, solve  ' + lineEq(L.m1, L.c1) + '  and  ' + L.m2 * -1 + 'x + y = ' + n(L.c2) + '.', a: 'x = ' + L.p + ', y = ' + L.q,
+          { q: 'Draw graphs for x = 0 to 4 to solve ' + lineEq(L.m1, L.c1) + ' and ' + nb(L.m2 * -1 + 'x + y = ' + n(L.c2)) + '.', grid: 'dots', a: 'x = ' + L.p + ', y = ' + L.q,
             w: ['Rearrange: y = ' + ex([[L.c2, ''], [L.m2, 'x']]), 'y-values: ' + xs.map((x) => n(L.m1 * x + L.c1)).join(', ') + '  and  ' + xs.map((x) => n(L.m2 * x + L.c2)).join(', '), 'The lines cross at (' + L.p + ', ' + L.q + ')'] },
-          { q: 'Explain why  x + y = ' + s + '  and  x + y = ' + t + '  have no solution.', a: 'Both lines have gradient −1, so they are parallel and never cross. (x + y cannot be ' + s + ' and ' + t + ' at the same time.)' },
-          { q: 'Without drawing, explain why  ' + lineEq(m, c1) + '  and  ' + lineEq(m, c2) + '  have no solution.', a: 'Both have gradient ' + m + ', so the lines are parallel and never meet.' },
+          { q: 'Explain why ' + nb('x + y = ' + s) + ' and ' + nb('x + y = ' + t) + ' have no solution.', a: 'Both lines have gradient −1, so they are parallel and never cross. (x + y cannot be ' + s + ' and ' + t + ' at the same time.)' },
+          { q: 'Without drawing, explain why ' + lineEq(m, c1) + ' and ' + lineEq(m, c2) + ' have no solution.', a: 'Both have gradient ' + m + ' but different y-intercepts (' + c1 + ' and ' + n(c2) + '), so the lines are parallel and never meet.' },
         ],
       };
     },

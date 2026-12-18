@@ -289,16 +289,17 @@
       'SAS: measure the second side along the new line. ASA: draw both angles; the lines cross.',
     ],
     example: {
-      q: 'Construct triangle ABC with AB = 8 cm, angle A = 40° and angle B = 65°. What should angle C measure?',
-      diagram: { h: 22, draw: (d) => sketch(d, 60, 22, [0, 0], [8, 0], [4.94, 2.56], { AB: '8 cm', angA: '40°', angB: '65°', pad: 4 }) },
+      q: 'Construct triangle ABC with AB = 8 cm, angle A = 40° and angle B = 65°. Find angle C.',
+      // drawn to its numbers: C = (AC cos 40°, AC sin 40°) with AC = 8 sin 65° ÷ sin 75°
+      diagram: { h: 26, draw: (d) => sketch(d, 60, 26, [0, 0], [8, 0], [5.75, 4.825], { AB: '8 cm', angA: '40°', angB: '65°', pad: 4 }) },
       steps: ['Draw AB = 8 cm.', 'Draw 40° at A and 65° at B. The lines cross at C.', 'C = 180° − 40° − 65° = 75°'],
       a: 'Angle C = 75°',
     },
     tips: ['Read the scale that starts at 0° on your line: the other scale turns 50° into 130°.', 'Accurate means within 2 mm and 2°.'],
     support: (r) => {
-      const c = r.int(5, 8), b = r.pick([2.5, 3, 3.5]), BC = Math.hypot(b, c);
+      const c = r.int(5, 8), b = r.pick([2, 2.5, 3]), BC = Math.hypot(b, c);
       return {
-        q: 'This is a sketch. Construct triangle ABC accurately with AB = ' + c + ' cm, angle A = 90° and AC = ' + n(b) + ' cm. Then measure BC.' + ' Use the working space.', calc: false,
+        q: 'This is a sketch. Construct triangle ABC accurately with AB = ' + c + ' cm, angle A = 90° and AC = ' + n(b) + ' cm. Then measure BC.', calc: false,
         diagram: { w: 48, h: 30, draw: (d) => sketch(d, 48, 30, [0, 0], [c, 0], [0, b], { AB: c + ' cm', AC: n(b) + ' cm', angA: '90°' }) },
         a: 'BC ≈ ' + cm(BC) + TOL_L,
         w: ['This is SAS: two sides and the angle between them.', 'Draw AB = ' + c + ' cm. Use a protractor to draw a 90° angle at A.', 'Measure ' + n(b) + ' cm along the new line to mark C. Join B to C.', 'BC ≈ ' + cm(BC)],
@@ -308,19 +309,19 @@
       if (r.chance(0.5)) {
         // SAS with an angle that is not 90°: two sides and the angle between them, then measure the third side
         let c, A, b, h, BC, n0 = 0;
-        do { c = r.int(6, 9); A = r.pick([30, 35, 40, 45, 50, 55, 60, 65, 70]); b = r.pick([3, 3.5, 4, 4.5, 5]); h = b * Math.sin(A * RAD); BC = Math.sqrt(c * c + b * b - 2 * b * c * Math.cos(A * RAD)); } while ((h > 3.4 || h < 1.8 || BC < 3.5 || Math.abs(BC * 10 - Math.round(BC * 10)) > 0.3) && ++n0 < 500);
+        do { c = r.int(6, 9); A = r.pick([30, 35, 40, 45, 50, 55, 60, 65, 70]); b = r.pick([3, 3.5, 4, 4.5, 5]); h = b * Math.sin(A * RAD); BC = Math.sqrt(c * c + b * b - 2 * b * c * Math.cos(A * RAD)); } while ((h > 3 || h < 1.8 || BC < 3.5 || Math.abs(BC * 10 - Math.round(BC * 10)) > 0.3) && ++n0 < 500);
         return {
-          q: 'This is a sketch. Construct triangle ABC accurately with AB = ' + c + ' cm, angle A = ' + A + '° and AC = ' + n(b) + ' cm. Then measure BC.' + ' Use the working space.', calc: false,
+          q: 'This is a sketch. Construct triangle ABC accurately with AB = ' + c + ' cm, angle A = ' + A + '° and AC = ' + n(b) + ' cm. Then measure BC.', calc: false,
           diagram: { w: 56, h: 26, draw: (d) => sketch(d, 56, 26, [0, 0], [c, 0], [b * Math.cos(A * RAD), h], { AB: c + ' cm', AC: n(b) + ' cm', angA: A + '°', dx: 6, acOut: true }) },
           a: 'BC ≈ ' + cm(BC) + TOL_L,
           w: ['This is SAS: two sides and the angle between them.', 'Draw AB = ' + c + ' cm. Use a protractor to draw ' + A + '° at A.', 'Measure ' + n(b) + ' cm along the new line to mark C. Join B to C.', 'BC ≈ ' + cm(BC)],
         };
       }
       let c, A, B, AC, h;
-      do { c = r.int(6, 9); A = r.pick([30, 35, 40, 45, 50, 55, 60]); B = r.pick([30, 35, 40, 45, 50, 55, 60, 65, 70]); AC = (c * Math.sin(B * RAD)) / Math.sin((A + B) * RAD); h = AC * Math.sin(A * RAD); } while (h > 3.4 || h < 1.8 || A === B);
+      do { c = r.int(6, 9); A = r.pick([30, 35, 40, 45, 50, 55, 60]); B = r.pick([30, 35, 40, 45, 50, 55, 60, 65, 70]); AC = (c * Math.sin(B * RAD)) / Math.sin((A + B) * RAD); h = AC * Math.sin(A * RAD); } while (h > 3 || h < 1.8 || A === B);
       const C = [AC * Math.cos(A * RAD), h];
       return {
-        q: 'This is a sketch. Construct triangle ABC accurately with AB = ' + c + ' cm, angle A = ' + A + '° and angle B = ' + B + '°. Measure AC. Work out what angle C should be.' + ' Use the working space.', calc: false,
+        q: 'This is a sketch. Construct triangle ABC accurately with AB = ' + c + ' cm, angle A = ' + A + '° and angle B = ' + B + '°. Measure AC. Work out what angle C should be.', calc: false,
         diagram: { w: 50, h: 26, draw: (d) => sketch(d, 50, 26, [0, 0], [c, 0], C, { AB: c + ' cm', angA: A + '°', angB: B + '°' }) },
         a: 'AC ≈ ' + cm(AC) + TOL_L + '; angle C = ' + (180 - A - B) + '°',
         w: ['This is ASA. Draw AB = ' + c + ' cm.', 'Draw ' + A + '° at A and ' + B + '° at B. The lines cross at C.', 'AC ≈ ' + cm(AC), 'Angle C = 180° − ' + A + '° − ' + B + '° = ' + (180 - A - B) + '°'],
@@ -328,10 +329,10 @@
     },
     extend: (r) => {
       let c, A, AC, h;
-      do { c = r.int(6, 9); A = r.pick([30, 35, 40, 45]); AC = c / 2 / Math.cos(A * RAD); h = AC * Math.sin(A * RAD); } while (h > 3.4 || h < 1.8);
+      do { c = r.int(6, 9); A = r.pick([30, 35, 40, 45]); AC = c / 2 / Math.cos(A * RAD); h = AC * Math.sin(A * RAD); } while (h > 3 || h < 1.8);
       return {
-        q: 'Construct triangle ABC with AB = ' + c + ' cm, angle A = ' + A + '° and angle B = ' + A + '°. Measure AC and BC. What type of triangle is ABC? Explain why. Work out angle C without measuring.' + ' Use the working space.', calc: false,
-        a: 'AC = BC ≈ ' + cm(AC) + TOL_L + '; ' + (A === 45 ? 'right-angled isosceles' : 'isosceles') + ', because two angles are equal so two sides are equal' + (A === 45 ? ' and angle C is a right angle' : '') + '; angle C = ' + (180 - 2 * A) + '°',
+        q: 'Construct triangle ABC with AB = ' + c + ' cm, angle A = ' + A + '° and angle B = ' + A + '°. Measure AC and BC. What type of triangle is ABC? Explain why. Work out angle C without measuring.', calc: false,
+        a: 'AC = BC ≈ ' + cm(AC) + TOL_L + '; ' + (A === 45 ? 'right-angled isosceles' : 'isosceles') + ', because AC = BC (or because angles A and B are equal)' + (A === 45 ? ' and angle C is a right angle' : '') + '; angle C = ' + (180 - 2 * A) + '°',
         w: ['ASA: draw AB = ' + c + ' cm, then ' + A + '° at A and at B. The lines cross at C.', 'AC ≈ ' + cm(AC) + ' and BC ≈ ' + cm(AC) + ': they are equal.', 'Two equal angles and two equal sides: isosceles.', 'Angle C = 180° − ' + A + '° − ' + A + '° = ' + (180 - 2 * A) + '°' + (A === 45 ? ', so it is also right-angled.' : '')],
       };
     },
@@ -398,7 +399,7 @@
       const A = Math.round(Math.acos(c / 2 / s) / RAD);
       const [p, q] = [r.int(2, 4), r.int(3, 5)], big = p + q + r.int(1, 4);
       return {
-        q: '(a) Construct triangle ABC with AB = ' + c + ' cm, AC = ' + s + ' cm and BC = ' + s + ' cm. Measure angles A and B. Use them to work out angle C.\n(b) Explain why sides of ' + p + ' cm, ' + q + ' cm and ' + big + ' cm cannot make a triangle.' + SPACE, calc: false,
+        q: '**(a)** Construct triangle ABC with AB = ' + c + ' cm, AC = ' + s + ' cm and BC = ' + s + ' cm. Leave your arcs showing. Measure angles A and B. Use them to work out angle C.\n**(b)** Explain why sides of ' + p + ' cm, ' + q + ' cm and ' + big + ' cm cannot make a triangle.', calc: false,
         a: '(a) A = B ≈ ' + A + '°' + TOL_A + '; C ≈ ' + (180 - 2 * A) + '°  (b) ' + p + ' + ' + q + ' = ' + (p + q) + ', which is less than ' + big + ', so the arcs never meet',
         w: ['(a) Draw AB = ' + c + ' cm, then arcs of ' + s + ' cm from A and from B.', 'The triangle is isosceles, so angles A and B are equal: about ' + A + '° each.', 'C ≈ 180° − ' + A + '° − ' + A + '° = ' + (180 - 2 * A) + '°', '(b) The two shorter sides must add up to more than the longest side.'],
       };

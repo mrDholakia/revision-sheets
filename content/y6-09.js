@@ -94,6 +94,8 @@
   };
   /** reason for an angle at the same point as a known angle */
   const samePoint = (q1, q2) => (OPP[q1] === q2 ? 'vertically opposite angles are equal' : 'angles on a straight line add up to 180°');
+  /** one-step reason linking the top angle at gq to the bottom angle at bq, or '' if there is none */
+  const direct = (gq, bq) => (['corresponding', 'alternate', 'cointerior'].map((k) => REL[k]).find((R) => R.from.includes(gq) && R.to(gq) === bq) || {}).reason || '';
 
   /** Support: identify which lettered angle at the bottom crossing is related to the given one. */
   function relSupport(r, key) {
@@ -116,13 +118,13 @@
     const R = REL[key], th = r.int(40, 75), gq = r.pick(R.from), xq = R.to(gq);
     const yq = r.pick(['UR', 'UL', 'LL', 'LR'].filter((q) => q !== xq));
     const g = val(gq, th), x = key === 'cointerior' ? 180 - g : g, y = OPP[xq] === yq ? x : 180 - x;
-    const yr = samePoint(xq, yq);
+    const yr = samePoint(xq, yq), yd = direct(gq, yq);
     return {
       q: 'The diagram shows two parallel lines. Not drawn accurately.', calc: false,
       diagram: { w: 60, h: 36, draw: (d) => parallel(d, 60, 36, clamp(th, 48, 70), { ['T-' + gq]: D(g), ['B-' + xq]: 'x', ['B-' + yq]: 'y' }) },
       parts: [
         { q: 'Find angle x. Give a reason.', a: 'x = ' + D(x) + ' (' + R.reason + ')', w: key === 'cointerior' ? ['180° − ' + D(g) + ' = ' + D(x)] : ['x is ' + R.name + ' to the ' + D(g) + ' angle.'] },
-        { q: 'Find angle y. Give a reason.', a: 'y = ' + D(y) + ' (' + yr + ')', w: yr[0] === 'a' ? ['180° − ' + D(x) + ' = ' + D(y)] : [] },
+        { q: 'Find angle y. Give a reason.', a: 'y = ' + D(y) + ' (' + yr + (yd ? '; or ' + yd + ', using the ' + D(g) + ' angle' : '') + ')', w: yr[0] === 'a' ? ['180° − ' + D(x) + ' = ' + D(y)] : [] },
       ],
     };
   }
@@ -144,7 +146,7 @@
     },
     tips: ['Check which rule you need: a straight line (180°) or a full turn (360°).', 'Diagrams are often not drawn accurately, so calculate. Do not measure.'],
     support: (r) => {
-      const th = r.int(35, 80), q0 = r.pick(['UR', 'UL', 'LL', 'LR']);
+      const th = r.int(40, 75), q0 = r.pick(['UR', 'UL', 'LL', 'LR']); // the range the diagram draws to size
       const adj = r.pick({ UR: ['UL', 'LR'], LL: ['UL', 'LR'], UL: ['UR', 'LL'], LR: ['UR', 'LL'] }[q0]);
       const g = val(q0, th);
       return {
@@ -171,7 +173,8 @@
       };
     },
     extend: (r) => {
-      let x, g1, g2; do { x = r.int(40, 100); g1 = r.int(45, 130); g2 = 360 - 2 * x - g1; } while (g2 < 45 || g2 > 150 || g1 === x || g2 === x);
+      // x + g1 is kept at least 20° away from 180°, so the rays are visibly bent and do not look like two straight crossing lines
+      let x, g1, g2; do { x = r.int(40, 100); g1 = r.int(45, 130); g2 = 360 - 2 * x - g1; } while (g2 < 45 || g2 > 150 || g1 === x || g2 === x || Math.abs(x + g1 - 180) < 20);
       const k = r.pick([2, 3, 4, 5, 8]), s = 180 / (k + 1);
       return { calc: false,
         diagram: { w: 44, h: 36, draw: (d) => rays(d, 44, 36, [x, g1, x, g2], ['x', D(g1), 'x', D(g2)], r.int(0, 60)) },
@@ -284,12 +287,12 @@
   });
 
   topic('6.09.03b', {
-    title: 'Interior (allied) angles',
+    title: 'Co-interior (allied) angles',
     notes: [
       PAR_NOTES,
-      '**Interior** angles (also called **allied** or **co-interior** angles) are **inside** the parallel lines, on the **same side** of the transversal.',
+      '**Co-interior** angles (also called **allied** or interior angles) are **inside** the parallel lines, on the **same side** of the transversal.',
       'They make a **C or U shape**.',
-      'Interior angles **add up to 180°**. They are not equal, unless both are 90°.',
+      'Co-interior angles **add up to 180°**. They are not equal, unless both are 90°.',
     ],
     example: {
       q: 'Find angle x. Give a reason.',
@@ -297,7 +300,7 @@
       steps: ['The 65° angle and x are inside the parallel lines, on the same side: a C shape.', 'Co-interior angles add up to 180°.', 'x = 180° − 65° = 115°'],
       a: 'x = 115° (co-interior angles add up to 180°)',
     },
-    tips: ['Interior angles are **not** equal: one is acute and one is obtuse (unless both are 90°).', 'Check your answer: the two angles should add up to 180°.'],
+    tips: ['Co-interior angles are **not** equal: one is acute and one is obtuse (unless both are 90°).', 'Check your answer: the two angles should add up to 180°.'],
     support: (r) => relSupport(r, 'cointerior'),
     core: (r) => relCore(r, 'cointerior'),
     extend: (r) => {
@@ -316,7 +319,7 @@
         } },
         parts: [
           { q: 'Work out angles x and y. Give a reason.', a: 'x = ' + D(180 - dA) + ', y = ' + D(180 - cA) + ' (co-interior angles add up to 180°)', w: ['x and the ' + D(dA) + ' angle are between the parallel lines, on the same side of AD.', 'x = 180° − ' + D(dA) + ' = ' + D(180 - dA), 'y = 180° − ' + D(cA) + ' = ' + D(180 - cA)] },
-          { q: 'Show that the four angles of the trapezium add up to 360°.', a: D(180 - dA) + ' + ' + D(180 - cA) + ' + ' + D(cA) + ' + ' + D(dA) + ' = 360°', w: ['Each pair of interior angles adds up to 180°, and 180° + 180° = 360°.'] },
+          { q: 'Show that the four angles of the trapezium add up to 360°.', a: D(180 - dA) + ' + ' + D(180 - cA) + ' + ' + D(cA) + ' + ' + D(dA) + ' = 360°', w: ['Each pair of co-interior angles adds up to 180°, and 180° + 180° = 360°.'] },
         ],
       };
     },
@@ -348,7 +351,7 @@
         q: 'The diagram shows two parallel lines. Not drawn accurately.', calc: false,
         diagram: { w: 56, h: 34, draw: (d) => parallel(d, 56, 34, clamp(th, 48, 70), { ['T-' + gq]: D(g), ['B-' + xq]: 'x' }) },
         parts: [
-          { q: 'Find angle x. Give reasons.', a: 'x = ' + D(x), w: ['The angle corresponding to ' + D(g) + ' at the bottom crossing is also ' + D(g) + ' (corresponding angles are equal).', 'x is on a straight line with it: 180° − ' + D(g) + ' = ' + D(x) + ' (angles on a straight line add up to 180°)'] },
+          { q: 'Find angle x. Give reasons.', a: 'x = ' + D(x) + ' (corresponding angles are equal, then angles on a straight line add up to 180°' + (direct(gq, xq) ? '; or ' + direct(gq, xq) : '') + ')', w: ['The angle corresponding to ' + D(g) + ' at the bottom crossing is also ' + D(g) + ' (corresponding angles are equal).', 'x is on a straight line with it: 180° − ' + D(g) + ' = ' + D(x) + ' (angles on a straight line add up to 180°)'] },
           { q: 'Two other lines are cut by a transversal. Corresponding angles are ' + D(p) + ' and ' + D(q) + '. Are these lines parallel? Explain.', a: same ? 'Yes: the corresponding angles are equal, so the lines are parallel.' : 'No: corresponding angles on parallel lines are equal, but ' + D(p) + ' ≠ ' + D(q) + '.' },
         ],
       };
@@ -358,14 +361,14 @@
   /* ======================================================================= */
   /** isosceles triangle (apex at top), equal sides ticked; labels for apex, left base, right base; o.ext extends the base to the right */
   function isoTri(d, w, h, apex, labels, o = {}) {
-    const base = 180 - apex, b = base / 2, hh = h - 8, half = Math.min(hh / Math.tan(rad(clamp(b, 25, 58))), (w - (o.ext ? 16 : 6)) / 2);
-    const cx = o.ext ? half + 3 : w / 2;
-    const A = [cx, h - 4 - Math.min(hh, half * Math.tan(rad(clamp(b, 25, 58))))], B = [cx - half, h - 4], C = [cx + half, h - 4];
+    const base = 180 - apex, b = base / 2, hh = h - 8, half = Math.min(hh / Math.tan(rad(clamp(b, 25, 72))), (w - (o.ext ? 16 : 6)) / 2);
+    const cx = o.ext ? half + 3 : w / 2, bd = b > 58 ? 5.5 : 7.5; // base angle labels closer in on a tall, narrow triangle
+    const A = [cx, h - 4 - Math.min(hh, half * Math.tan(rad(clamp(b, 25, 72))))], B = [cx - half, h - 4], C = [cx + half, h - 4];
     d.poly([A, B, C], { fill: FILL }); tick(d, A, B); tick(d, A, C);
     if (o.ext) d.line(C[0], C[1], w - 1, C[1]);
-    if (labels[0]) markAngle(d, A, B, C, labels[0], { r: 3, dist: 7 });
-    if (labels[1]) markAngle(d, B, A, C, labels[1], { r: 3, dist: 7.5 });
-    if (labels[2]) markAngle(d, C, B, A, labels[2], { r: 3, dist: 7.5 });
+    if (labels[0]) markAngle(d, A, B, C, labels[0], { r: 3, dist: apex < 50 ? 9.5 : 7 }); // a small top angle: label lower, where there is room
+    if (labels[1]) markAngle(d, B, A, C, labels[1], { r: 3, dist: bd });
+    if (labels[2]) markAngle(d, C, B, A, labels[2], { r: 3, dist: bd });
     if (o.ext) markAngle(d, C, A, [w - 1, C[1]], labels[3], { r: 3, dist: 7 });
     if (o.letters) { lab(d, '**' + o.letters[0] + '**', A[0], A[1] - 2.5); lab(d, '**' + o.letters[1] + '**', B[0] - 2, B[1] + 2); lab(d, '**' + o.letters[2] + '**', C[0], C[1] + 2.8); if (o.ext) lab(d, '**' + o.letters[3] + '**', w - 2, C[1] + 2.8); }
   }
@@ -374,13 +377,13 @@
     notes: [
       'The angles in a triangle add up to **180°**.',
       '**Equilateral**: 3 equal sides and 3 equal angles of 60°.',
-      '**Isosceles**: 2 equal sides (marked with dashes) and 2 equal angles at the bottom of those sides.',
+      '**Isosceles**: at least 2 equal sides (marked with dashes) and 2 equal angles at the bottom of those sides.',
       '**Scalene**: no equal sides and no equal angles. **Right-angled**: one angle is 90°.',
       'An **exterior angle** (a side extended) equals the sum of the two opposite interior angles.',
     ],
     example: {
       q: 'An isosceles triangle has a top angle of 40°. Find the other two angles.',
-      diagram: { h: 24, draw: (d) => isoTri(d, 44, 24, 40, ['40°', 'a', 'b']) },
+      diagram: { h: 32, draw: (d) => isoTri(d, 44, 32, 40, ['40°', 'a', 'b']) },
       steps: ['The two base angles are equal.', '180° − 40° = 140°', '140° ÷ 2 = 70°'],
       a: 'a = b = 70°',
     },
@@ -395,7 +398,7 @@
     },
     core: (r) => {
       const topGiven = r.chance(0.5);
-      const apex = topGiven ? 2 * r.not(15, 50, [30]) : 0, bA = topGiven ? (180 - apex) / 2 : r.not(35, 80, [60]);
+      const apex = topGiven ? 2 * r.not(18, 50, [30]) : 0, bA = topGiven ? (180 - apex) / 2 : r.not(35, 72, [60]); // base angles up to 72°, so they can be drawn to size
       const ap = topGiven ? apex : 180 - 2 * bA;
       const labels = topGiven ? [D(apex), 'x', 'y'] : ['x', D(bA), 'y'];
       const [t, tn] = r.pick([[[90, 45, 45], 'right-angled isosceles'], [[60, 60, 60], 'equilateral'], [[90, 30, 60], 'right-angled scalene'], [[110, 35, 35], 'obtuse-angled isosceles'], [[50, 60, 70], 'acute-angled scalene'], [[120, 40, 20], 'obtuse-angled scalene'], [[40, 70, 70], 'acute-angled isosceles']]);
@@ -409,7 +412,7 @@
       };
     },
     extend: (r) => {
-      const e = 2 * r.int(50, 70), bA = 180 - e, ap = 180 - 2 * bA;
+      const e = 2 * r.int(54, 70), bA = 180 - e, ap = 180 - 2 * bA;
       const [A, B, C, Dd] = r.shuffle(LETTERS).slice(0, 4);
       return { q: 'Triangle ' + A + B + C + ' is isosceles with ' + A + B + ' = ' + A + C + '. The side ' + B + C + ' is extended to ' + Dd + '. Not drawn accurately.', calc: false,
         diagram: { w: 54, h: 34, draw: (d) => isoTri(d, 54, 34, ap, ['', '', '', D(e)], { ext: true, letters: [A, B, C, Dd] }) },
@@ -452,7 +455,7 @@
     notes: [
       'The angles in any quadrilateral add up to **360°**.',
       '**Square**: 4 equal sides, 4 right angles. **Rectangle**: 4 right angles, opposite sides equal.',
-      '**Rhombus**: 4 equal sides. **Parallelogram**: opposite sides equal and parallel; opposite angles equal.',
+      '**Parallelogram**: opposite sides equal and parallel; opposite angles equal. **Rhombus**: a parallelogram with 4 equal sides.',
       '**Trapezium**: exactly 1 pair of parallel sides. **Kite**: 2 pairs of equal sides next to each other.',
     ],
     example: {
@@ -478,14 +481,17 @@
       };
     },
     extend: (r) => {
-      let t, x, b; do { t = r.int(40, 100); x = r.int(70, 125); b = 360 - t - 2 * x; } while (b < 30 || b > 110 || Math.abs(b - t) < 10);
+      let t, x, b; do { t = r.int(50, 100); x = r.int(70, 125); b = 360 - t - 2 * x; } while (b < 50 || b > 110 || Math.abs(b - t) < 10);
+      if (b > t) [t, b] = [b, t]; // the smaller angle at the bottom, the usual kite shape
       const [st, ex] = r.pick(QTF);
       return { calc: false,
         diagram: { w: 40, h: 36, draw: (d) => {
-          const Tp = [20, 3], Bp = [20, 33], wy = 3 + 30 * clamp(b / (t + b), 0.3, 0.7), Lp = [5, wy], Rp = [35, wy];
+          // drawn to size: half-width k, top and bottom vertices at k ÷ tan(half the angle) from the cross line
+          const ht = 1 / Math.tan(rad(t / 2)), hb = 1 / Math.tan(rad(b / 2)), k = Math.min(30 / (ht + hb), 16);
+          const top = 3 + (30 - k * (ht + hb)) / 2, wy = top + k * ht, Tp = [20, top], Bp = [20, wy + k * hb], Lp = [20 - k, wy], Rp = [20 + k, wy];
           d.poly([Tp, Rp, Bp, Lp], { fill: FILL }); tick(d, Tp, Lp); tick(d, Tp, Rp); tick(d, Bp, Lp, 2); tick(d, Bp, Rp, 2);
-          markAngle(d, Tp, Lp, Rp, D(t), { r: 3, dist: 7.5 }); markAngle(d, Bp, Lp, Rp, D(b), { r: 3, dist: 7.5 });
-          markAngle(d, Lp, Tp, Bp, 'x', { r: 3, dist: 6 }); markAngle(d, Rp, Tp, Bp, 'x', { r: 3, dist: 6 });
+          markAngle(d, Tp, Lp, Rp, D(t), { r: 3 }); markAngle(d, Bp, Lp, Rp, D(b), { r: 3 });
+          markAngle(d, Lp, Tp, Bp, 'x', { r: 3, dist: 5 }); markAngle(d, Rp, Tp, Bp, 'x', { r: 3, dist: 5 });
         } },
         q: 'Not drawn accurately.',
         parts: [

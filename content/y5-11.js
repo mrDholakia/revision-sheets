@@ -50,7 +50,7 @@
       'Write each step on a new line so you do not lose track.',
     ],
     example: { q: 'Work out 20 − 12 ÷ 4 × 2 + 3.', steps: ['No brackets or indices, so do ÷ and × first, left to right', '12 ÷ 4 = 3, then 3 × 2 = 6. Now it is 20 − 6 + 3', 'Then − and + left to right: 20 − 6 = 14, then 14 + 3 = 17'], a: '17' },
-    tips: ['10 − 2 × 3 is not 8 × 3 = 24. Multiply first: 10 − 6 = 4.', 'Multiplication does not always come before division. Go left to right: 24 ÷ 6 × 2 = 4 × 2 = 8.'],
+    tips: ['10 − 2 × 3 is not 8 × 3 = 24. Multiply first: 10 − 6 = 4.', 'Multiplication does not always come before division. Go left to right: 24 ÷ 6 × 2 = 4\u00a0×\u00a02\u00a0=\u00a08.'],
     support: (r) => {
       const a = r.int(2, 12), b = r.int(2, 9), cc = r.int(2, 9);
       const d = r.int(2, 6), e = r.int(2, 6), f = d * e + r.int(1, 15);

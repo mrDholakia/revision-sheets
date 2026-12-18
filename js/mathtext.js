@@ -1,4 +1,6 @@
 /* Maths text for jsPDF: superscripts (x^2, x^{10}), stacked fractions ({3|4}, {x^{10}|x^2}), **bold**,
+ * column vectors ({#5|−2}), recurring dots over digits ({.3} draws a dot over 3; 0.{.6} = 0.6 recurring;
+ * 0.{.1}4{.2} = 0.142 with dots over 1 and 2),
  * word wrapping and explicit \n line breaks. Units are mm; sizes are pt. */
 (function () {
   const PT = 0.3528; // mm per pt
@@ -22,6 +24,9 @@
         atoms.push({ k: 'sup', s, b: bold });
         continue;
       }
+      if (c === '{' && str[i + 1] === '.' && str[i + 3] === '}') {
+        flush(); atoms.push({ k: 'dot', s: str[i + 2], b: bold }); i += 3; continue;
+      }
       if (c === '{') {
         // find the matching } and the | between top and bottom, skipping braces inside such as x^{10}
         let j = -1, bar = -1;
@@ -32,7 +37,8 @@
         }
         if (j > 0 && bar > 0) {
           flush();
-          atoms.push({ k: 'fr', n: inner(str.slice(i + 1, bar), bold), d: inner(str.slice(bar + 1, j), bold), b: bold });
+          const vec = str[i + 1] === '#';
+          atoms.push({ k: vec ? 'vec' : 'fr', n: inner(str.slice(i + (vec ? 2 : 1), bar), bold), d: inner(str.slice(bar + 1, j), bold), b: bold });
           i = j;
           continue;
         }
@@ -53,8 +59,12 @@
   function atomWidth(doc, a, size) {
     if (a.k === 't') { setF(doc, a.b, size); return doc.getTextWidth(a.s); }
     if (a.k === 'sup') { setF(doc, a.b, size * SUP); return doc.getTextWidth(a.s) + 0.15; }
+    if (a.k === 'dot') { setF(doc, a.b, size); return doc.getTextWidth(a.s); }
     if (a.k === 'fr') {
       return Math.max(runWidth(doc, a.n, size * FR), runWidth(doc, a.d, size * FR)) + 1.0;
+    }
+    if (a.k === 'vec') {
+      return Math.max(runWidth(doc, a.n, size * FR), runWidth(doc, a.d, size * FR)) + 0.6 + 2 * 0.25 * size * PT + 0.8;
     }
     return 0;
   }
@@ -62,7 +72,7 @@
   const runWidth = (doc, atoms, size) => atoms.reduce((s, a) => s + atomWidth(doc, a, size), 0);
   function drawRun(doc, atoms, x, y, size, bold) {
     for (const a of atoms) {
-      if (a.k === 't') { setF(doc, a.b || bold, size); doc.text(a.s, x, y); }
+      if (a.k === 't' || a.k === 'dot') { setF(doc, a.b || bold, size); doc.text(a.s, x, y); }
       else if (a.k === 'sup') { setF(doc, a.b || bold, size * SUP); doc.text(a.s, x + 0.1, y - 0.42 * size * PT); }
       x += atomWidth(doc, a, size);
     }
@@ -84,7 +94,7 @@
         if (a.k === 'sp') { cur = null; gap = a.n > 1 ? 3.5 : 1; continue; }
         if (!cur) { cur = { atoms: [], w: 0, frac: false, gap }; words.push(cur); gap = 1; }
         a.w = atomWidth(doc, a, size);
-        cur.atoms.push(a); cur.w += a.w; if (a.k === 'fr') cur.frac = true;
+        cur.atoms.push(a); cur.w += a.w; if (a.k === 'fr' || a.k === 'vec') cur.frac = true;
       }
       let row = { items: [], w: 0, frac: false };
       for (const w of words) {
@@ -117,6 +127,23 @@
       for (const { a, x: ax } of r.items) {
         const px = ox + ax;
         if (a.k === 't') { setF(doc, a.b || opts.bold, size); doc.text(a.s, px, base); }
+        else if (a.k === 'dot') {
+          setF(doc, a.b || opts.bold, size); doc.text(a.s, px, base);
+          doc.setFillColor(...color); doc.circle(px + a.w / 2, base - 0.92 * sizeMm, 0.045 * sizeMm + 0.08, 'F');
+        }
+        else if (a.k === 'vec') {
+          // a column vector: the two entries stacked, centred, between tall round brackets
+          const fs = size * FR, br = 0.25 * sizeMm;
+          const nw = runWidth(doc, a.n, fs), dw = runWidth(doc, a.d, fs);
+          const midY = base - 0.3 * sizeMm, top = midY - 1.12 * sizeMm, bot = midY + 1.12 * sizeMm, hh = bot - top;
+          doc.setDrawColor(...color); doc.setLineWidth(0.22);
+          const xl = px + 0.3 + br, xr = px + a.w - 0.3 - br;
+          doc.lines([[-br, hh * 0.25, -br, hh * 0.75, 0, hh]], xl, top, [1, 1], 'S', false);
+          doc.lines([[br, hh * 0.25, br, hh * 0.75, 0, hh]], xr, top, [1, 1], 'S', false);
+          const inW = xr - xl;
+          drawRun(doc, a.n, xl + (inW - nw) / 2, midY - 0.25 * sizeMm, fs, opts.bold);
+          drawRun(doc, a.d, xl + (inW - dw) / 2, midY + 0.92 * sizeMm, fs, opts.bold);
+        }
         else if (a.k === 'sup') { setF(doc, a.b || opts.bold, size * SUP); doc.text(a.s, px + 0.1, base - 0.42 * sizeMm); }
         else if (a.k === 'fr') {
           const fs = size * FR;

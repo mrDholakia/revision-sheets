@@ -4,10 +4,11 @@
   const n = F.n;
 
   /** function machine diagram: input → [op] → [op] → output, as boxes joined by arrows */
-  const machine = (ops, inp, out, w = 60) => ({
+  // word labels (Input, Output) get a wider end space, so the last arrowhead stops short of the word
+  const machine = (ops, inp, out, w0) => { const long = String(inp).length > 3 || String(out).length > 3, w = w0 || (long ? 64 : 60); return {
     w, h: 12,
     draw: (d) => {
-      const lab = String(inp).length > 3 || String(out).length > 3 ? 12 : 9, arr = 5, k = ops.length, bw = (w - 2 * lab - (k + 1) * arr) / k, y = 6;
+      const lab = long ? 14 : 9, arr = 5, k = ops.length, bw = (w - 2 * lab - (k + 1) * arr) / k, y = 6;
       const arrow = (x) => { d.line(x + 0.6, y, x + arr - 0.6, y); d.poly([[x + arr - 0.6, y], [x + arr - 2, y - 0.8], [x + arr - 2, y + 0.8]], { fill: [40, 40, 40], w: 0.2 }); };
       d.text(String(inp), lab / 2, y, { size: 9, bold: true });
       let x = lab;
@@ -20,7 +21,7 @@
       arrow(x); x += arr;
       d.text(String(out), x + lab / 2, y, { size: 9, bold: true });
     },
-  });
+  }; };
 
   topic('6.04.01', {
     title: 'Using letters for numbers',
@@ -68,7 +69,7 @@
       'Backwards: start with the output and undo each step with its **inverse**, last step first.',
     ],
     example: { q: '(a) Write the output for the input n.  (b) Which input gives an output of 31?', diagram: machine(['× 5', '− 4'], 'n', '?', 64), steps: ['(a) n × 5 = 5n, then − 4: output 5n − 4', '(b) 5n − 4 = 31.  + 4 both sides: 5n = 35', '÷ 5 both sides: n = 7.  Check: 7 × 5 − 4 = 31 ✓'], a: '(a) 5n − 4   (b) 7' },
-    tips: ['Do the boxes in order: input 5 through + 6 then × 2 gives 22, not 17.', 'Working backwards, reverse the operations **and** their order: for × 3 then + 2, subtract 2 first, then divide by 3.'],
+    tips: ['Do the boxes in order: input 5 through + 6 then × 2 gives 22, not 17.', 'Working backwards, reverse the operations **and** their order: for × 3 then + 2, subtract 2 first, then divide by 3.', 'Adding first? Use brackets: n → + 3 → × 4 → (n + 3) × 4, not n + 3 × 4.'],
     support: (r) => {
       const m = r.int(2, 5), a = r.int(1, 9), i1 = r.int(2, 6), i2 = r.int(7, 12);
       return { calc: false, q: 'Here is a function machine.', diagram: machine(['× ' + m, '+ ' + a], 'Input', 'Output'), parts: [
@@ -89,7 +90,7 @@
       const k = r.int(2, 4), a = r.int(2, 6);
       return { calc: false, q: 'Here is a function machine with a missing operation.', diagram: machine(['× ?', '− ' + s], inp, out), parts: [
         { q: 'The input is ' + inp + ' and the output is ' + out + '. Find the missing operation.', a: '× ' + m, w: ['Work back: ' + out + ' + ' + s + ' = ' + (out + s), inp + ' × ? = ' + (out + s), (out + s) + ' ÷ ' + inp + ' = ' + m] },
-        { q: 'A machine does "+ ' + a + '" then "× ' + k + '". Write the output when the input is x.', a: k + '(x + ' + a + ') = ' + k + 'x + ' + k * a, w: ['x + ' + a + ', then × ' + k, 'Every part is multiplied: ' + k + 'x + ' + k * a] },
+        { q: 'A machine does "+ ' + a + '" then "× ' + k + '". Write the output when the input is x.', a: '(x + ' + a + ') × ' + k + ', or ' + k + '(x + ' + a + ')', w: ['x + ' + a + ' first, then × ' + k, 'All of x + ' + a + ' is multiplied, so it needs brackets'] },
       ] };
     },
   });
@@ -167,7 +168,7 @@
       const w = r.int(2, 9), k = r.int(2, 5), c = r.int(2, 9), tot = k * w + c;
       const d = r.int(2, 5), a = r.int(2, 9), x = d * r.int(2, 9), rhs = x / d + a;
       return { calc: false, parts: [
-        { q: k + ' identical bags and a ' + c + ' kg weight balance ' + tot + ' kg on a scale. Write an equation and solve it to find the mass of one bag.', a: w + ' kg', w: ['Let b be the mass of one bag:  ' + k + 'b + ' + c + ' = ' + tot, '− ' + c + ':  ' + k + 'b = ' + k * w, '÷ ' + k + ':  b = ' + w] },
+        { q: k + ' identical bags and ' + (c === 8 ? 'an ' : 'a ') + c + ' kg weight balance ' + tot + ' kg on a scale. Write an equation and solve it to find the mass of one bag.', a: w + ' kg', w: ['Let b be the mass of one bag:  ' + k + 'b + ' + c + ' = ' + tot, '− ' + c + ':  ' + k + 'b = ' + k * w, '÷ ' + k + ':  b = ' + w] },
         { q: 'Solve {n|' + d + '} + ' + a + ' = ' + rhs, a: 'n = ' + x, w: ['− ' + a + ' both sides:  {n|' + d + '} = ' + x / d, '× ' + d + ' both sides:  n = ' + x] },
       ] };
     },

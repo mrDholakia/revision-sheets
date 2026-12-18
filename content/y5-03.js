@@ -108,7 +108,7 @@
       ] };
     },
     extend: (r) => {
-      const nm = r.name(), b = r.int(20, 21) * 60 + r.int(1, 11) * 5, wk = r.int(6, 7) * 60 + r.int(1, 11) * 5, c = countOn(b, wk), k = r.pick([5, 7]);
+      const nm = r.name(), b = r.int(20, 21) * 60 + r.int(1, 11) * 5, wk = r.int(6, 7) * 60 + r.not(1, 11, [(b % 60) / 5]) * 5, c = countOn(b, wk), k = r.pick([5, 7]);
       return { calc: false, parts: [
         { q: nm + ' goes to sleep at ' + t12(b) + ' and wakes up at ' + t12(wk) + '. How long is ' + nm + ' asleep?', a: dur(c.total), w: [t12(b) + ' = ' + t24(b) + ',   ' + t12(wk) + ' = ' + t24(wk)].concat(c.w) },
         { q: nm + ' sleeps for the same time every night for ' + k + ' nights. How long is that in hours and minutes?', a: dur(k * c.total), w: timesW(c.total, k) },
@@ -261,7 +261,7 @@
       'One gridline is worth: gap between two labels ÷ number of gaps.',
       'A good bar chart has a **title**, **labelled axes**, an even scale from 0 and equal bars with **gaps**.',
     ],
-    example: { q: '40 pupils chose a fruit: apple 12, banana 8, grapes 15, orange 5. Draw a bar chart. How many more chose grapes than orange?', diagram: { h: 24, draw: (d) => bars(d, { x: 9, y: 4.5, w: 46, h: 16, max: 16, g: 2, l: 4, cats: ['Apple', 'Banana', 'Grapes', 'Orange'], vals: [12, 8, 15, 5], yl: 'Number of pupils' }) }, steps: ['Biggest value is 15, so go up in 2s from 0 to 16', 'Draw four equal bars with gaps, label the axes and add a title', 'Grapes 15 − orange 5 = 10'], a: '10 more pupils' },
+    example: { q: '40 pupils chose a fruit: apple 12, banana 8, grapes 15, orange 5. Draw a bar chart. How many more chose grapes than orange?', diagram: { h: 24, draw: (d) => { bars(d, { x: 9, y: 4.5, w: 46, h: 13, max: 16, g: 2, l: 4, cats: ['Apple', 'Banana', 'Grapes', 'Orange'], vals: [12, 8, 15, 5], xl: 'Fruit', yl: 'Number of pupils' }); d.text('Favourite fruit', 38, 1.9, { size: 6, bold: true }); } }, steps: ['Biggest value is 15, so go up in 2s from 0 to 16', 'Draw four equal bars with gaps, label the axes and add a title', 'Grapes 15 − orange 5 = 10'], a: '10 more pupils' },
     tips: ['Work out what one gridline is worth before you read a bar. It is not always 1.', 'A bar that stops halfway between 14 and 16 shows 15.'],
     support: (r) => {
       const C = r.pick(BARCTX), cats = r.shuffle(C.cats).slice(0, 4), vals = distinct(r, 4, 2, 12, 1);
@@ -292,7 +292,7 @@
       } while (new Set(vals).size < 5 || Math.max(...vals) > 19);
       const miss = r.int(2, 4), T = sum(vals), shown = vals.map((v, i) => (i === miss ? null : v));
       const others = vals.filter((v, i) => i !== miss);
-      return { q: C.intro.replace('Some', T) + '. The bar for ' + cats[miss] + ' is missing.', diagram: barDiagram({ max: 20, g: 2, l: 10, cats, vals: shown, xl: C.xl, yl: 'Number of pupils' }), calc: false, parts: [
+      return { q: C.intro.replace('Some', T) + '. The bar for ' + cats[miss] + ' is missing.', diagram: barDiagram({ max: 20, g: 2, l: 2, cats, vals: shown, xl: C.xl, yl: 'Number of pupils' }), calc: false, parts: [
         { q: 'How many chose ' + cats[miss] + '?', a: n(vals[miss]), w: ['One gridline is worth 2', others.join(' + ') + ' = ' + sum(others), T + ' − ' + sum(others) + ' = ' + vals[miss]] },
         { q: nm + ' says, “Twice as many chose ' + cats[0] + ' as ' + cats[1] + '.” Is ' + nm + ' right? Explain.', a: truth ? 'Yes: ' + vals[0] + ' is 2 × ' + vals[1] : 'No: 2 × ' + vals[1] + ' = ' + 2 * vals[1] + ' but ' + vals[0] + ' chose ' + cats[0], w: [cats[0] + ' = ' + vals[0] + ',  ' + cats[1] + ' = ' + vals[1]] },
       ] };
@@ -321,7 +321,7 @@
       G.forEach((g, i) => { for (let k = 0; k < f[i]; k++) vals.push(k === 0 && r.chance(0.5) ? g[1] : r.int(g[0], g[1])); });
       const sh = r.shuffle(vals), m = f.indexOf(Math.max(...f));
       return { q: 'Here are the scores of ' + vals.length + ' pupils in a test out of 40:\n' + sh.join(', '), diagram: barDiagram({ max: 6, g: 1, l: 1, cats: G.map((g) => gname(g)), vals: null, touch: true, xl: 'Score', yl: 'Frequency' }), calc: false, parts: [
-        { q: 'Find the frequency for each group on the axes.', a: G.map((g, i) => gname(g) + ': ' + f[i]).join(',  '), w: G.map((g) => gname(g) + ': ' + sh.filter((v) => v >= g[0] && v <= g[1]).join(', ')) },
+        { q: 'Find the frequency of each group.', a: G.map((g, i) => gname(g) + ': ' + f[i]).join(',  '), w: G.map((g) => gname(g) + ': ' + sh.filter((v) => v >= g[0] && v <= g[1]).join(', ')) },
         { q: 'Draw the frequency graph. Name the modal class.', a: 'Four bars that touch, with heights ' + f.join(', ') + ' (in order).  Modal class: ' + gname(G[m]), w: ['Each bar is as wide as its group, so there are no gaps', 'The modal class is the tallest bar: frequency ' + f[m]] },
       ] };
     },

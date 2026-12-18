@@ -11,7 +11,7 @@
       '× or ÷: **same signs give +**, **different signs give −**.',
       'On a number line, adding a **positive** number moves right and subtracting a **positive** number moves left.',
     ],
-    example: { q: 'Work out (a) −8 + 3   (b) −4 × −7   (c) 20 ÷ −5', steps: ['(a) Start at −8, move 3 right: −5', '(b) Same signs → positive: 4 × 7 = 28', '(c) Different signs → negative: 20 ÷ 5 = 4'], a: '(a) −5   (b) 28   (c) −4' },
+    example: { q: 'Work out (a)\u00a0−8\u00a0+\u00a03   (b)\u00a0−4\u00a0×\u00a0−7   (c)\u00a020\u00a0÷\u00a0−5', steps: ['(a) Start at −8, move 3 right: −5', '(b) Same signs → positive: 4 × 7 = 28', '(c) Different signs → negative: 20\u00a0÷\u00a05\u00a0=\u00a04'], a: '(a) −5   (b) 28   (c) −4' },
     tips: ['−3 − 5 is −8, not −2: you are moving further below zero.', 'Count the negative signs when multiplying several numbers: an even number of them gives +.'],
     support: (r) => {
       const a = -r.int(3, 12), c = r.int(2, 9), d = -r.int(2, 9), e = r.int(2, 8), f = r.int(e + 2, 15);
@@ -45,10 +45,10 @@
     notes: [
       'Multiply the **numbers**, then multiply the **letters**: 3a × 4b = 12ab.',
       'The same letter multiplied by itself gives a power: x × x = x^2.',
-      'Divide the numbers and cancel letters that appear on the top and bottom: 12x^2 ÷ 3x = 4x.',
+      'To divide, write it as a **fraction**, then cancel the numbers and the letters: 12x^2 ÷ 3x = {12x^2|3x} = 4x.',
       'Write letters in alphabetical order with the number first: 2ab not b2a.',
     ],
-    example: { q: 'Simplify (a) 5p × 3pq   (b) 18a^2b ÷ 6a', steps: ['(a) 5 × 3 = 15,  p × p × q = p^2q', '(b) 18 ÷ 6 = 3,  a^2 ÷ a = a,  b stays'], a: '(a) 15p^2q   (b) 3ab' },
+    example: { q: 'Simplify (a) 5p × 3pq   (b) 18a^2b ÷ 6a', steps: ['(a) 5 × 3 = 15,  p × p × q = p^2q', '(b) Write as a fraction: {18a^2b|6a}', '18 ÷ 6 = 3,  a^2 ÷ a = a,  b stays'], a: '(a) 15p^2q   (b) 3ab' },
     tips: ['x × x is x^2, not 2x. 2x means x + x.', 'Check a division by multiplying back: 3ab × 6a = 18a^2b.'],
     support: (r) => {
       const [p, q] = r.shuffle(['a', 'b', 'c', 'm', 'n', 'p']).slice(0, 2).sort();
@@ -62,7 +62,7 @@
       const c1 = r.int(2, 6), c2 = r.int(2, 6), d = r.int(2, 6), qn = r.int(2, 7);
       return { parts: [
         { q: 'Simplify ' + c1 + 'x × ' + c2 + 'x', a: c1 * c2 + 'x^2', w: [c1 + ' × ' + c2 + ' = ' + c1 * c2 + ',  x × x = x^2'] },
-        { q: 'Simplify ' + d * qn + 'xy ÷ ' + d + 'x', a: qn === 1 ? 'y' : qn + 'y', w: [d * qn + ' ÷ ' + d + ' = ' + qn + ',  x cancels'] },
+        { q: 'Simplify ' + d * qn + 'xy ÷ ' + d + 'x', a: qn === 1 ? 'y' : qn + 'y', w: ['Write as a fraction: {' + d * qn + 'xy|' + d + 'x}', d * qn + ' ÷ ' + d + ' = ' + qn + ',  x cancels'] },
       ] };
     },
     extend: (r) => {
@@ -70,7 +70,7 @@
       const d = r.int(2, 6), qn = r.int(2, 6), e1 = r.int(5, 8), e2 = r.int(2, e1 - 1);
       return { parts: [
         { q: 'Simplify ' + c1 + 'a^' + p1 + 'b × ' + c2 + 'ab^' + q1, a: c1 * c2 + 'a^' + (p1 + 1) + 'b^' + (q1 + 1), w: [c1 + ' × ' + c2 + ' = ' + c1 * c2, 'a^' + p1 + ' × a = a^' + (p1 + 1) + ',  b × b^' + q1 + ' = b^' + (q1 + 1)] },
-        { q: 'Simplify ' + d * qn + 'x^' + e1 + ' ÷ ' + d + 'x^' + e2, a: qn + F.pow('x', e1 - e2), w: [d * qn + ' ÷ ' + d + ' = ' + qn, 'x^' + e1 + ' ÷ x^' + e2 + ' = ' + F.pow('x', e1 - e2)] },
+        { q: 'Simplify ' + d * qn + 'x^' + e1 + ' ÷ ' + d + 'x^' + e2, a: qn + F.pow('x', e1 - e2), w: ['Write as a fraction: {' + d * qn + 'x^' + e1 + '|' + d + 'x^' + e2 + '}', d * qn + ' ÷ ' + d + ' = ' + qn + ',  x^' + e1 + ' ÷ x^' + e2 + ' = ' + F.pow('x', e1 - e2)] },
       ] };
     },
   });
@@ -144,7 +144,7 @@
       'A negative outside changes **every** sign inside: −2(x − 3) = −2x + 6.',
       'To expand and simplify: expand each bracket, then collect like terms.',
     ],
-    example: { q: 'Expand and simplify 3(2x + 5) − 2(x − 4)', steps: ['3(2x + 5) = 6x + 15', '−2(x − 4) = −2x + 8', '6x + 15 − 2x + 8'], a: '4x + 23' },
+    example: { q: 'Expand and simplify 3(2x\u00a0+\u00a05)\u00a0−\u00a02(x\u00a0−\u00a04)', steps: ['3(2x + 5) = 6x + 15', '−2(x − 4) = −2x + 8', '6x + 15 − 2x + 8'], a: '4x + 23' },
     tips: ['−4(p − 3) = −4p + 12, not −4p − 12.', 'Draw arrows from the outside term to each term inside so none are missed.'],
     support: (r) => {
       const k = r.int(2, 9), a = r.int(2, 5), c = r.int(1, 9), k2 = r.int(2, 9), c2 = r.int(1, 9);

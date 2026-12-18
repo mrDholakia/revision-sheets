@@ -27,9 +27,9 @@
     title: 'Minutes as fractions and decimals of an hour',
     notes: [
       'There are 60 minutes in an hour, so m minutes = {m|60} of an hour.',
-      'Minutes → hours: **÷ 60**.  36 min = {36|60} = {3|5} = 0.6 h.',
-      'Hours → minutes: multiply the **decimal part** by 60.  0.4 h = 0.4 × 60 = 24 min.',
-      'Learn these: 6 min = 0.1 h, 15 min = 0.25 h, 30 min = 0.5 h, 45 min = 0.75 h.',
+      'Minutes → hours: **÷ 60**.  36\u00a0min\u00a0=\u00a0{36|60}\u00a0=\u00a0{3|5}\u00a0=\u00a00.6\u00a0h.',
+      'Hours → minutes: multiply the **decimal part** by 60.  0.4\u00a0h\u00a0=\u00a00.4\u00a0×\u00a060\u00a0=\u00a024\u00a0min.',
+      'Learn these: 6\u00a0min\u00a0=\u00a00.1\u00a0h, 15\u00a0min\u00a0=\u00a00.25\u00a0h, 30\u00a0min\u00a0=\u00a00.5\u00a0h, 45\u00a0min\u00a0=\u00a00.75\u00a0h.',
     ],
     example: { q: 'Write 2 hours 36 minutes in hours, as a decimal.', steps: ['36 minutes = {36|60} = {3|5} = 0.6 hours', '2 + 0.6 = 2.6'], a: '2.6 hours' },
     tips: ['2.5 hours is 2 h 30 min, **not** 2 h 50 min.', '20 minutes = {1|3} hour = 0.333… h: use the fraction {1|3} in calculations.'],
@@ -245,7 +245,7 @@
       const T = t1 + t2 + stop, D = d1 + d2, avg = (D * 60) / T;
       return { calc: true, q: 'A driver travels ' + d1 + ' km at ' + s1 + ' km/h' + (stop ? ', stops for ' + stop + ' minutes,' : '') + ' then ' + d2 + ' km at ' + s2 + ' km/h.', parts: [
         { q: 'Work out the average speed for the whole journey.' + (exact(avg) ? '' : ' Give your answer to 1 decimal place.'), a: nice(avg, ' km/h'), w: ['Part 1: T = ' + d1 + ' ÷ ' + s1 + ' = ' + hrs(t1) + ' h.  Part 2: T = ' + d2 + ' ÷ ' + s2 + ' = ' + hrs(t2) + ' h', 'Total: ' + D + ' km in ' + hrs(t1) + ' + ' + hrs(t2) + (stop ? ' + ' + hrs(stop) : '') + ' = ' + hrs(T) + ' h', D + ' ÷ ' + hrs(T) + ' = ' + nice(avg)] },
-        { q: 'Explain why the average speed is not (' + s1 + ' + ' + s2 + ') ÷ 2 = ' + n((s1 + s2) / 2) + ' km/h.', a: 'The parts take different times' + (stop ? ' (and there is a stop)' : '') + ', so the speeds do not count equally.', w: ['The driver spends ' + hrs(t1) + ' h at ' + s1 + ' km/h but ' + hrs(t2) + ' h at ' + s2 + ' km/h'] },
+        { q: 'Explain why the average speed is not (' + s1 + ' + ' + s2 + ') ÷ 2 = ' + n((s1 + s2) / 2) + ' km/h.', a: 'e.g. The parts take different times' + (stop ? ' (and there is a stop)' : '') + ', so the speeds do not count equally; use total distance ÷ total time.', w: ['The driver spends ' + hrs(t1) + ' h at ' + s1 + ' km/h but ' + hrs(t2) + ' h at ' + s2 + ' km/h'] },
       ] };
     },
   });
@@ -271,12 +271,12 @@
   const corners = (J) => J.pts.map(([u, k]) => '(' + clock(J.start + u * 30) + ', ' + k + ' km)');
   const drawKey = (J) => { const c = corners(J); return 'Straight lines joining ' + c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1]; };
   const dtGraph = (J, blank) => ({ w: 70, h: 40, draw: (d) => {
-    const x0 = 8, yB = 33, gw = 60, gh = 28, ux = gw / 8, yMax = 30, sy = gh / yMax;
+    const x0 = 8, yB = 33, gw = 60, gh = 28, ux = gw / 8, yMax = blank ? 30 : J.D2 <= 15 ? 15 : J.D2 <= 20 ? 20 : 30, sy = gh / yMax; // a drawn ride gets an axis that fits it (a blank one gives no hint)
     const G = { w: 0.15, color: [200, 200, 200] };
     for (let u = 1; u <= 8; u++) d.line(x0 + u * ux, yB, x0 + u * ux, yB - gh, G);
     for (let k = 5; k <= yMax; k += 5) d.line(x0, yB - k * sy, x0 + gw, yB - k * sy, G);
     d.line(x0, yB, x0 + gw, yB); d.line(x0, yB, x0, yB - gh - 1);
-    for (let k = 0; k <= yMax; k += 10) d.text(String(k), x0 - 1.2, yB - k * sy, { size: 6.5, align: 'right' });
+    for (let k = 0; k <= yMax; k += yMax === 30 ? 10 : 5) d.text(String(k), x0 - 1.2, yB - k * sy, { size: 6.5, align: 'right' });
     for (let u = 0; u <= 8; u += 2) d.text(clock(J.start + u * 30), x0 + u * ux, yB + 3, { size: 6.5 });
     d.text('Distance from home (km)', x0, 2, { size: 6.5, align: 'left' });
     d.text('Time', x0 + gw, yB + 6.2, { size: 6.5, align: 'right' });

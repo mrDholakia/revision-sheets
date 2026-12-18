@@ -304,7 +304,7 @@
     title: 'Rounding answers sensibly',
     notes: [
       'Work out the full answer first. **Round only at the end.**',
-      'Money always has 2 decimal places: £3.5 is written £3.50.',
+      'Money has 2 decimal places (£3.5 is £3.50). **Nearest penny**: look at the 3rd decimal digit, so £16.666... ≈ £16.67.',
       'Think about the story: you may need to round **up** (cars or buses needed) or **down** (full boxes).',
       '5 or more: round up.   4 or less: round down.',
     ],
@@ -328,7 +328,7 @@
       const box = r.pick([4, 5, 10]); let N; do { N = r.int(box * 3 + 1, box * 9); } while (N % box === 0);
       const thing = box === 10 ? ['pencils', 'pack'] : ['cupcakes', 'box'];
       return { calc: false, parts: [
-        { q: 'A ' + n(L) + ' m rope is cut into ' + k + ' equal pieces. How long is each piece, to 1 decimal place?', a: n(one / 1000, { dp: 1 }) + ' m', w: ['Short division: ' + n(L) + ' ÷ ' + k + ' = ' + th(exact), 'Hundredths digit is ' + hd + (hd >= 5 ? ', so round up: ' : ', so round down: ') + n(one / 1000, { dp: 1 })] },
+        { q: 'A ' + n(L) + ' m rope is cut into ' + k + ' equal pieces. How long is each piece, to 1 decimal place?', a: n(one / 1000, { dp: 1 }) + ' m', w: [(k === 10 ? 'Digits move 1 place right: ' : 'Short division: ') + n(L) + ' ÷ ' + k + ' = ' + th(exact), 'Hundredths digit is ' + hd + (hd >= 5 ? ', so round up: ' : ', so round down: ') + n(one / 1000, { dp: 1 })] },
         { q: 'There are ' + N + ' ' + thing[0] + '. A ' + thing[1] + ' holds ' + box + '. How many ' + thing[1] + (box === 10 ? 's' : 'es') + ' can be filled? How many are needed for all the ' + thing[0] + '?', a: Math.floor(N / box) + ' full;  ' + Math.ceil(N / box) + ' needed', w: [N + ' ÷ ' + box + ' = ' + Math.floor(N / box) + ' r ' + N % box, 'Full ones: round down.  For all of them: round up.'] },
       ] };
     },
@@ -373,7 +373,7 @@
     core: (r) => {
       const [diff, g] = r.pick(CORE_SC), step = diff / g, S = startFor(r, diff), N = 2 * g;
       const [p, q] = twoArrows(r, N, g);
-      return { q: 'Look at the scale.', diagram: scale(S, step, N, g, [{ at: p, name: 'A' }, { at: q, name: 'B' }]), calc: false, parts: [
+      return { q: 'Look at the scale.', diagram: scale(S, step, N, g, [{ at: p, name: 'A' }, { at: q, name: 'B' }], N >= 16 ? 84 : 60), calc: false, parts: [
         { q: 'What is each small step worth?', a: th(step), w: [th(diff) + ' ÷ ' + g + ' gaps = ' + th(step)] },
         { q: 'What readings do arrows A and B show?', a: 'A = ' + th(S + p * step) + ',  B = ' + th(S + q * step), w: ['A: ' + th(S + Math.floor(p / g) * diff) + ' + ' + p % g + ' × ' + th(step) + ' = ' + th(S + p * step), 'B: ' + th(S + Math.floor(q / g) * diff) + ' + ' + q % g + ' × ' + th(step) + ' = ' + th(S + q * step)] },
       ] };
@@ -381,7 +381,7 @@
     extend: (r) => {
       const [diff, g] = r.pick(EXT_SC), step = diff / g, S = startFor(r, diff), N = 2 * g;
       const [p, q] = twoArrows(r, N, g);
-      return { q: 'Look at the scale.', diagram: scale(S, step, N, g, [{ at: p, name: 'A' }, { at: q, name: 'B' }]), calc: false, parts: [
+      return { q: 'Look at the scale.', diagram: scale(S, step, N, g, [{ at: p, name: 'A' }, { at: q, name: 'B' }], N >= 16 ? 84 : 60), calc: false, parts: [
         { q: 'What readings do arrows A and B show?', a: 'A = ' + th(S + p * step) + ',  B = ' + th(S + q * step), w: ['One step: ' + th(diff) + ' ÷ ' + g + ' = ' + th(step), 'A: ' + th(S + Math.floor(p / g) * diff) + ' + ' + p % g + ' × ' + th(step) + ' = ' + th(S + p * step), 'B: ' + th(S + Math.floor(q / g) * diff) + ' + ' + q % g + ' × ' + th(step) + ' = ' + th(S + q * step)] },
         { q: 'What is the difference between the readings at A and B?', a: th((q - p) * step), w: [(q - p) + ' steps × ' + th(step) + ' = ' + th((q - p) * step)] },
       ] };

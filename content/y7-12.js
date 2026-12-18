@@ -101,7 +101,7 @@
       'A negative in front changes the sign of every term inside: −5(x − 2) = −5x + 10.',
       'After expanding, collect the x terms and the number terms.',
     ],
-    example: { q: 'Expand and simplify 4(2x − 3) − 3(x − 5)', steps: ['4(2x − 3) = 8x − 12', '−3(x − 5) = −3x + 15', 'x terms: 8x − 3x = 5x;  numbers: −12 + 15 = 3'], a: '5x + 3' },
+    example: { q: 'Expand and simplify 4(2x\u00a0−\u00a03)\u00a0−\u00a03(x\u00a0−\u00a05)', steps: ['4(2x − 3) = 8x − 12', '−3(x − 5) = −3x + 15', 'x terms: 8x − 3x = 5x;  numbers: −12 + 15 = 3'], a: '5x + 3' },
     tips: ['−3(x − 5) is −3x + 15, not −3x − 15: the minus in front belongs to the 3.', 'Check by substituting x = 1 into the question and your answer: both should give the same value.'],
     support: (r) => {
       const k = r.int(2, 5), a = r.int(2, 4), c = r.int(1, 7), m = r.int(2, 6), dd = r.int(1, 6);
@@ -127,7 +127,7 @@
       const cc = r.int(1, 6), dd = r.int(1, 6);
       return { parts: [
         { q: 'Find k:  ' + a + '(x + k) − ' + bb + '(x − ' + c + ') = ' + ex([[a - bb, 'x'], [R, '']]), a: 'k = ' + k, w: ['Expand: ' + a + 'x + ' + a + 'k − ' + term(bb, 'x') + ' + ' + bb * c, 'x terms give ' + term(a - bb, 'x') + ', so the numbers must match: ' + a + 'k + ' + bb * c + ' = ' + R, a + 'k = ' + (R - bb * c) + ', so k = ' + k] },
-        { q: 'Show that ' + p + '(' + q + 'x + ' + cc + ') − ' + q + '(' + p + 'x − ' + dd + ') simplifies to a number, and find that number.', a: String(p * cc + q * dd), w: [p * q + 'x + ' + p * cc + ' − ' + p * q + 'x + ' + q * dd, 'The x terms cancel: ' + p * q + 'x − ' + p * q + 'x = 0', p * cc + ' + ' + q * dd + ' = ' + (p * cc + q * dd)] },
+        { q: 'Show that ' + p + '(' + q + 'x + ' + cc + ') − ' + q + '(' + p + 'x − ' + dd + ') simplifies to a number, and find that number.', a: (p * cc + q * dd) + ' (' + p * q + 'x − ' + p * q + 'x = 0, so the x terms cancel)', w: [p * q + 'x + ' + p * cc + ' − ' + p * q + 'x + ' + q * dd, 'The x terms cancel: ' + p * q + 'x − ' + p * q + 'x = 0', p * cc + ' + ' + q * dd + ' = ' + (p * cc + q * dd)] },
       ] };
     },
   });
@@ -140,8 +140,8 @@
       'Write the HCF outside the bracket. Divide each term by it to find what goes inside.',
       '**Fully** means no common factor is left inside the bracket. Expand to check.',
     ],
-    example: { q: 'Factorise fully 12p^2q + 18pq^2', steps: ['HCF of 12 and 18 is 6', 'Both terms contain p and q, so the HCF is 6pq', '12p^2q ÷ 6pq = 2p,   18pq^2 ÷ 6pq = 3q', 'Check: 6pq(2p + 3q) = 12p^2q + 18pq^2 ✓'], a: '6pq(2p + 3q)' },
-    tips: ['2x(3x − 6) is **not** fully factorised: 3x and 6 still share a factor 3. The answer is 6x(x − 2).', 'If a whole term is taken out, leave 1 behind: 5x^2 + x = x(5x + 1).'],
+    example: { q: 'Factorise fully 12p^2q + 18pq^2', steps: ['HCF of 12 and 18 is 6', 'Both terms contain p and q, so the HCF is 6pq', '12p^2q\u00a0÷\u00a06pq\u00a0=\u00a02p,   18pq^2\u00a0÷\u00a06pq\u00a0=\u00a03q', 'Check: 6pq(2p\u00a0+\u00a03q) = 12p^2q\u00a0+\u00a018pq^2 ✓'], a: '6pq(2p + 3q)' },
+    tips: ['2x(3x − 6) is **not** fully factorised: 3x and 6 still share a factor 3. The answer is 6x(x\u00a0−\u00a02).', 'If a whole term is taken out, leave 1 behind: 5x^2 + x = x(5x + 1).'],
     support: (r) => {
       let c, d; do { c = r.int(2, 7); d = r.int(2, 9); } while (F.gcd(c, d) !== 1);
       const h = r.pick([2, 3, 4, 5]); let a, e; do { a = r.int(1, 4); e = r.int(1, 5); } while (F.gcd(a, e) !== 1 || (a === 1 && e === 1));
@@ -165,7 +165,7 @@
       const nm = r.name();
       return { parts: [
         { q: 'Factorise fully ' + h * a + 'x^3 + ' + h * bb + 'x^2 − ' + h * c + 'x', a: h + 'x(' + ex([[a, 'x^2'], [bb, 'x'], [-c, '']]) + ')', w: ['HCF of ' + h * a + ', ' + h * bb + ' and ' + h * c + ' is ' + h + '; every term contains x', 'HCF = ' + h + 'x; divide each term by ' + h + 'x'] },
-        { q: nm + ' says that ' + hh * a2 + 'x^2 − ' + hh * c2 + 'x factorises fully to ' + g + 'x(' + mm * a2 + 'x − ' + mm * c2 + ').\nExplain why ' + nm + ' is wrong, and factorise it fully.', a: hh + 'x(' + term(a2, 'x') + ' − ' + c2 + ')', w: [mm * a2 + 'x and ' + mm * c2 + ' still have a common factor of ' + mm + ', so it is not fully factorised', 'The HCF is ' + hh + 'x, not ' + g + 'x'] },
+        { q: nm + ' says that ' + hh * a2 + 'x^2 − ' + hh * c2 + 'x factorises fully to ' + g + 'x(' + mm * a2 + 'x − ' + mm * c2 + ').\nExplain why ' + nm + ' is wrong, and factorise it fully.', a: mm * a2 + 'x and ' + mm * c2 + ' still have a common factor of ' + mm + ', so it is not fully factorised. Fully: ' + hh + 'x(' + term(a2, 'x') + ' − ' + c2 + ')', w: [mm * a2 + 'x and ' + mm * c2 + ' still have a common factor of ' + mm + ', so it is not fully factorised', 'The HCF is ' + hh + 'x, not ' + g + 'x'] },
       ] };
     },
   });
@@ -178,7 +178,7 @@
       'Square the bracket before multiplying: 2p^2 with p = −3 is 2 × (−3)^2 = 2 × 9 = 18.',
       'A formula such as v = u + at links quantities. Write each step on a new line.',
     ],
-    example: { q: 'Find 3m^2 − 2n when m = −2 and n = −5', steps: ['3 × (−2)^2 − 2 × (−5)', '= 3 × 4 + 10', '= 12 + 10'], a: '22' },
+    example: { q: 'Find 3m^2\u00a0−\u00a02n when m\u00a0=\u00a0−2 and n\u00a0=\u00a0−5', steps: ['3 × (−2)^2 − 2 × (−5)', '= 3 × 4 + 10', '= 12 + 10'], a: '22' },
     tips: ['2(−3)^2 is 2 × 9 = 18, not (−6)^2 = 36. Powers come before ×.', 'Subtracting a negative is adding: 12 − (−10) = 12 + 10.'],
     support: (r) => {
       const u = r.int(2, 12), a = -r.int(2, 5), t = r.int(2, 6), x = -r.int(1, 5), k = r.int(2, 6);
@@ -257,7 +257,10 @@
     support: (r) => {
       const [it1, it2] = r.pick([['a pen', 'a notebook'], ['a drink', 'a sandwich'], ['a ruler', 'a calculator'], ['a ticket', 'a programme']]);
       const p = r.int(2, 9), k = r.int(1, 6), T = 2 * p + k;
-      return { q: it1.charAt(0).toUpperCase() + it1.slice(1) + ' costs £p and ' + it2 + ' costs £' + k + ' more. Together they cost £' + T + '.\n(a) Write an expression for the cost of ' + it2 + '.\n(b) Form an equation and solve it to find p.', a: '(a) £(p + ' + k + ')   (b) p = ' + p, w: ['p + (p + ' + k + ') = ' + T, '2p + ' + k + ' = ' + T, '2p = ' + (T - k), 'p = ' + p] };
+      return { q: it1.charAt(0).toUpperCase() + it1.slice(1) + ' costs £p and ' + it2 + ' costs £' + k + ' more. Together they cost £' + T + '.', parts: [
+        { q: 'Write an expression for the cost of ' + it2 + '.', a: '£(p + ' + k + ')', w: [it2.charAt(0).toUpperCase() + it2.slice(1) + ' costs £' + k + ' more than £p'] },
+        { q: 'Form an equation and solve it to find p.', a: 'p = ' + p, w: ['p + (p + ' + k + ') = ' + T, '2p + ' + k + ' = ' + T, '2p = ' + (T - k), 'p = ' + p] },
+      ] };
     },
     core: (r) => {
       if (r.chance(0.5)) {
@@ -271,7 +274,10 @@
       do { x = r.int(9, 14); a = r.int(2, 5); k = r.int(3, 4); } while (k * x - (x + a) < 20 && ++tries < 200);
       if (k * x - (x + a) < 20) { x = 12; a = 3; k = 4; }
       const T = x + (x + a) + k * x;
-      return { q: nm + ' is x years old. ' + nm + "'s brother is " + a + ' years older than ' + nm + '. Their mum is ' + k + ' times as old as ' + nm + '. Their ages add up to ' + T + '.\n(a) Write expressions for the brother\'s age and the mum\'s age.\n(b) Form an equation and solve it to find ' + nm + "'s age.", a: '(a) x + ' + a + ' and ' + k + 'x   (b) ' + x + ' years old', w: ['x + (x + ' + a + ') + ' + k + 'x = ' + T, (k + 2) + 'x + ' + a + ' = ' + T, (k + 2) + 'x = ' + (T - a), 'x = ' + x] };
+      return { q: nm + ' is x years old. ' + nm + "'s brother is " + a + ' years older than ' + nm + '. Their mum is ' + k + ' times as old as ' + nm + '. Their ages add up to ' + T + '.', parts: [
+        { q: 'Write expressions for the brother\'s age and the mum\'s age.', a: 'Brother: x + ' + a + '; mum: ' + k + 'x', w: [a + ' years older: x + ' + a, k + ' times as old: ' + k + 'x'] },
+        { q: 'Form an equation and solve it to find ' + nm + "'s age.", a: x + ' years old', w: ['x + (x + ' + a + ') + ' + k + 'x = ' + T, (k + 2) + 'x + ' + a + ' = ' + T, (k + 2) + 'x = ' + (T - a), 'x = ' + x] },
+      ] };
     },
     extend: (r) => {
       const v = r.int(1, 3);

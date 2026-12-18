@@ -6,6 +6,13 @@
   const C2 = ' cm^2', C3 = ' cm^3';
   const FILL = [226, 235, 250], WATER = [196, 222, 245], DARK = [150, 160, 175];
   const lab = (d, s, x, y, o = {}) => d.text(s, x, y, Object.assign({ size: 8 }, o));
+  /** label on a knock-out box of colour bg, so dashed hidden edges behind it stop short of the text */
+  const labBox = (d, s, x, y, bg, o = {}) => {
+    const size = o.size || 8, w = String(s).length * size * 0.19 + 0.8, h = size * 0.4;
+    const x0 = o.align === 'left' ? x - 0.4 : o.align === 'right' ? x - w + 0.4 : x - w / 2;
+    d.poly([[x0, y - h / 2], [x0 + w, y - h / 2], [x0 + w, y + h / 2], [x0, y + h / 2]], { fill: bg, color: bg });
+    lab(d, s, x, y, o);
+  };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   /** a ÷ b (whole numbers) cut off after 2 decimal places, with … only when the decimal really carries on */
   const cut = (a, b) => N(Math.floor((a * 100) / b + 1e-9) / 100) + ((a * 100) % b ? '…' : '');
@@ -38,7 +45,8 @@
 
   /** Cuboid drawn obliquely with its three lengths labelled. Returns nothing. */
   function cuboid(d, l, w, h, labels, o = {}) {
-    const k = 30 / Math.max(l, h, w * 0.8);
+    // one scale for every edge (as far as the size limits allow), so a tall tank is drawn taller than it is wide
+    const k = Math.min((o.maxW || 30) / l, (o.maxH || 20) / h, 30 / (w * 0.8));
     const fw = clamp(l * k, 14, o.maxW || 30), fh = clamp(h * k, 9, o.maxH || 20);
     const dep = clamp(w * k * 0.45, 5, o.maxDep || 12), dx = dep, dy = dep * 0.7;
     const x = o.x != null ? o.x : 12, y = (o.y != null ? o.y : 2) + dy;
@@ -72,7 +80,7 @@
     d.line(cx - rx, top, cx - rx, top + H); d.line(cx + rx, top, cx + rx, top + H);
     d.poly(ell(cx, top, rx, ry, 0, 360, 40), { fill: FILL });
     d.circle(cx, top, 0.5, { fill: [20, 24, 33] });
-    if (rLab) { d.line(cx, top, cx + rx, top); lab(d, rLab, cx + rx / 2, top - 1.5, { size: 7.5 }); }
+    if (rLab) { d.line(cx, top, cx + rx, top); lab(d, rLab, cx + rx / 2, top - ry - 2, { size: 7.5 }); } // above the top ellipse, clear of its outline
     if (hLab) lab(d, hLab, cx + rx + 1.5, top + H / 2, { align: 'left' });
   }
 
@@ -105,7 +113,7 @@
     d.rightAngle(x, yb, 0, 90, 2);
     lab(d, t + ' cm', x - 1.2, y + th / 2, { align: 'right' });
     lab(d, b + ' cm', x + bw / 2, yb + 2.8);
-    if (c) { const ln = Math.hypot(bw, th); lab(d, c + ' cm', x + bw / 2 + 2.2 * th / ln, y + th / 2 - 2.2 * bw / ln, { align: 'left' }); }
+    if (c) { const ln = Math.hypot(bw, th); labBox(d, c + ' cm', x + bw * 0.42 + 1.8 * th / ln, y + th * 0.42 - 1.8 * bw / ln, [255, 255, 255], { align: 'left' }); }
     lab(d, L + ' cm', x + bw + off[0] / 2 + 1.5, yb + off[1] / 2 + 1.5, { align: 'left' });
   }
 
@@ -125,9 +133,9 @@
     title: 'Area and perimeter of 2D shapes',
     notes: [
       'Rectangle: A = l × w.   Parallelogram: A = b × h.',
-      'Triangle: A = {1|2} × b × h.   Trapezium: A = {1|2}(a + b)h.',
+      'Triangle: A = {1|2} × b × h.\nTrapezium: A = {1|2}(a + b)h.',
       'Always use the **perpendicular height** (at right angles to the base), not the slanting side.',
-      'Circle: A = πr^2 and circumference C = πd = 2πr. Use π = 3.14 unless told otherwise.',
+      'Circle: A = πr^2 and circumference C = πd = 2πr. Use π = 3.14, or **in terms of π** leave π in: r = 5 gives A = 25π cm^2.',
       'Perimeter is the distance all the way round the outside (cm). Area is in cm^2.',
     ],
     example: {
@@ -179,6 +187,20 @@
       const rad = r.int(3, 12), useD = r.chance(0.5);
       const A = 3.14 * rad * rad, Cc = 6.28 * rad;
       const lbl = useD ? 2 * rad + ' cm' : rad + ' cm';
+      const circ = { w: 40, h: 34, draw: (d) => {
+        d.circle(20, 17, 14, { fill: FILL }); d.circle(20, 17, 0.5, { fill: [20, 24, 33] });
+        if (useD) { d.line(6, 17, 34, 17); lab(d, lbl, 20, 14.5); } else { d.line(20, 17, 34, 17); lab(d, lbl, 27, 14.5); }
+      } };
+      if (r.chance(0.35)) {
+        // school worksheet: answers "in terms of π"
+        return {
+          q: 'A circle has ' + (useD ? 'diameter ' : 'radius ') + lbl + '. Give your answers in terms of π.', calc: false, diagram: circ,
+          parts: [
+            { q: 'Work out its area.', a: rad * rad + 'π' + C2, w: (useD ? ['r = ' + 2 * rad + ' ÷ 2 = ' + rad + ' cm'] : []).concat(['A = π × ' + rad + '^2 = ' + rad * rad + 'π']) },
+            { q: 'Work out its circumference.', a: 2 * rad + 'π cm', w: ['C = π × d = π × ' + 2 * rad + ' = ' + 2 * rad + 'π'] },
+          ],
+        };
+      }
       return {
         q: 'A circle has ' + (useD ? 'diameter ' : 'radius ') + lbl + '. Use π = 3.14.', calc: true,
         diagram: { w: 40, h: 34, draw: (d) => {
@@ -212,6 +234,7 @@
       'Sector area = {angle|360} × πr^2.',
       'Arc length = {angle|360} × πd (the curved edge).',
       'Perimeter = arc + 2 radii. Semicircle: half the circumference + the diameter.',
+      '**In terms of π**: leave π in. Semicircle, r = 6: area 18π cm^2, perimeter (6π + 12) cm.',
     ],
     example: {
       q: 'A quarter circle has radius 10 cm. Find its area and perimeter. Use π = 3.14.',
@@ -234,6 +257,18 @@
     core: (r) => {
       const ang = r.pick(Object.keys(SECT).map(Number).filter((a) => a !== 90)), rad = r.pick(SECT[ang]);
       const whole = 3.14 * rad * rad, A = whole * ang / 360, arc = 6.28 * rad * ang / 360, P = arc + 2 * rad;
+      if (r.chance(0.35)) {
+        // school worksheet: area and perimeter "in terms of π" (every SECT pair gives whole-number multiples of π)
+        const pi = (k) => (k === 1 ? 'π' : N(k) + 'π'), kA = rad * rad * ang / 360, kC = 2 * rad * ang / 360;
+        return {
+          q: 'The sector has radius ' + rad + ' cm and angle ' + ang + '°. Give your answers in terms of π.', calc: false,
+          diagram: { w: 44, h: 38, draw: (d) => sector(d, ang, rad + ' cm', 44, 38) },
+          parts: [
+            { q: 'Work out the area of the sector.', a: pi(kA) + C2, w: ['Fraction = {' + ang + '|360} = ' + fracOf(ang), 'Whole circle: π × ' + rad + '^2 = ' + rad * rad + 'π', fracOf(ang) + ' × ' + rad * rad + 'π = ' + pi(kA)] },
+            { q: 'Work out the perimeter of the sector.', a: '(' + pi(kC) + ' + ' + 2 * rad + ') cm', w: ['Arc = ' + fracOf(ang) + ' × π × ' + 2 * rad + ' = ' + pi(kC), 'Perimeter = ' + pi(kC) + ' + ' + rad + ' + ' + rad + ' = ' + pi(kC) + ' + ' + 2 * rad] },
+          ],
+        };
+      }
       return {
         q: 'The sector has radius ' + rad + ' cm and angle ' + ang + '°. Use π = 3.14.', calc: true,
         diagram: { w: 44, h: 38, draw: (d) => sector(d, ang, rad + ' cm', 44, 38) },
@@ -374,14 +409,14 @@
       const [d1, d2] = r.pick([[2, 1], [3, 2], [3, 1], [1, 2]]); const [a, b] = twoTerms(r, d1, d2);
       const claim = DNAME[r.pick([d1, d2])];
       const miss = r.pick([
-        { f: 'V = 4a^☐h', dim: 'volume', p: 2, w: 'h is 1 length, so a must give 2 more: 1 + 2 = 3' },
-        { f: 'V = 5a^☐', dim: 'volume', p: 3, w: 'a volume needs 3 lengths: a × a × a' },
-        { f: 'A = 3a^☐', dim: 'area', p: 2, w: 'an area needs 2 lengths: a × a' },
-        { f: 'V = πr^☐h', dim: 'volume', p: 2, w: 'h is 1 length and π has no dimension, so r^2 gives the other 2' },
-        { f: 'A = 2πr^☐', dim: 'area', p: 2, w: 'π has no dimension, so r^2 gives the 2 lengths' },
+        { f: 'V = 4a^?h', dim: 'volume', p: 2, w: 'h is 1 length, so a must give 2 more: 1 + 2 = 3' },
+        { f: 'V = 5a^?', dim: 'volume', p: 3, w: 'a volume needs 3 lengths: a × a × a' },
+        { f: 'A = 3a^?', dim: 'area', p: 2, w: 'an area needs 2 lengths: a × a' },
+        { f: 'V = πr^?h', dim: 'volume', p: 2, w: 'h is 1 length and π has no dimension, so r^2 gives the other 2' },
+        { f: 'A = 2πr^?', dim: 'area', p: 2, w: 'π has no dimension, so r^2 gives the 2 lengths' },
       ]);
       return { parts: [
-        { q: 'a, b, h and r are lengths. ' + nm + ' says that ' + a[0] + ' + ' + b[0] + ' is ' + (claim === 'area' ? 'an ' : 'a ') + claim + '. Explain why ' + nm + ' is wrong.', a: 'It is none of these: ' + a[0] + ' is ' + (d1 === 2 ? 'an ' : 'a ') + DNAME[d1] + ' but ' + b[0] + ' is ' + (d2 === 2 ? 'an ' : 'a ') + DNAME[d2] + ', so the terms have different dimensions.', w: [a[0] + ': ' + a[1], b[0] + ': ' + b[1]] },
+        { q: 'a, b, h and r are lengths. ' + nm + ' says that ' + a[0] + ' + ' + b[0] + ' is ' + (claim === 'area' ? 'an ' : 'a ') + claim + '. Explain why ' + nm + ' is wrong.', a: 'It is not a length, an area or a volume: ' + a[0] + ' is ' + (d1 === 2 ? 'an ' : 'a ') + DNAME[d1] + ' but ' + b[0] + ' is ' + (d2 === 2 ? 'an ' : 'a ') + DNAME[d2] + ', so the terms have different dimensions.', w: [a[0] + ': ' + a[1], b[0] + ': ' + b[1]] },
         { q: 'In the formula ' + miss.f + ', ' + miss.f[0] + ' is ' + (miss.dim === 'area' ? 'an ' : 'a ') + miss.dim + ' and the letters are lengths. What is the missing power?', a: String(miss.p), w: [miss.w] },
       ] };
     },
@@ -521,7 +556,7 @@
           const x = 8, y = 14, bw = 30, aw = 18, hh = 18;
           prism(d, [[x, y + hh], [x + bw, y + hh], [x + (bw + aw) / 2, y], [x + (bw - aw) / 2, y]], [14, -10], FILL);
           d.line(x + (bw - aw) / 2, y, x + (bw - aw) / 2, y + hh, { dash: true, w: 0.25 });
-          lab(d, a + ' cm', x + bw / 2, y + 2.6); lab(d, b + ' cm', x + bw / 2, y + hh + 3); lab(d, h + ' cm', x + (bw - aw) / 2 + 1, y + hh / 2 + 2, { align: 'left' });
+          labBox(d, a + ' cm', x + bw / 2, y + 2.6, FILL); lab(d, b + ' cm', x + bw / 2, y + hh + 3); labBox(d, h + ' cm', x + (bw - aw) / 2 + 1, y + hh / 2 + 2, FILL, { align: 'left' });
           lab(d, L + ' cm', x + bw + 8.5, y + hh - 3.5, { align: 'left' });
         } },
         parts: [
@@ -630,7 +665,7 @@
     ],
     example: {
       q: 'A cylinder has radius 4 cm and height 10 cm. Find its total surface area. Use π = 3.14.',
-      diagram: { h: 24, draw: (d) => cylinder(d, 22, 4, 9, 2.8, 16, '4 cm', '10 cm') },
+      diagram: { h: 26, draw: (d) => cylinder(d, 22, 6.5, 9, 2.8, 15, '4 cm', '10 cm') },
       steps: ['Curved: 2 × 3.14 × 4 × 10 = 251.2', 'Two ends: 2 × 3.14 × 4^2 = 100.48', 'Total = 251.2 + 100.48 = 351.68'],
       a: '351.68 cm^2',
     },

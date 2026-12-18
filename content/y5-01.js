@@ -45,7 +45,7 @@
   topic('5.01.01', {
     title: 'Reading and writing big numbers',
     notes: [
-      'Columns from the right: units, tens, hundreds, thousands, ten thousands, hundred thousands, millions.',
+      'Columns from the right: units, tens, hundreds, thousands, ten thousands, hundred thousands, millions, ten millions.',
       'Each column is worth **10 times** the column to its right.',
       'Put a comma after every three digits from the right: 4,305,070.',
       'Use **0 as a placeholder** in any empty column.',
@@ -288,8 +288,7 @@
       const sm = ds.slice().sort((x, y) => x - y); [sm[0], sm[1]] = [sm[1], sm[0]];
       const small = +sm.join('');
       return { calc: false, q: 'Use each of the digits  ' + r.shuffle(ds).join(',  ') + '  once.', parts: [
-        { q: 'Make the largest 7-digit number.', a: c(big), w: ['Biggest digits in the biggest columns.'] },
-        { q: 'Make the smallest 7-digit number.', a: c(small), w: ['It cannot start with 0, so start with the smallest other digit, then put the 0.'] },
+        { q: 'Make the largest and the smallest 7-digit numbers.', a: 'largest ' + c(big) + ', smallest ' + c(small), w: ['Largest: biggest digits in the biggest columns.', 'Smallest: it cannot start with 0, so start with the smallest other digit, then put the 0.'] },
         { q: 'Find the difference between them.', a: c(big - small), w: [c(big) + ' − ' + c(small) + ' = ' + c(big - small)] },
       ] };
     },

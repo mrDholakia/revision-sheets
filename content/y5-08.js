@@ -255,7 +255,7 @@
       '**Common factors** are factors that two numbers share.',
     ],
     example: { q: 'Find all the factor pairs of 36. Then find the common factors of 36 and 24.', steps: ['Test 1, 2, 3, ...: 1 × 36, 2 × 18, 3 × 12, 4 × 9, 6 × 6', 'Factors of 36: 1, 2, 3, 4, 6, 9, 12, 18, 36', 'Factors of 24: 1, 2, 3, 4, 6, 8, 12, 24'], a: 'Common factors: 1, 2, 3, 4, 6, 12' },
-    tips: ['**F**actors are **F**ew (they fit inside). **M**ultiples are **M**any (they go on for ever).', 'Do not forget 1 and the number itself: they are always factors.'],
+    tips: ['**F**actors are **F**ew (they fit inside). **M**ultiples are **M**any (they go on for ever).', 'Do not forget 1 and the number itself. A square number has a pair like 8 × 8: 8 counts once, so it has an odd number of factors.', 'Quick tests: ÷3 or ÷9 if the digit sum is; ÷4 if the last two digits are; ÷6 if ÷2 and ÷3.'],
     support: (r) => {
       const k = r.int(3, 12), N = r.pick([12, 16, 18, 20, 24, 28, 30, 32, 40]);
       return { calc: false, parts: [
@@ -353,7 +353,7 @@
       ] };
     },
     core: (r) => {
-      let v; do { v = gen(r, 60, 200, 4); } while (!hasRepeat(v));
+      let v; do { v = gen(r, 60, 200, 4); } while (!hasRepeat(v) || v === 120); // 120 is the worked example
       return { calc: false, q: 'Use a factor tree to write ' + v + ' as a product of its prime factors. Give your answer in index notation.', a: v + ' = ' + prod(factors(v)) + ' = ' + idx(v), w: treeW(v).concat(['In order: ' + prod(factors(v)) + ' = ' + idx(v)]) };
     },
     extend: (r) => {
@@ -375,14 +375,14 @@
     notes: [
       'Write both numbers as products of primes. **Shared** primes go in the **overlap**; the rest go in the outer parts.',
       '**HCF** = multiply the primes in the overlap.',
-      '**LCM** = multiply **all** the primes in the diagram.',
+      '**LCM** = multiply **all** the primes in the diagram. Check: HCF × LCM = the two numbers multiplied.',
     ],
     example: { q: 'Use a Venn diagram to find the HCF and LCM of 30 and 45.', steps: ['30 = 2 × 3 × 5,   45 = 3 × 3 × 5', 'Shared 3 and 5 in the overlap; 2 and 3 outside', 'HCF = 3 × 5.   LCM = 2 × 3 × 5 × 3'], a: 'HCF = 15 and LCM = 90', diagram: VENN_EX },
     tips: ['Put each matched pair of primes in the overlap **once**. Any left over stay outside: 45 has a second 3, so it goes on the 45 side.'],
     support: (r) => {
       const [a, b] = pair(r, 12, 60), V = venn(a, b);
       return { calc: false, q: 'The Venn diagram shows the prime factors of ' + a + ' and ' + b + '.', diagram: { w: 60, h: 34, draw: (d) => drawVenn(d, String(a), String(b), V.onlyA, V.both, V.onlyB) }, parts: [
-        { q: 'Find the HCF of ' + a + ' and ' + b + '.', a: String(gcd(a, b)), w: ['Multiply the overlap: ' + prod(V.both) + ' = ' + gcd(a, b)] },
+        { q: 'Find the HCF of ' + a + ' and ' + b + '.', a: String(gcd(a, b)), w: ['Multiply the overlap: ' + (V.both.length > 1 ? prod(V.both) + ' = ' : '') + gcd(a, b)] },
         { q: 'Find the LCM of ' + a + ' and ' + b + '.', a: String(lcm(a, b)), w: ['Multiply everything: ' + prod(V.onlyA.concat(V.both, V.onlyB)) + ' = ' + lcm(a, b)] },
       ] };
     },
@@ -390,7 +390,7 @@
       const [a, b] = pair(r, 20, 100), V = venn(a, b);
       return { calc: false, q: 'Use a Venn diagram to find the HCF and LCM of ' + a + ' and ' + b + '.', diagram: { w: 60, h: 34, draw: (d) => drawVenn(d, String(a), String(b), [], [], []) }, parts: [
         { q: 'Write ' + a + ' and ' + b + ' as products of prime factors.', a: a + ' = ' + prod(V.fa) + ',  ' + b + ' = ' + prod(V.fb), w: treeW(a).concat(treeW(b)) },
-        { q: 'Put the primes in the Venn diagram. Find the HCF and the LCM.', a: 'HCF = ' + gcd(a, b) + ',  LCM = ' + lcm(a, b), w: [vennW(a, b, V)[1], 'HCF = ' + prod(V.both) + ' = ' + gcd(a, b), 'LCM = ' + prod(V.onlyA.concat(V.both, V.onlyB)) + ' = ' + lcm(a, b)] },
+        { q: 'Put the primes in the Venn diagram. Find the HCF and the LCM.', a: 'HCF = ' + gcd(a, b) + ',  LCM = ' + lcm(a, b), w: [vennW(a, b, V)[1], 'HCF = ' + (V.both.length > 1 ? prod(V.both) + ' = ' : '') + gcd(a, b), 'LCM = ' + prod(V.onlyA.concat(V.both, V.onlyB)) + ' = ' + lcm(a, b)] },
       ] };
     },
     extend: (r) => {
@@ -399,7 +399,7 @@
       let h, m, k; do { h = r.int(2, 6); m = r.int(2, 7); k = r.int(2, 7); } while (m === k || gcd(m, k) !== 1 || h * m * k > 120);
       return { calc: false, parts: [
         { q: 'One lighthouse flashes every ' + a + ' seconds. Another flashes every ' + b + ' seconds. They flash together now. After how many seconds will they next flash together? Use prime factors.', a: L + ' seconds', w: vennW(a, b, V).concat(['LCM = ' + prod(V.onlyA.concat(V.both, V.onlyB)) + ' = ' + L]) },
-        { q: 'Two numbers have an HCF of ' + h + ' and an LCM of ' + h * m * k + '. One of the numbers is ' + h * m + '. Find the other number.', a: String(h * k), w: ['Think of the Venn diagram. The overlap multiplies to the HCF: ' + h, 'LCM = everything in the diagram = ' + h * m + ' × the primes only in the other number', 'Only in the other number: ' + h * m * k + ' ÷ ' + h * m + ' = ' + k, 'Other number = overlap × its own part = ' + h + ' × ' + k + ' = ' + h * k] },
+        { q: 'Two numbers have an HCF of ' + h + ' and an LCM of ' + h * m * k + '. One of the numbers is ' + h * m + '. Find the other number.', a: String(h * k), w: ['Think of the Venn diagram. The overlap multiplies to the HCF: ' + h, 'LCM = everything in the diagram = ' + h * m + ' × the primes only in the other number', 'Only in the other number: ' + h * m * k + ' ÷ ' + h * m + ' = ' + k, 'Other number = overlap × its own part = ' + h + ' × ' + k + ' = ' + h * k, 'Check: HCF × LCM = ' + h + ' × ' + h * m * k + ' = ' + h * h * m * k + ' = ' + h * m + ' × ' + h * k + ' ✓'] },
       ] };
     },
   });

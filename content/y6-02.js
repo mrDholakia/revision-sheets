@@ -81,7 +81,7 @@
       const after = start - spend, end = after + paid;
       const p = -r.int(2, 9), ans = r.int(-9, 9), rhs = ans - p;
       return { calc: false, parts: [
-        { q: nm + ' has £' + start + ' in the bank. ' + nm + ' spends £' + spend + ', then pays in £' + paid + '. How much is in the bank now? Is ' + nm + ' overdrawn?', a: (end < 0 ? '−£' + -end + '. Yes, overdrawn by £' + -end : '£' + end + '. No, not overdrawn'), w: [start + ' − ' + spend + ' = ' + n(after) + '  (overdrawn by £' + -after + ')', n(after) + ' + ' + paid + ' = ' + n(end)] },
+        { q: nm + ' has £' + start + ' in the bank. ' + nm + ' spends £' + spend + ', then pays in £' + paid + '. How much is in the bank now? Is ' + nm + ' overdrawn (below £0)?', a: (end < 0 ? '−£' + -end + '. Yes, overdrawn by £' + -end : '£' + end + '. No, not overdrawn'), w: [start + ' − ' + spend + ' = ' + n(after) + '  (overdrawn by £' + -after + ')', n(after) + ' + ' + paid + ' = ' + n(end)] },
         { q: 'Find the missing number:   ☐ − ' + b(p) + ' = ' + n(rhs), a: n(ans), w: ['Subtracting ' + b(p) + ' is adding ' + -p + ', so ☐ + ' + -p + ' = ' + n(rhs), '☐ = ' + n(rhs) + ' − ' + -p + ' = ' + n(ans)] },
       ] };
     },

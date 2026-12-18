@@ -85,28 +85,30 @@
     return { T: 36, per: 10, ctx, what: ctx.what.replace('{T}', 36), items: [{ name: 'Walk', f: 15, angle: 150 }, { name: 'Car', f: 12, angle: 120 }, { name: 'Bus', f: 9, angle: 90 }] };
   }
 
+  /** school method for a sector's frequency: angle/360 × total, simplifying the fraction first */
+  const freqW = (ang, T, f) => { const s = F.frac(ang, 360); return '{' + ang + '|360} × ' + T + (s === '{' + ang + '|360}' ? '' : ' = ' + s + ' × ' + T) + ' = ' + f; };
   topic('7.10.01', {
     title: 'Reading a pie chart',
     notes: [
       'The whole circle, **360°**, stands for the total frequency.',
-      'Angle for one person = 360° ÷ total.',
-      'Frequency = angle ÷ angle for one person.',
+      '**Frequency = {angle|360} × total.** Simplify the fraction first.',
       'Fraction of the total = {angle|360}, then simplify.',
+      'Check: one person = 360° ÷ total, so frequency = angle ÷ angle for one person.',
     ],
-    example: { q: 'A pie chart shows the favourite sports of 72 pupils. Football has an angle of 150°. How many chose football?', steps: ['One pupil = 360° ÷ 72 = 5°', 'Football: 150° ÷ 5° = 30'], a: '30 pupils' },
+    example: { q: 'A pie chart shows the favourite sports of 72 pupils. Football has an angle of 150°. How many chose football?', steps: ['Football uses {150|360} = {5|12} of the pie chart', '{5|12} × 72 = 30', 'Check: one pupil = 360° ÷ 72 = 5°, and 150° ÷ 5° = 30'], a: '30 pupils' },
     tips: ['A pie chart shows **proportions**. The same angle in two pie charts can stand for different numbers if the totals differ.', 'Check: the frequencies should add up to the total.'],
     support: (r) => {
       const D = pieData(r, 3), [A, B] = r.shuffle(D.items);
       return { q: 'The pie chart shows ' + D.what + '.', diagram: pieDiagram(D.items.map((it) => ({ name: it.name, angle: it.angle, label: it.angle + '°' }))), calc: false, parts: [
-        { q: 'How many ' + D.ctx.verb(A.name) + '?', a: n(A.f), w: ['One pupil = 360° ÷ ' + D.T + ' = ' + n(D.per) + '°', A.angle + '° ÷ ' + n(D.per) + '° = ' + A.f] },
-        { q: 'How many ' + D.ctx.verb(B.name) + '?', a: n(B.f), w: [B.angle + '° ÷ ' + n(D.per) + '° = ' + B.f] },
+        { q: 'How many ' + D.ctx.verb(A.name) + '?', a: n(A.f), w: [freqW(A.angle, D.T, A.f)] },
+        { q: 'How many ' + D.ctx.verb(B.name) + '?', a: n(B.f), w: [freqW(B.angle, D.T, B.f)] },
       ] };
     },
     core: (r) => {
       const D = pieData(r, 4), [A, H, C] = r.shuffle(D.items), rest = 360 - H.angle;
       return { q: 'The pie chart shows ' + D.what + '.', diagram: pieDiagram(D.items.map((it) => ({ name: it.name, angle: it.angle, label: it === H ? '?' : it.angle + '°' }))), calc: false, parts: [
-        { q: 'How many ' + D.ctx.verb(A.name) + '?', a: n(A.f), w: ['One pupil = 360° ÷ ' + D.T + ' = ' + n(D.per) + '°', A.angle + '° ÷ ' + n(D.per) + '° = ' + A.f] },
-        { q: 'How many ' + D.ctx.verb(H.name) + '?', a: n(H.f), w: ['Angle = 360° − ' + rest + '° = ' + H.angle + '°', H.angle + '° ÷ ' + n(D.per) + '° = ' + H.f] },
+        { q: 'How many ' + D.ctx.verb(A.name) + '?', a: n(A.f), w: [freqW(A.angle, D.T, A.f)] },
+        { q: 'How many ' + D.ctx.verb(H.name) + '?', a: n(H.f), w: ['Angle = 360° − ' + rest + '° = ' + H.angle + '°', freqW(H.angle, D.T, H.f)] },
         { q: 'What fraction ' + D.ctx.verb(C.name) + '?', a: F.frac(C.angle, 360), w: ['{' + C.angle + '|360} = ' + F.frac(C.angle, 360)] },
       ] };
     },
@@ -157,7 +159,10 @@
   const SG = { x: 5, y: 4, w: 32, h: 32, x0: -4, x1: 4, y0: -4, y1: 4 };
   // the lines are drawn first and the axis numbers last, on a white backing, so every number can still be read
   const signedDiagram = (extra) => ({ w: 42, h: 37, draw: (d) => { const g = axes(d, Object.assign({ labelsLast: true }, SG)); if (extra) extra(d, g); g.labels(true); } });
-  const vLine = (d, g, a, lab) => { d.line(g.X(a), g.o.y, g.X(a), g.o.y + g.o.h, { w: 0.5 }); d.text(lab, g.X(a) + 1.6, g.Y(3.5), { size: 7, bold: true }); };
+  // lines avoid x = −1 and y = −1: they would run along the axis numbers and their labels would sit on them.
+  // A vertical line's letter goes near the top, or near the bottom when the horizontal line c is up there.
+  const VX = [-3, -2, 1, 2, 3];
+  const vLine = (d, g, a, lab, c = 0) => { d.line(g.X(a), g.o.y, g.X(a), g.o.y + g.o.h, { w: 0.5 }); d.text(lab, g.X(a) + 1.6, g.Y(c >= 3 ? -3.5 : 3.5), { size: 7, bold: true }); };
   const hLine = (d, g, c, lab) => { d.line(g.o.x, g.Y(c), g.o.x + g.o.w, g.Y(c), { w: 0.5 }); d.text(lab, g.o.x + 1.6, g.Y(c) - 1.8, { size: 7, bold: true }); };
 
   topic('7.10.03', {
@@ -171,17 +176,17 @@
     example: { q: 'Write the equation of the line through (3, −1), (3, 2) and (3, 5).', steps: ['The x-coordinate is always 3', 'The y-coordinate changes, so the line is vertical'], a: 'x = 3' },
     tips: ['x = 3 is **vertical**, not horizontal: it crosses the x-axis at 3.', 'Lines y = b are parallel to the x-axis.'],
     support: (r) => {
-      const a = r.nz(-3, 3), c = r.nz(-3, 3), k = r.nz(-5, 5), isY = r.chance(0.5);
-      return { q: 'Look at the lines A and B on the grid.', diagram: signedDiagram((d, g) => { vLine(d, g, a, 'A'); hLine(d, g, c, 'B'); }), parts: [
+      const a = r.pick(VX), c = r.pick(VX), k = r.nz(-5, 5), isY = r.chance(0.5);
+      return { q: 'Look at the lines A and B on the grid.', diagram: signedDiagram((d, g) => { vLine(d, g, a, 'A', c); hLine(d, g, c, 'B'); }), parts: [
         { q: 'Write down the equation of line A.', a: 'x = ' + n(a), w: ['Vertical: every point has x = ' + n(a)] },
         { q: 'Write down the equation of line B.', a: 'y = ' + n(c), w: ['Horizontal: every point has y = ' + n(c)] },
         { q: 'Is the line ' + (isY ? 'y' : 'x') + ' = ' + n(k) + ' horizontal or vertical?', a: isY ? 'Horizontal' : 'Vertical' },
       ] };
     },
     core: (r) => {
-      const a = r.nz(-3, 3), c = r.nz(-3, 3); let e; do { e = r.nz(-3, 3); } while (e === a);
+      const a = r.pick(VX), c = r.pick(VX); let e; do { e = r.pick(VX); } while (e === a);
       let k; do { k = r.nz(-3, 3); } while (k === c);
-      return { q: 'Look at lines A, B and C on the grid.', diagram: signedDiagram((d, g) => { vLine(d, g, a, 'A'); hLine(d, g, c, 'B'); vLine(d, g, e, 'C'); }), parts: [
+      return { q: 'Look at lines A, B and C on the grid.', diagram: signedDiagram((d, g) => { vLine(d, g, a, 'A', c); hLine(d, g, c, 'B'); vLine(d, g, e, 'C', c); }), parts: [
         { q: 'Write down the equations of lines A, B and C.', a: 'A: x = ' + n(a) + ',  B: y = ' + n(c) + ',  C: x = ' + n(e), w: ['Vertical lines are x = ..., horizontal lines are y = ...'] },
         { q: 'Write down the coordinates of the point where A and B cross.', a: pt(a, c), w: ['On A, x = ' + n(a) + ';  on B, y = ' + n(c)] },
         { q: 'Draw the line y = ' + n(k) + ' on the grid.', a: 'A horizontal line through (0, ' + n(k) + ')' },
@@ -208,7 +213,7 @@
       'Join the points with **one ruled line** that goes past the end points.',
       'If one point is out of line, it has been worked out or plotted wrongly.',
     ],
-    example: { q: 'Plot (−1, −1), (0, 1), (1, 3) and (2, 5) and join them.', diagram: { h: 31, draw: (d) => { const G = { x: 5, y: 3, w: 20, h: 26, x0: -2, x1: 3, y0: -2, y1: 6.5, gy: 1, ly: 2 }; const g = axes(d, G); for (const p of [[-1, -1], [0, 1], [1, 3], [2, 5]]) cross(d, g.X(p[0]), g.Y(p[1])); drawLine(d, g, 2, 1); d.text('y = 2x + 1', g.X(3) + 2, g.Y(5.5), { size: 6.5, align: 'left' }); } }, steps: ['(1, 3): 1 across, then 3 up', '(−1, −1): 1 left, then 1 down', 'Join with a ruler; y goes up 2 each time ✓'], a: 'A straight line through (0, 1)' },
+    example: { q: 'Plot (−1, −1), (0, 1), (1, 3) and (2, 5) and join them.', diagram: { h: 31, draw: (d) => { const G = { x: 5, y: 3, w: 20, h: 26, x0: -2, x1: 3, y0: -2, y1: 6.5, gy: 1, ly: 2, lx: 2 }; const g = axes(d, G); for (const p of [[-1, -1], [0, 1], [1, 3], [2, 5]]) cross(d, g.X(p[0]), g.Y(p[1])); drawLine(d, g, 2, 1); d.text('y = 2x + 1', g.X(3) + 2, g.Y(5.5), { size: 6.5, align: 'left' }); } }, steps: ['(1, 3): 1 across, then 3 up', '(−1, −1): 1 left, then 1 down', 'Join with a ruler; y goes up 2 each time ✓'], a: 'A straight line through (0, 1)' },
     tips: ['(1, 3) is not the same as (3, 1).', 'Check the pattern: for each 1 across, y should change by the same amount.'],
     support: (r) => {
       const { m, c } = pickLine(r, [1, 2], [0, 1, 2, 3]), xs = [0, 1, 2, 3], ys = xs.map((x) => m * x + c);
@@ -228,7 +233,7 @@
       ] };
     },
     extend: (r) => {
-      const { m, c } = pickLine(r, [2, 3, -2, -3], [-3, -1, 1, 2, 4]), k = r.int(5, 8), x4 = r.int(4, 6), on = r.chance(0.5);
+      const { m, c } = pickLine(r, [2, 3, -2, -3], [-3, -1, 1, 2, 4]), x4 = r.int(4, 6), k = r.not(5, 8, [x4]), on = r.chance(0.5);   // k ≠ x4, so the two missing points differ
       const p = r.int(6, 10), q = m * p + c + (on ? 0 : r.pick([-1, 1]));
       return { q: 'A straight line passes through ' + [0, 1, 2].map((x) => pt(x, m * x + c)).join(', ') + '.', calc: false, parts: [
         { q: 'Find the missing values:  ' + '(' + x4 + ', ?)' + '  and  (?, ' + n(m * k + c) + ')', a: pt(x4, m * x4 + c) + ' and ' + pt(k, m * k + c), w: ['y ' + (m > 0 ? 'goes up ' + m : 'goes down ' + -m) + ' for each 1 across, starting from ' + n(c), 'x = ' + x4 + ': ' + n(c) + ' ' + F.signed(m * x4) + ' = ' + n(m * x4 + c), n(m * k + c) + ' is ' + k + ' steps from ' + n(c) + ', so x = ' + k] },
@@ -237,8 +242,14 @@
     },
   });
 
-  const tableRow = (xs) => 'x:   ' + xs.map(n).join('     ');
-  const blankRow = (k) => 'y:   ' + Array(k).fill('☐').join('     ');
+  /** a table of values with x filled in and an empty y row, boxes big enough to write −10 in */
+  const tableDiagram = (xs) => ({ w: 10 + 8.5 * xs.length, h: 15, draw: (d) => {
+    const c = 8.5, r0 = 1, rh = 6.5, W = c * (xs.length + 1);
+    for (let i = 0; i <= 2; i++) d.line(1, r0 + i * rh, 1 + W, r0 + i * rh, { w: 0.3 });
+    for (let j = 0; j <= xs.length + 1; j++) d.line(1 + j * c, r0, 1 + j * c, r0 + 2 * rh, { w: j <= 1 ? 0.4 : 0.3 });
+    d.text('x', 1 + c / 2, r0 + rh / 2, { size: 8.5, bold: true }); d.text('y', 1 + c / 2, r0 + 1.5 * rh, { size: 8.5, bold: true });
+    xs.forEach((x, j) => d.text(n(x), 1 + (j + 1.5) * c, r0 + rh / 2, { size: 8.5 }));
+  } });
 
   topic('7.10.05', {
     title: 'Tables of values for straight lines',
@@ -252,22 +263,22 @@
     tips: ['2 × (−1) − 3 = −5, not −1. Take care with negatives.', 'If the pattern breaks, recheck that value.'],
     support: (r) => {
       const c = r.int(1, 6), m = r.int(2, 4), xs = [0, 1, 2, 3, 4], p = r.int(5, 9);
-      return { calc: false, parts: [
-        { q: 'Complete the table of values for y = x + ' + c + '.\n' + tableRow(xs) + '\n' + blankRow(5), a: xs.map((x) => x + c).join(', '), w: ['Add ' + c + ' to each x'] },
+      return { calc: false, diagram: tableDiagram(xs), parts: [
+        { q: 'Complete the table of values for y = x + ' + c + '.', a: xs.map((x) => x + c).join(', '), w: ['Add ' + c + ' to each x'] },
         { q: 'For the line y = ' + m + 'x, find y when x = ' + p + '.', a: 'y = ' + m * p, w: [m + ' × ' + p + ' = ' + m * p] },
       ] };
     },
     core: (r) => {
       const m = r.int(2, 4), c = r.nz(-5, 5), xs = [-2, -1, 0, 1, 2, 3], on = r.chance(0.5), p = r.int(4, 7), q = m * p + c + (on ? 0 : r.pick([-2, -1, 1, 2]));
-      return { q: 'The line has equation ' + eqn(m, c) + '.', calc: false, parts: [
-        { q: 'Complete the table of values.\n' + tableRow(xs) + '\n' + blankRow(6), a: xs.map((x) => n(m * x + c)).join(', '), w: ['x = −2:  ' + m + ' × (−2) ' + F.signed(c) + ' = ' + n(-2 * m + c), 'Then y goes up ' + m + ' each time'] },
+      return { q: 'The line has equation ' + eqn(m, c) + '.', calc: false, diagram: tableDiagram(xs), parts: [
+        { q: 'Complete the table of values.', a: xs.map((x) => n(m * x + c)).join(', '), w: ['x = −2:  ' + m + ' × (−2) ' + F.signed(c) + ' = ' + n(-2 * m + c), 'Then y goes up ' + m + ' each time'] },
         { q: 'Does the point ' + pt(p, q) + ' lie on the line? Show how you know.', a: (on ? 'Yes' : 'No') + ': ' + m + ' × ' + p + ' ' + F.signed(c) + ' = ' + n(m * p + c) + (on ? '' : ', not ' + n(q)), w: ['Substitute x = ' + p] },
       ] };
     },
     extend: (r) => {
       const m = r.int(2, 3), c = r.int(3, 9), xs = [-2, -1, 0, 1, 2, 3], a = r.int(4, 7), Y = c - m * a;
-      return { q: 'The line has equation y = ' + c + ' − ' + m + 'x.', calc: false, parts: [
-        { q: 'Complete the table of values.\n' + tableRow(xs) + '\n' + blankRow(6), a: xs.map((x) => n(c - m * x)).join(', '), w: ['x = −2:  ' + c + ' − ' + m + ' × (−2) = ' + c + ' + ' + 2 * m + ' = ' + (c + 2 * m), 'Then y goes down ' + m + ' each time'] },
+      return { q: 'The line has equation y = ' + c + ' − ' + m + 'x.', calc: false, diagram: tableDiagram(xs), parts: [
+        { q: 'Complete the table of values.', a: xs.map((x) => n(c - m * x)).join(', '), w: ['x = −2:  ' + c + ' − ' + m + ' × (−2) = ' + c + ' + ' + 2 * m + ' = ' + (c + 2 * m), 'Then y goes down ' + m + ' each time'] },
         { q: 'The point (a, ' + n(Y) + ') lies on the line. Find a.', a: 'a = ' + a, w: [c + ' − ' + m + 'a = ' + n(Y), m + 'a = ' + c + ' − ' + b(Y) + ' = ' + m * a, 'a = ' + a] },
       ] };
     },

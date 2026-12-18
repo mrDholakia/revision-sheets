@@ -53,7 +53,7 @@
   topic('5.16.02', {
     title: 'Simplifying ratios',
     notes: [
-      'Simplify a ratio like a fraction: **divide every part by the same number**.',
+      'Simplify a ratio like a fraction: **divide every part by the same number** (with three parts, all three).',
       'Dividing by the **HCF** gets to the simplest form in one step.',
       'It is in **simplest form** when the parts have no common factor except 1.',
       'If the units are different, change them to the **same unit** first: £1 = 100p, 1 kg = 1000 g.',
@@ -86,7 +86,7 @@
       const [s2a, s2b] = simp(P2, Q2), nm = r.name();
       return { calc: false, parts: [
         { q: 'Simplify ' + rat(a * h, b * h, c * h) + '.', a: rat(a, b, c), w: ['All three are in the ' + h + ' times table: divide each by ' + h] },
-        { q: nm + ' says ' + rat(p * k1, q * k1) + ' and ' + rat(P2, Q2) + ' are equivalent ratios. Is ' + nm + ' right? Explain.', a: same ? 'Yes: both simplify to ' + rat(p, q) : 'No: ' + rat(p * k1, q * k1) + ' = ' + rat(p, q) + ' but ' + rat(P2, Q2) + (gcd(P2, Q2) > 1 ? ' = ' + rat(s2a, s2b) : ' does not simplify to ' + rat(p, q)), w: [rat(p * k1, q * k1) + ' ÷ ' + k1 + ' = ' + rat(p, q), rat(P2, Q2) + (gcd(P2, Q2) > 1 ? ' ÷ ' + gcd(P2, Q2) + ' = ' + rat(s2a, s2b) : ' cannot be simplified')] },
+        { q: nm + ' says ' + rat(p * k1, q * k1) + ' and ' + rat(P2, Q2) + ' are equivalent ratios. Is ' + nm + ' right? Explain.', a: same ? 'Yes: both simplify to ' + rat(p, q) : 'No: ' + rat(p * k1, q * k1) + ' = ' + rat(p, q) + ' but ' + rat(P2, Q2) + (gcd(P2, Q2) > 1 ? ' = ' + rat(s2a, s2b) : ' does not simplify to ' + rat(p, q)), w: ['Divide both parts by ' + k1 + ': ' + rat(p * k1, q * k1) + ' = ' + rat(p, q), gcd(P2, Q2) > 1 ? 'Divide both parts by ' + gcd(P2, Q2) + ': ' + rat(P2, Q2) + ' = ' + rat(s2a, s2b) : rat(P2, Q2) + ' cannot be simplified'] },
       ] };
     },
   });
@@ -100,13 +100,13 @@
       '**Recipes**: find the amount for **one** person, then multiply.',
     ],
     example: { q: 'Share £45 between Ali and Beth in the ratio 4 : 5.', steps: ['Total parts: 4 + 5 = 9', 'One part: £45 ÷ 9 = £5', 'Ali: 4 × £5 = £20.  Beth: 5 × £5 = £25'], a: 'Ali £20, Beth £25  (check: 20 + 25 = 45)' },
-    tips: ['Divide by the **total** number of parts, not by just one of the numbers in the ratio.', 'If you are told **one share**, find one part from that share instead.'],
+    tips: ['Divide by the **total** number of parts, not by just one of the numbers in the ratio.', 'Told **one share**? Find one part from that share. Told the **difference**? It matches the difference in parts (3 : 8 gives 5 parts).'],
     support: (r) => {
       const k = r.int(2, 4), u = r.int(3, 10), N = (1 + k) * u, thing = r.pick(['sweets', 'stickers', 'marbles']);
-      const p = r.pick([2, 4]), m = r.pick([2, 3]), q = p * m, g = r.pick([50, 100, 150, 200, 250]);
+      const p = r.pick([2, 4]), m = r.pick([2, 3]), q = p * m, g = r.pick(p === 4 ? [100, 200, 300, 400] : [50, 100, 150, 200, 250]); // g ÷ p is a whole number
       return { calc: false, parts: [
         { q: 'Share ' + N + ' ' + thing + ' in the ratio ' + rat(1, k) + '.', a: u + ' and ' + k * u, w: [(1 + k) + ' parts: ' + N + ' ÷ ' + (1 + k) + ' = ' + u, k + ' × ' + u + ' = ' + k * u] },
-        { q: 'A recipe for ' + p + ' people uses ' + g + ' g of flour. How much flour is needed for ' + q + ' people?', a: g * m + ' g', w: [q + ' people is ' + m + ' times as many', g + ' × ' + m + ' = ' + g * m + ' g'] },
+        { q: 'A recipe for ' + p + ' people uses ' + g + ' g of flour. How much flour is needed for ' + q + ' people?', a: g * m + ' g', w: ['For 1 person: ' + g + ' ÷ ' + p + ' = ' + g / p + ' g', 'For ' + q + ': ' + g / p + ' × ' + q + ' = ' + g * m + ' g'] },
       ] };
     },
     core: (r) => {

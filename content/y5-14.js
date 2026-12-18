@@ -120,6 +120,8 @@
     core: (r) => {
       const m1 = r.int(12, 25), a = withMean(r, 6, m1, 5, 40), k = r.pick([4, 5]);
       const mm = withMean(r, k, r.int(16, 28), 12, 30).map((v) => v * 5), cm = mm.map((v) => v % 10 === 0 && r.chance(0.6));
+      if (!cm.some(Boolean)) cm[Math.max(0, mm.findIndex((v) => v % 10 === 0))] = true; // at least one length in cm, so there is a unit to change
+      if (cm.every(Boolean)) cm[0] = false;
       const tot = sum(mm), wn = r.pick(['worms', 'pencils', 'leaves']);
       return { calc: false, parts: [
         { q: 'Find the mean of these scores:  ' + list(a), a: n(m1), w: ['Total: ' + sum(a), sum(a) + ' ÷ 6 = ' + m1] },
@@ -223,7 +225,7 @@
         const sh = r.shuffle(v), s = sorted(v), mean = tot / 7;
         return { q: 'Seven children get this pocket money each week:\n' + sh.map((x) => '£' + x).join(',  '), calc: false, parts: [
           { q: 'Work out the mean, the median and the mode.', a: 'Mean £' + mean + ',  median £' + s[3] + ',  mode £' + md, w: ['Mean: £' + tot + ' ÷ 7 = £' + mean, 'In order: ' + s.map((x) => '£' + x).join(', '), 'Median (4th value): £' + s[3] + '.  Mode (most common): £' + md] },
-          { q: 'Which average best shows a typical amount? Explain.', a: 'The median (£' + s[3] + '): the £' + o + ' outlier makes the mean too big', w: ['£' + mean + ' is more than six of the seven amounts'] },
+          { q: 'Which average best shows a typical amount? Explain.', a: 'The median (£' + s[3] + '): the £' + o + ' outlier makes the mean too big. Accept the mode (£' + md + ') if the reason says the outlier does not change it', w: ['£' + mean + ' is more than six of the seven amounts'] },
         ] };
       }
     },

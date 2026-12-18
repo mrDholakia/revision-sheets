@@ -297,6 +297,22 @@
      of the space. A question or part can also set grid: true | 'grid' | 'blank' | 'iso' itself
      ('iso' = isometric dotty paper). A question with parts and a panel can set diagram.under: true to put its
      diagram on the left under the question text, so the panel runs the full height of the question. */
+  /* Printed at the foot of every page of every PDF. */
+  RS.DISCLAIMER = 'Made with AI (Claude). Checked carefully, but AI can make mistakes. If a question or an answer looks wrong, tell your teacher.';
+  /* Known issues, by topic code: one short line printed above the footer on that topic's sheet pages.
+     Use it when notes had to leave something out for space, when a key cannot show a drawing, or when the
+     printed space may be too small. Remove the entry when the issue is fixed. */
+  RS.KNOWN = {
+    '7.08.02': 'the answers describe the finished drawing in words. No drawn answer is shown.',
+    '7.08.03': 'the answers describe the finished drawing in words. No drawn answer is shown.',
+    '7.08.06': 'the answers describe the finished views in words. No drawn answer is shown.',
+    '7.08.07': 'the answers describe the finished drawing in words. No drawn answer is shown.',
+    '8.05.02': 'the working space may be too small for the construction. Use plain paper if you need to.',
+    '8.05.03': 'the working space may be too small for the construction. Use plain paper if you need to.',
+    '8.05.04': 'the working space may be too small for the construction. Use plain paper if you need to.',
+    '8.05.05': 'the working space may be too small for the construction. Use plain paper if you need to.',
+    '8.05.06': 'the working space may be too small for the construction. Use plain paper if you need to.',
+  };
   const B = 'blank', G = 'grid', ALL = (k) => ({ support: k, core: k, extend: k });
   RS.SPACE = {
     '5.13.04': { support: B, core: { a: B }, extend: B }, '5.13.05': { support: B, core: B, extend: { b: B } },

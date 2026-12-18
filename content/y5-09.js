@@ -102,7 +102,7 @@
     d.poly([P(0, w, 0), P(l, w, 0), P(l, w, h), P(0, w, h)], { fill: FRONT });
     d.poly([P(l, 0, 0), P(l, w, 0), P(l, w, h), P(l, 0, h)], { fill: RIGHT });
     const a = P(l / 2, w, 0), b = P(l, w / 2, 0), c = P(0, w, h / 2);
-    lab(d, labels[0], a[0], a[1] + 3.5);
+    lab(d, labels[0], a[0] - 1.5, a[1] + 3, { align: 'right' }); // below-left of the front edge, clear of the bottom corner
     lab(d, labels[1], b[0] + 2, b[1] + 3, { align: 'left' });
     lab(d, labels[2], c[0] - 1.5, c[1], { align: 'right' });
   }
@@ -114,7 +114,7 @@
       'A **polygon** is a closed 2D shape with straight sides. Count the sides to name it.',
       '3 triangle, 4 quadrilateral, 5 pentagon, 6 hexagon, 7 heptagon, 8 octagon, 9 nonagon, 10 decagon.',
       'Number of sides = number of vertices (corners).',
-      '**Regular**: all sides and all angles equal. **Irregular**: not all equal, but it has the same name.',
+      '**Regular**: all sides and all angles equal; n sides gives n lines of symmetry. **Irregular**: not all equal, but it has the same name.',
     ],
     example: { q: 'A shape has 7 straight sides, all of different lengths. Name the shape and say whether it is regular.', steps: ['Count the sides: 7 (and 7 vertices).', 'A 7-sided polygon is a heptagon.', 'The sides are not all equal, so it is not regular.'], a: 'An irregular heptagon' },
     tips: ['A shape does not have to look regular to have a name. Count the sides and you have the name.', 'Mark a starting corner so you do not count a side twice.'],
@@ -202,10 +202,12 @@
     tips: ['Imperial conversions are only approximate: write ≈, not =.', 'Check the direction: a km is shorter than a mile, so there are **more** km than miles.'],
     support: (r) => {
       const inch = r.int(2, 12), k = r.int(2, 9), kg = r.int(2, 9);
+      /** approximate answer, rounded sensibly: '≈ 17.5 cm (about 18 cm)' */
+      const ab = (v, u) => '≈ ' + N(v) + ' ' + u + (Number.isInteger(+N(v)) ? '' : ' (about ' + Math.round(v) + ' ' + u + ')');
       return { calc: false, parts: [
-        { q: 'A pencil is ' + inch + ' inches long. About how long is it in centimetres?', a: '≈ ' + N(inch * 2.5) + ' cm', w: ['1 inch ≈ 2.5 cm', inch + ' × 2.5 = ' + N(inch * 2.5)] },
+        { q: 'A pencil is ' + inch + ' inches long. About how long is it in centimetres?', a: ab(inch * 2.5, 'cm'), w: ['1 inch ≈ 2.5 cm', inch + ' × 2.5 = ' + N(inch * 2.5)] },
         { q: 'A cycle ride is ' + 5 * k + ' miles. About how many kilometres is this?', a: '≈ ' + 8 * k + ' km', w: [5 * k + ' ÷ 5 = ' + k + ' lots of 5 miles', k + ' × 8 = ' + 8 * k + ' km'] },
-        { q: 'A bag of flour weighs ' + kg + ' kg. About how many pounds is this?', a: '≈ ' + N(kg * 2.2) + ' lb', w: ['1 kg ≈ 2.2 lb', kg + ' × 2.2 = ' + N(kg * 2.2)] },
+        { q: 'A bag of flour weighs ' + kg + ' kg. About how many pounds is this?', a: ab(kg * 2.2, 'lb'), w: ['1 kg ≈ 2.2 lb', kg + ' × 2.2 = ' + N(kg * 2.2)] },
       ] };
     },
     core: (r) => {
@@ -224,7 +226,7 @@
       const nm = r.name();
       return { calc: false, parts: [
         { q: 'A recipe needs ' + pints + ' pints of milk. Milk is sold in 1 litre bottles. How many bottles does ' + nm + ' need to buy?', a: bottles + (bottles === 1 ? ' bottle' : ' bottles'), w: ['1 pint ≈ 0.57 litres', pints + ' × 0.57 = ' + N(litres) + ' litres', N(litres) + ' litres needs ' + bottles + ' whole bottles (round up)'] },
-        { q: nm + ' is ' + ft + ' feet ' + inch + (inch === 1 ? ' inch' : ' inches') + ' tall. About how tall is this in centimetres?', a: '≈ ' + N(cm) + ' cm', w: [ft + ' feet ≈ ' + ft + ' × 30 = ' + 30 * ft + ' cm', inch + (inch === 1 ? ' inch' : ' inches') + ' ≈ ' + inch + ' × 2.5 = ' + N(2.5 * inch) + ' cm', 30 * ft + ' + ' + N(2.5 * inch) + ' = ' + N(cm) + ' cm'] },
+        { q: nm + ' is ' + ft + ' feet ' + inch + (inch === 1 ? ' inch' : ' inches') + ' tall. About how tall is this in centimetres?', a: '≈ ' + N(cm) + ' cm' + (Number.isInteger(cm) ? '' : ' (about ' + Math.round(cm) + ' cm)'), w: [ft + ' feet ≈ ' + ft + ' × 30 = ' + 30 * ft + ' cm', inch + (inch === 1 ? ' inch' : ' inches') + ' ≈ ' + inch + ' × 2.5 = ' + N(2.5 * inch) + ' cm', 30 * ft + ' + ' + N(2.5 * inch) + ' = ' + N(cm) + ' cm'] },
       ] };
     },
   });
@@ -263,7 +265,7 @@
       const pairs = r.pick([[12, [2, 6], [3, 4]], [16, [2, 8], [4, 4]], [18, [2, 9], [3, 6]], [20, [2, 10], [4, 5]], [24, [3, 8], [4, 6]], [30, [3, 10], [5, 6]], [36, [3, 12], [4, 9]], [36, [2, 18], [6, 6]], [40, [4, 10], [5, 8]]]);
       const [A, [p, q], [s, t]] = pairs, nm = r.name();
       return { calc: false, parts: [
-        { q: 'A rectangle has whole-number sides and a perimeter of ' + P + ' cm. What is the largest area it can have?', a: a * b + ' cm^2 (' + a + ' cm by ' + b + ' cm)', w: ['length + width = ' + P + ' ÷ 2 = ' + h, 'Try pairs: ' + [1, 2].filter((v) => v < a).map((v) => v + ' × ' + (h - v) + ' = ' + v * (h - v)).concat([a + ' × ' + b + ' = ' + a * b]).join(',  '), 'The closer to a square, the bigger the area: ' + a * b + ' cm^2'] },
+        { q: 'A rectangle has whole-number sides and a perimeter of ' + P + ' cm. What is the largest area it can have?', a: a * b + ' cm^2 (' + a + ' cm by ' + b + ' cm)', w: ['length + width = ' + P + ' ÷ 2 = ' + h, 'Try pairs: ' + (a <= 5 ? [...Array(a).keys()].map((v) => v + 1) : [1, 2, 0, a - 1, a]).map((v) => (v ? v + ' × ' + (h - v) + ' = ' + v * (h - v) : '…')).join(',  '), 'The closer to a square, the bigger the area: ' + a * b + ' cm^2'] },
         { q: nm + ' says, "Rectangles with the same area always have the same perimeter." Use a ' + p + ' cm by ' + q + ' cm rectangle and a ' + s + ' cm by ' + t + ' cm rectangle to show ' + nm + ' is wrong.', a: 'Both have area ' + A + ' cm^2, but the perimeters are ' + 2 * (p + q) + ' cm and ' + 2 * (s + t) + ' cm.', w: [p + ' × ' + q + ' = ' + A + ' and ' + s + ' × ' + t + ' = ' + A, '2 × (' + p + ' + ' + q + ') = ' + 2 * (p + q) + ' cm', '2 × (' + s + ' + ' + t + ') = ' + 2 * (s + t) + ' cm'] },
       ] };
     },
@@ -309,11 +311,13 @@
   /** L-shape: W × H rectangle with an a × b corner removed (top right). Edges: bottom, right, step, riser, top, left. */
   function lShape(r, lo, hi) {
     let W, H, a, b;
-    do { W = r.int(lo + 3, hi); H = r.int(lo + 2, hi - 1); a = r.int(1, W - 2); b = r.int(1, H - 2); } while (W === H || a === b || W - a === H - b);
+    // the cut-out is 28% to 62% of each side, so it can be drawn in proportion and still be big enough to label
+    let g = 0;
+    do { W = r.int(lo + 3, hi); H = r.int(lo + 2, hi - 1); a = r.int(1, W - 2); b = r.int(1, H - 2); } while ((W === H || a === b || W - a === H - b || a < 0.28 * W || a > 0.62 * W || b < 0.28 * H || b > 0.62 * H) && ++g < 2000);
     const flip = r.chance(0.5);
-    // drawn shape: not to scale, but the cut-out is always big enough to label clearly
+    // drawn shape: the whole shape is not to scale, but the step is in proportion to its side
     const Wd = Math.max(W, 0.75 * H), Hd = Math.max(H, 0.45 * W);
-    const ad = Math.min(Math.max(a / W, 0.38), 0.6) * Wd, bd = Math.min(Math.max(b / H, 0.38), 0.6) * Hd;
+    const ad = (a / W) * Wd, bd = (b / H) * Hd;
     let pts = [[0, 0], [Wd, 0], [Wd, Hd - bd], [Wd - ad, Hd - bd], [Wd - ad, Hd], [0, Hd]];
     if (flip) pts = pts.map(([x, y]) => [Wd - x, y]);
     return { W, H, a, b, pts, P: 2 * (W + H), A: W * H - a * b };
@@ -387,6 +391,13 @@
     lab(d, lh, x + off + 1, y + hh * 0.6, { align: 'left', size: 7 });
     if (ls) lab(d, ls, x + bw + off / 2 + 1.5, y + hh / 2, { align: 'left' });
   }
+  /** drawn width and height for a b by h shape in a BW by BH box: in proportion, but the width at least mw × the height and the height at least 45% of the width */
+  function fitBox(b, h, BW, BH, mw = 0.45) {
+    const k = Math.min(BW / b, BH / h); let bw = b * k, hh = h * k;
+    if (hh < 0.45 * bw) hh = 0.45 * bw;
+    if (bw < mw * hh) bw = mw * hh;
+    return [bw, hh];
+  }
   const TRIPLES = [[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [12, 5, 13], [9, 12, 15], [12, 9, 15], [8, 15, 17], [12, 16, 20], [16, 12, 20]];
   topic('5.09.07', {
     title: 'Triangles and parallelograms',
@@ -405,7 +416,7 @@
           { q: 'Find the area of the triangle.', a: (b * h) / 2 + ' cm^2', w: ['{1|2} × ' + b + ' × ' + h, '{1|2} × ' + b + ' = ' + b / 2 + ', and ' + b / 2 + ' × ' + h + ' = ' + (b * h) / 2 + ' cm^2'] },
           { q: 'Find the area of the parallelogram.', a: B * H + ' cm^2', w: [B + ' × ' + H + ' = ' + B * H + ' cm^2'] },
         ],
-        diagram: { w: 60, h: 30, draw: (d) => { triDraw(d, 3, 4, 22, 20, 0.35, b + ' cm', h + ' cm'); paraDraw(d, 31, 4, 19, 20, 7, B + ' cm', H + ' cm'); } } };
+        diagram: { w: 60, h: 30, draw: (d) => { const [tw, th] = fitBox(b, h, 22, 20, 0.8), [pw, ph] = fitBox(B, H, 19, 20); triDraw(d, 3 + (22 - tw) / 2, 4 + 20 - th, tw, th, 0.35, b + ' cm', h + ' cm'); paraDraw(d, 31, 4 + 20 - ph, pw, ph, 7, B + ' cm', H + ' cm'); } } };
     },
     core: (r) => {
       const [x, y, z] = r.pick(TRIPLES), b = 2 * x;
@@ -415,7 +426,7 @@
           { q: 'Find the area and perimeter of the isosceles triangle.', a: 'A = ' + x * y + ' cm^2, P = ' + (b + 2 * z) + ' cm', w: ['A = {1|2} × ' + b + ' × ' + y + ' = ' + x + ' × ' + y + ' = ' + x * y + ' cm^2', 'P = ' + b + ' + ' + z + ' + ' + z + ' = ' + (b + 2 * z) + ' cm'] },
           { q: 'A parallelogram has a base of ' + B + ' cm, sloping sides of ' + S + ' cm and a perpendicular height of ' + H + ' cm. Find its area and perimeter.', a: 'A = ' + B * H + ' cm^2, P = ' + 2 * (B + S) + ' cm', w: ['A = ' + B + ' × ' + H + ' = ' + B * H + ' cm^2 (not the sloping side)', 'P = ' + B + ' + ' + S + ' + ' + B + ' + ' + S + ' = ' + 2 * (B + S) + ' cm'] },
         ],
-        diagram: { w: 40, h: 32, draw: (d) => triDraw(d, 6, 3, 26, 22, 0.5, b + ' cm', y + ' cm', [z + ' cm', z + ' cm']) } };
+        diagram: { w: 40, h: 32, draw: (d) => { const [tw, th] = fitBox(b, y, 26, 22); triDraw(d, 6 + (26 - tw) / 2, 3 + 22 - th, tw, th, 0.5, b + ' cm', y + ' cm', [z + ' cm', z + ' cm']); } } };
     },
     extend: (r) => {
       const b = r.int(4, 12), h = r.int(3, 9);
@@ -426,7 +437,8 @@
         { q: 'The house shape is a rectangle with a triangle on top. Find its total area. Not drawn accurately.', a: (rectA + triA) + ' cm^2', w: ['Rectangle: ' + w + ' × ' + h1 + ' = ' + rectA + ' cm^2', 'Triangle: {1|2} × ' + w + ' × ' + h2 + ' = ' + triA + ' cm^2', rectA + ' + ' + triA + ' = ' + (rectA + triA) + ' cm^2'] },
       ],
       diagram: { w: 40, h: 36, draw: (d) => {
-        const x = 9, bw = 22, top = 3, th = 11, rh = 17;
+        // in proportion: w across, h1 + h2 up (each part at least 5 mm tall so its label fits)
+        const k = Math.min(26 / w, 28 / (h1 + h2)), bw = w * k, rh = Math.max(h1 * k, 7), th = Math.max(h2 * k, 5), x = 9 + (26 - bw) / 2, top = 3 + 28 - th - rh;
         d.poly([[x, top + th], [x + bw, top + th], [x + bw, top + th + rh], [x, top + th + rh]], { fill: FILL });
         d.poly([[x, top + th], [x + bw, top + th], [x + bw / 2, top]], { fill: FILL2 });
         d.line(x + bw / 2, top, x + bw / 2, top + th, { dash: true, w: 0.3 });

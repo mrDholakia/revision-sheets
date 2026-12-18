@@ -10,7 +10,7 @@
   function axes(d, o) {
     const X = (v) => o.x + ((v - o.x0) / (o.x1 - o.x0)) * o.w;
     const Y = (v) => o.y + o.h - ((v - o.y0) / (o.y1 - o.y0)) * o.h;
-    const e = 1e-6, fs = o.fs || 5.5, xf = o.xf || n;
+    const e = 1e-6, fs = o.fs || 6.3, xf = o.xf || n; // 6.3 pt: big enough for Year 5 to read off the scales
     for (let i = 0; o.x0 + i * o.gx <= o.x1 + e; i++) { const v = o.x0 + i * o.gx; d.line(X(v), o.y, X(v), o.y + o.h, { color: FAINT, w: 0.15 }); }
     for (let i = 0; o.y0 + i * o.gy <= o.y1 + e; i++) { const v = o.y0 + i * o.gy; d.line(o.x, Y(v), o.x + o.w, Y(v), { color: FAINT, w: 0.15 }); }
     const ax = Y(o.y0), ay = X(o.x0);
@@ -30,8 +30,9 @@
   const QB = { x: 9, y: 4.5, w: 48, h: 27 };          // question box: diagram 60 × 39
   const graph = (o, pts, dots, extra) => ({ w: 60, h: 39, draw: (d) => { const g = axes(d, Object.assign({}, QB, o)); if (pts) path(d, g, pts, dots); if (extra) extra(d, g); } });
 
-  /* temperature through a day: readings every 2 hours from 08:00 to 16:00 (even °C), rising then falling */
-  const hr = (h) => pad(h) + ':00';
+  /* temperature through a day: readings every 2 hours from 8 am to 4 pm (even °C), rising then falling */
+  /* 12-hour times, as in the school's lesson: 8 am, noon, 2 pm */
+  const hr = (h) => (h === 12 ? 'noon' : (h > 12 ? h - 12 : h) + (h < 12 ? ' am' : ' pm'));
   function temps(r) {
     for (;;) {
       const peak = r.int(2, 3), v = [r.int(2, 5) * 2];
@@ -54,7 +55,7 @@
       'To read a value, go from one axis **to the line**, then across to the other axis.',
       'Change = later value − earlier value. Values between points are only **estimates**.',
     ],
-    example: { q: 'A garden is 6 °C at 08:00, 10 °C at 10:00, 15 °C at 12:00, 17 °C at 14:00 and 12 °C at 16:00. When was the biggest rise? Estimate the temperature at 11:00.', steps: ['Rises: 10 − 6 = 4,  15 − 10 = 5,  17 − 15 = 2', 'The biggest rise is 10:00 to 12:00', '11:00 is halfway, so halfway between 10 °C and 15 °C'], a: '10:00 to 12:00;  about 12.5 °C' },
+    example: { q: 'A garden is 6 °C at 8 am, 10 °C at 10 am, 15 °C at noon, 17 °C at 2 pm and 12 °C at 4 pm. When was the biggest rise? Estimate the temperature at 11 am.', steps: ['Rises: 10 − 6 = 4,  15 − 10 = 5,  17 − 15 = 2', 'The biggest rise is 10 am to noon', '11 am is halfway, so halfway between 10 °C and 15 °C'], a: '10 am to noon;  about 12.5 °C' },
     tips: ['Check which axis you are reading from and what each square is worth.', 'Use a ruler to go up to the line and across, so you read the right value.'],
     support: (r) => {
       if (r.chance(0.5)) {
@@ -86,7 +87,7 @@
       const T = temps(r), rises = T.v.slice(1, T.peak + 1).map((x, i) => x - T.v[i]), b = rises.indexOf(Math.max(...rises)), nm = r.name();
       return { q: 'The graph shows the temperature in a garden.', diagram: tempGraph(T), calc: false, parts: [
         { q: 'Between which two readings did the temperature rise the most?', a: hr(T.hours[b]) + ' and ' + hr(T.hours[b + 1]) + ' (' + rises[b] + ' °C)', w: ['Rises: ' + rises.map((x, i) => hr(T.hours[i]) + '–' + hr(T.hours[i + 1]) + ': ' + x).join(',  ')] },
-        { q: nm + ' says the graph shows it was ' + T.v[4] + ' °C at 18:00. Is ' + nm + ' right? Explain.', a: 'No: the graph stops at 16:00, so we cannot tell what happened after that' },
+        { q: nm + ' says the graph shows it was ' + T.v[4] + ' °C at 6 pm. Is ' + nm + ' right? Explain.', a: 'No: the graph stops at 4 pm, so we cannot tell what happened after that' },
       ] };
     },
   });
@@ -148,6 +149,8 @@
     { A: (v) => v + ' inches', B: (v) => v + ' cm', eq: '≈', xl: 'Inches', yl: 'Centimetres', pa: 2, pb: 5, s: 10, lx: 4, ly: 10, a: 'inches', b: 'centimetres' },
   ];
   const eq = (c) => ' ' + (c.eq || '=') + ' ';
+  /** a table of values written as pairs (5 miles ≈ 8 km), each pair kept on one line: text columns cannot line up */
+  const tab = (c, prs) => prs.map(([x, y]) => (c.A(x) + eq(c) + c.B(y)).replace(/ /g, '\u00a0')).join(',   ');
   const convAxes = (c) => ({ x0: 0, x1: c.s * c.pa, y0: 0, y1: c.s * c.pb, gx: c.pa, gy: c.pb, lx: c.lx, ly: c.ly, xl: c.xl, yl: c.yl });
   const convGraph = (c, withLine) => graph(convAxes(c), withLine ? [[0, 0], [c.s * c.pa, c.s * c.pb]] : null);
 
@@ -217,14 +220,14 @@
     support: (r) => {
       const c = r.pick(CONV), ks = [2, 4, 6, 10];
       return { q: c.A(c.pa) + eq(c) + c.B(c.pb) + '.', diagram: convGraph(c, false), calc: false, parts: [
-        { q: 'Complete the table.\n' + c.xl + ':   0    ' + c.pa + '    ' + ks.map((k) => k * c.pa).join('    ') + '\n' + c.yl + ':   0    ' + c.pb + '    ☐    ☐    ☐    ☐', a: ks.map((k) => k * c.pb).join(', '), w: ks.map((k) => k + ' × ' + c.pb + ' = ' + k * c.pb) },
+        { q: 'Complete the table of values.\n' + tab(c, [[0, 0]].concat(ks.map((k) => [k * c.pa, '☐']))), a: ks.map((k) => k * c.pb).join(', '), w: ks.map((k) => k + ' × ' + c.pb + ' = ' + k * c.pb) },
         { q: 'Draw the conversion graph on the grid.', a: 'A straight line from (0, 0) to (' + c.s * c.pa + ', ' + c.s * c.pb + ')', w: ['Plot the points from the table and join them with a ruler'] },
       ] };
     },
     core: (r) => {
       const c = r.pick(CONV), k0 = r.pick([2, 5]), ks = [k0, 2 * k0, 10].filter((v, i, a) => a.indexOf(v) === i), kr = r.pick([3, 7, 9]);
       return { q: c.A(k0 * c.pa) + eq(c) + c.B(k0 * c.pb) + '.', diagram: convGraph(c, false), calc: false, parts: [
-        { q: 'Complete the table, then draw the graph.\n' + c.xl + ':   0    ' + ks.map((k) => k * c.pa).join('    ') + '\n' + c.yl + ':   0    ' + ks.map((k) => (k === k0 ? k * c.pb : '☐')).join('    '), a: ks.filter((k) => k !== k0).map((k) => k * c.pb).join(', ') + '. A straight line through (0, 0) and (' + 10 * c.pa + ', ' + 10 * c.pb + ')', w: ks.filter((k) => k !== k0).map((k) => c.A(k * c.pa) + ': ' + k / k0 + ' × ' + k0 * c.pb + ' = ' + k * c.pb) },
+        { q: 'Complete the table of values, then draw the graph.\n' + tab(c, [[0, 0]].concat(ks.filter((k) => k !== k0).map((k) => [k * c.pa, '☐']))), a: ks.filter((k) => k !== k0).map((k) => k * c.pb).join(', ') + '. A straight line through (0, 0) and (' + 10 * c.pa + ', ' + 10 * c.pb + ')', w: ks.filter((k) => k !== k0).map((k) => c.A(k * c.pa) + ': ' + k / k0 + ' × ' + k0 * c.pb + ' = ' + k * c.pb) },
         { q: 'Use your graph to change ' + c.B(kr * c.pb) + ' into ' + c.a + '.', a: c.A(kr * c.pa), w: ['Across from ' + kr * c.pb + ' to the line, then down'] },
       ] };
     },

@@ -28,7 +28,7 @@
     for (let y = o.ymin; y <= o.ymax; y++) d.line(X(o.xmin), Y(y), X(o.xmax), Y(y), { color: FAINT, w: 0.15 });
     d.line(X(o.xmin), Y(0), X(o.xmax), Y(0), { w: 0.35 });
     d.line(X(0), Y(o.ymin), X(0), Y(o.ymax), { w: 0.35 });
-    for (let x = o.xmin; x <= o.xmax; x++) if (x !== 0) d.text(n(x), X(x), Y(0) + 2, { size: 5.5 });
+    for (let x = o.xmin; x <= o.xmax; x++) if (x !== 0) d.text(n(x), X(x), Y(0) + (o.lab || 2), { size: 5.5 });
     const ys = o.yStep || 1;
     for (let y = Math.ceil(o.ymin / ys) * ys; y <= o.ymax; y += ys) if (y !== 0) d.text(n(y), X(0) - 0.8, Y(y), { size: 5.5, align: 'right' });
     d.text('x', X(o.xmax) + 2, Y(0), { size: 7 });
@@ -50,8 +50,10 @@
   const quad = (a, bb, c) => ex([[a, 'x^2'], [bb, 'x'], [c, '']]);
   /** how many units of y the graph needs, counting the x-axis (y = 0) */
   const span = (ys) => Math.max(0, ...ys) - Math.min(0, ...ys);
-  /** the squared-paper panel is about 12 squares wide and 9 high: at 2 units to a square, 18 units of y fit */
-  const SCALE = 'Use 1 square for 2 units on the y-axis.';
+  /** nc blank table cells */
+  const blanks = (nc) => Array(nc).fill('');
+  /** axes box for a question diagram: y-range covers ys and 0, with a unit of room above and below */
+  const yr = (ys) => ({ ymin: Math.min(0, ...ys) - 1, ymax: Math.max(0, ...ys) + 1 });
 
   topic('7.17.01', {
     title: 'Tables of values for curves',
@@ -98,11 +100,11 @@
       const k = r.int(2, 4), p = r.int(2, 5), good = r.chance(0.5);
       const P1 = pt(-p, k * p * p), P2 = pt(p, -k * p * p);
       const m = r.int(2, 5), px = r.sign() * r.int(2, 4);
-      const a = r.int(2, 5), c = r.nz(-6, 6), A = a + c, B = 4 * a + c;
+      const a = r.int(2, 5), c = r.nz(-9, 9), qx = r.sign() * r.int(2, 3), Y = a * qx * qx + c;
       return { parts: [
         { q: 'Which of the points ' + (good ? P1 + ' and ' + P2 : P2 + ' and ' + P1) + ' lies on the curve y = ' + k + 'x^2? Explain how you know.', a: P1 + ', because ' + k + ' × (' + n(-p) + ')^2 = ' + k * p * p, w: ['x = ' + n(-p) + ':  ' + k + ' × (' + n(-p) + ')^2 = ' + k + ' × ' + p * p + ' = ' + k * p * p, 'x = ' + p + ' also gives ' + k * p * p + ', not ' + n(-k * p * p) + ': y = ' + k + 'x^2 is never negative'] },
         { q: 'The curve y = mx^2 passes through the point ' + pt(px, m * px * px) + '. Find m.', a: 'm = ' + m, w: [m * px * px + ' = m × (' + n(px) + ')^2 = ' + px * px + 'm', 'm = ' + m * px * px + ' ÷ ' + px * px + ' = ' + m] },
-        { q: 'The curve y = ax^2 + c passes through ' + pt(1, A) + ' and ' + pt(2, B) + '. Find a and c.', a: 'a = ' + a + ', c = ' + n(c), w: ['x = 1:  a + c = ' + n(A), 'x = 2:  4a + c = ' + n(B), 'Subtract:  3a = ' + (B - A) + ', so a = ' + a, 'c = ' + n(A) + ' − ' + a + ' = ' + n(c)] },
+        { q: 'The curve y = ' + a + 'x^2 + c passes through the point ' + pt(qx, Y) + '. Find c.', a: 'c = ' + n(c), w: ['x = ' + n(qx) + ':  ' + a + ' × ' + F.b(qx) + '^2 + c = ' + n(Y), a * qx * qx + ' + c = ' + n(Y), 'c = ' + n(Y) + ' − ' + a * qx * qx + ' = ' + n(c)] },
       ] };
     },
   });
@@ -116,33 +118,45 @@
     ],
     example: {
       q: 'Draw the graph of y = x^2 − 1 for x from −3 to 3.',
-      diagram: { h: 27, draw: (d) => { const A = axes(d, { x0: 4, y0: 2, w: 36, h: 23, xmin: -3, xmax: 3, ymin: -2, ymax: 8, yStep: 2 }); plot(d, A, (x) => x * x - 1, -3, 3, -2, 8); XS.forEach((x) => cross(d, A.X(x), A.Y(x * x - 1))); d.text('x: −3, −2, −1, 0, 1, 2, 3', 46, 8, { size: 6.5, align: 'left' }); d.text('y: 8, 3, 0, −1, 0, 3, 8', 46, 13, { size: 6.5, align: 'left' }); } },
+      diagram: { h: 27, draw: (d) => { const A = axes(d, { x0: 4, y0: 2, w: 36, h: 23, xmin: -3, xmax: 3, ymin: -2, ymax: 8, yStep: 2, lab: 2.8 }); plot(d, A, (x) => x * x - 1, -3, 3, -2, 8); XS.forEach((x) => cross(d, A.X(x), A.Y(x * x - 1))); d.text('x: −3, −2, −1, 0, 1, 2, 3', 46, 8, { size: 6.5, align: 'left' }); d.text('y: 8, 3, 0, −1, 0, 3, 8', 46, 13, { size: 6.5, align: 'left' }); } },
       steps: ['Table: x = −3 gives 9 − 1 = 8, and so on', 'Plot the 7 points; join with one smooth curve', 'Check: symmetrical, minimum point (0, −1)'],
       a: 'A U-shaped curve with minimum point (0, −1)',
     },
     tips: ['Do not join the points with straight lines or draw a flat bottom: the curve is rounded at the bottom.', 'If one point is out of line, check that value in your table again.'],
     support: (r) => {
       const c = r.nz(-5, 5), ys = XS.map((x) => x * x + c);
+      const o = Object.assign({ x0: 4, y0: 13, w: 56, h: 36, xmin: -3, xmax: 3, yStep: 2 }, yr(ys));
       return {
-        q: 'For the graph of y = ' + ex([[1, 'x^2'], [c, '']]) + ':\n(a) complete a table of values for x from −3 to 3\n(b) plot the points on the grid and join them with a smooth curve\n(c) write down the coordinates of the minimum point.\n' + SCALE,
-        a: '(a) y = ' + list(ys) + '   (c) ' + pt(0, c),
-        w: ['x = −3:  (−3)^2 ' + sg(c) + ' = 9 ' + sg(c) + ' = ' + n(ys[0]), '(b) A smooth U-shaped curve through all 7 points', '(c) The lowest point is where x = 0: y = ' + n(c)],
+        q: 'For the graph of y = ' + ex([[1, 'x^2'], [c, '']]) + ':',
+        grid: 'dots',
+        parts: [
+          { q: 'Complete the table of values.', a: 'y = ' + list(ys), w: ['x = −3:  (−3)^2 ' + sg(c) + ' = 9 ' + sg(c) + ' = ' + n(ys[0])] },
+          { q: 'Plot the points and draw a smooth curve.', a: 'A smooth U-shaped curve through all 7 points', w: ['Plot ' + pt(-3, ys[0]) + ', ' + pt(-2, ys[1]) + ', ... , ' + pt(3, ys[6])] },
+          { q: 'Write down the coordinates of the minimum point.', a: pt(0, c), w: ['The lowest point is where x = 0: y = ' + n(c)] },
+        ],
+        diagram: { w: 66, h: 50, draw: (d) => { table(d, 0, 0, [['x', ...XS.map(n)], ['y', ...blanks(7)]], 7.4, 4.6, 9); axes(d, o); } },
       };
     },
     core: (r) => {
-      // y-values (and 0) must fit in 18 units: 2x^2 + c for x from −3 to 3 already spans 18, so c is negative there
-      const k = r.int(2, 3), c = k === 2 ? r.int(-8, -1) : r.nz(-6, 4), xs = k === 2 ? XS : [-2, -1, 0, 1, 2], ys = xs.map((x) => k * x * x + c);
+      // x from −2 to 2, so the y-values (and 0) span at most 14 units and fit the printed axes
+      const k = r.int(2, 3), c = k === 2 ? r.nz(-6, 6) : r.nz(-8, 2), xs = [-2, -1, 0, 1, 2], ys = xs.map((x) => k * x * x + c);
       const p = r.int(1, 2), V = k * p * p + c;
+      const o = Object.assign({ x0: 4, y0: 13, w: 56, h: 36, xmin: -3, xmax: 3, yStep: 2 }, yr(ys));
       return {
-        q: 'For the graph of y = ' + ex([[k, 'x^2'], [c, '']]) + ':\n(a) complete a table of values for x from ' + n(xs[0]) + ' to ' + n(xs[xs.length - 1]) + '\n(b) plot the points on the grid and draw the curve\n(c) find both values of x where y = ' + n(V) + '.\n' + SCALE,
-        a: '(a) y = ' + list(ys) + '   (c) x = ' + n(-p) + ' and x = ' + p,
-        w: ['x = ' + n(xs[0]) + ':  ' + k + ' × ' + xs[0] * xs[0] + ' ' + sg(c) + ' = ' + n(ys[0]), '(b) A smooth U-shaped curve, symmetrical about x = 0, with minimum point ' + pt(0, c), '(c) y = ' + n(V) + ' in the table when x = ' + n(-p) + ' and x = ' + p],
+        q: 'For the graph of y = ' + ex([[k, 'x^2'], [c, '']]) + ':',
+        grid: 'dots',
+        parts: [
+          { q: 'Complete the table of values.', a: 'y = ' + list(ys), w: ['x = −2:  ' + k + ' × 4 ' + sg(c) + ' = ' + n(ys[0])] },
+          { q: 'Plot the points and draw a smooth curve.', a: 'A smooth U-shaped curve with minimum point ' + pt(0, c), w: ['Symmetrical about x = 0, with minimum point ' + pt(0, c)] },
+          { q: 'Find both values of x where y = ' + n(V) + '.', a: 'x = ' + n(-p) + ' and x = ' + p, w: ['y = ' + n(V) + ' in the table when x = ' + n(-p) + ' and x = ' + p] },
+        ],
+        diagram: { w: 66, h: 50, draw: (d) => { table(d, 0, 0, [['x', ...xs.map(n)], ['y', ...blanks(5)]], 10, 4.6, 9); axes(d, o); } },
       };
     },
     extend: (r) => {
       const k = r.int(1, 4), c = r.int(2, 9), ys = XS.map((x) => c - x * x);
       return { parts: [
-        { q: 'Where does the curve y = x^2 − ' + k * k + ' cross the x-axis? Explain how you know.', a: 'At ' + pt(-k, 0) + ' and ' + pt(k, 0), w: ['On the x-axis y = 0, so x^2 − ' + k * k + ' = 0', 'x^2 = ' + k * k + ', so x = ' + k + ' or x = ' + n(-k) + ' (a negative squared is also positive)'] },
+        { q: 'Where does the curve y = x^2 − ' + k * k + ' cross the x-axis? Explain how you know.', a: 'At ' + pt(-k, 0) + ' and ' + pt(k, 0) + ': on the x-axis y = 0, so x^2 = ' + k * k + ', giving x = ' + k + ' or x = ' + n(-k), w: ['On the x-axis y = 0, so x^2 − ' + k * k + ' = 0', 'x^2 = ' + k * k + ', so x = ' + k + ' or x = ' + n(-k) + ' (a negative squared is also positive)'] },
         { q: 'Complete a table of values for y = ' + c + ' − x^2 for x from −3 to 3. Describe the shape of the curve and give the coordinates of its highest point.', a: 'y = ' + list(ys) + '; an upside-down U shape with highest point ' + pt(0, c), w: ['x = −3:  ' + c + ' − (−3)^2 = ' + c + ' − 9 = ' + n(c - 9), 'The largest y-value is ' + c + ', when x = 0'] },
       ] };
     },
@@ -177,7 +191,7 @@
     tips: ['Give **both** coordinates of **both** points, e.g. (−1, −2), not just x = −1.', 'Check each point by substituting it into both equations.'],
     support: (r) => {
       const G = meet(r, [0], -4, 0);
-      const o = { x0: 5, y0: 3, w: 50, h: 35, xmin: -3, xmax: 3, ymin: G.c - 1, ymax: G.c + 9, yStep: 2 };
+      const o = { x0: 5, y0: 3, w: 50, h: 35, xmin: -3, xmax: 3, ymin: G.c - 1, ymax: G.c + 10, yStep: 2 };
       return {
         q: 'The diagram shows the graphs of ' + G.curve + ' and ' + G.line + '.',
         parts: [
@@ -188,20 +202,32 @@
       };
     },
     core: (r) => {
-      const G = meet(r, [0], -4, 3, 18);
+      const G = meet(r, [0], -4, 3, 12);
+      const o = Object.assign({ x0: 4, y0: 17, w: 56, h: 33, xmin: -3, xmax: 3, yStep: 2 }, yr(XS.map(G.f).concat(XS.map(G.g))));
+      const cl = quad(1, G.bb, G.c), ll = ex([[G.m, 'x'], [G.q, '']]);
       return {
-        q: 'Here are two equations:  ' + G.curve + '  and  ' + G.line + '.\n(a) Complete a table of values for each equation for x from −3 to 3.\n(b) Draw both graphs on the same axes on the grid. ' + SCALE + '\n(c) Write down the coordinates of the two points where they cross.',
-        a: '(c) ' + G.P1 + ' and ' + G.P2,
-        w: ['(a) Curve: y = ' + list(XS.map(G.f)), 'Line: y = ' + list(XS.map(G.g)), '(c) The y-values are equal at x = ' + n(G.r1) + ' and x = ' + n(G.r2)],
+        q: 'Here are two equations:  ' + G.curve + '  and  ' + G.line + '.',
+        grid: 'dots',
+        parts: [
+          { q: 'Complete the table of values.', a: 'Curve: y = ' + list(XS.map(G.f)) + ';  line: y = ' + list(XS.map(G.g)), w: ['e.g. x = ' + n(G.r2) + ':  curve ' + n(G.f(G.r2)) + ', line ' + n(G.g(G.r2))] },
+          { q: 'Draw both graphs on the axes.', a: 'A U-shaped curve and a straight line', w: ['Join the curve points with a smooth curve and the line points with a ruler'] },
+          { q: 'Write down the coordinates of both crossing points.', a: G.P1 + ' and ' + G.P2, w: ['The y-values are equal at x = ' + n(G.r1) + ' and x = ' + n(G.r2)] },
+        ],
+        diagram: { w: 66, h: 50, draw: (d) => { table(d, 0, 0, [['x', ...XS.map(n)], ['y = ' + cl, ...blanks(7)], ['y = ' + ll, ...blanks(7)]], 6.4, 4.6, 21); axes(d, o); } },
       };
     },
     extend: (r) => {
-      const G = meet(r, [-2, -1, 1, 2], -3, 3, 18);
+      const G = meet(r, [-2, -1, 1, 2], -3, 3, 16);
       const A2 = G.bb - G.m, C2 = G.c - G.q, eq = ex([[1, 'x^2'], [A2, 'x'], [C2, '']]) + ' = 0';
+      const o = Object.assign({ x0: 4, y0: 4, w: 56, h: 44, xmin: -3, xmax: 3, yStep: 2 }, yr(XS.map(G.f).concat(XS.map(G.g))));
       return {
-        q: 'Here are two equations:  ' + G.curve + '  and  ' + G.line + '.\n(a) Draw both graphs on the same axes for x from −3 to 3, on the grid. ' + SCALE + ' Find the coordinates of the two points where they cross.\n(b) Use your answer to solve ' + eq + '. Explain how you know.',
-        a: '(a) ' + G.P1 + ' and ' + G.P2 + '   (b) x = ' + n(G.r1) + ' or x = ' + n(G.r2),
-        w: ['Curve: y = ' + list(XS.map(G.f)), 'Line: y = ' + list(XS.map(G.g)), 'Equal y-values at x = ' + n(G.r1) + ' and x = ' + n(G.r2), '(b) Where they cross, ' + quad(1, G.bb, G.c) + ' = ' + ex([[G.m, 'x'], [G.q, '']]) + '; rearranging gives ' + eq, 'Check x = ' + n(G.r2) + ':  ' + n(G.r2 * G.r2) + (A2 * G.r2 !== 0 ? ' ' + sg(A2 * G.r2) : '') + (C2 !== 0 ? ' ' + sg(C2) : '') + ' = 0 ✓'],
+        q: 'Here are two equations:  ' + G.curve + '  and  ' + G.line + '.',
+        grid: 'dots',
+        parts: [
+          { q: 'Draw both graphs on the axes for x from −3 to 3. Find the coordinates of the two points where they cross.', a: G.P1 + ' and ' + G.P2, w: ['Curve: y = ' + list(XS.map(G.f)), 'Line: y = ' + list(XS.map(G.g)), 'Equal y-values at x = ' + n(G.r1) + ' and x = ' + n(G.r2)] },
+          { q: 'Use your answer to solve ' + eq + '. Explain how you know.', a: 'x = ' + n(G.r1) + ' or x = ' + n(G.r2) + ': where the graphs cross, ' + quad(1, G.bb, G.c) + ' = ' + ex([[G.m, 'x'], [G.q, '']]) + ', which rearranges to ' + eq, w: ['Where they cross, ' + quad(1, G.bb, G.c) + ' = ' + ex([[G.m, 'x'], [G.q, '']]) + '; rearranging gives ' + eq, 'Check x = ' + n(G.r2) + ':  ' + n(G.r2 * G.r2) + (A2 * G.r2 !== 0 ? ' ' + sg(A2 * G.r2) : '') + (C2 !== 0 ? ' ' + sg(C2) : '') + ' = 0 ✓'] },
+        ],
+        diagram: { w: 66, h: 50, draw: (d) => { axes(d, o); } },
       };
     },
   });

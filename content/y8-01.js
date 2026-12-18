@@ -41,14 +41,16 @@
     { intro: (N) => (N === 'some' ? 'the number of people in some cars' : 'the number of people in each of ' + N + ' cars'), col: 'People (x)', lo: 1, unit: 'people', one: 'person', who: 'cars' },
   ];
   const CONT = [
-    { what: 'heights of {N} plants, to the nearest cm', plain: 'heights of {N} plants, in cm', v: 'h', unit: 'cm', head: 'Height h (cm)', starts: [10, 20, 30], widths: [5, 10] },
-    { what: 'times, in seconds, that {N} pupils took to solve a puzzle', plain: 'times, in seconds, that {N} pupils took to solve a puzzle', v: 't', unit: 's', head: 'Time t (s)', starts: [20, 30, 40], widths: [10] },
+    { what: 'heights of {N} plants, to the nearest cm', plain: 'heights of {N} plants, in cm', short: '{N} plant heights, in cm', v: 'h', unit: 'cm', head: 'Height h (cm)', starts: [10, 20, 30], widths: [5, 10] },
+    { what: 'times, in seconds, that {N} pupils took to solve a puzzle', plain: 'times, in seconds, that {N} pupils took to solve a puzzle', short: '{N} pupils\' times to solve a puzzle, in seconds', v: 't', unit: 's', head: 'Time t (s)', starts: [20, 30, 40], widths: [10] },
     { what: 'masses of {N} apples, to the nearest gram', plain: 'masses of {N} apples, in grams', v: 'm', unit: 'g', head: 'Mass m (g)', starts: [80, 100, 120], widths: [10, 20] },
-    { what: 'lengths of {N} leaves, to the nearest mm', plain: 'lengths of {N} leaves, in mm', v: 'L', unit: 'mm', head: 'Length L (mm)', starts: [20, 30, 40], widths: [5, 10] },
+    { what: 'lengths of {N} leaves, to the nearest mm', plain: 'lengths of {N} leaves, in mm', short: '{N} leaf lengths, in mm', v: 'L', unit: 'mm', head: 'Length L (mm)', starts: [20, 30, 40], widths: [5, 10] },
   ];
   const u = (c, v) => v + ' ' + (+v === 1 ? c.one : c.unit);
   const sum = (a) => a.reduce((s, v) => s + v, 0);
-  const cls = (v, lo, w) => lo + ' ≤ ' + v + ' < ' + (lo + w);
+  const cls = (v, lo, w) => lo + '\u00a0≤\u00a0' + v + '\u00a0<\u00a0' + (lo + w); // no-break spaces: a class never splits over two lines
+  /** a printed frequency table for pupils to fill in: first column (values or classes, '' to leave blank), Tally, Frequency */
+  const blankFreq = (head, firsts, w0, W = 68) => table([[head, 'Tally', 'Frequency']].concat(firsts.map((v) => [v, '', ''])), [w0, W - w0 - 19, 19], { boldCol: false, boldRow: true, rh: 5.4 });
   /** frequencies with one clear highest value */
   const freqsUniqueMax = (r, k, lo, hi) => {
     const f = []; for (let i = 0; i < k; i++) f.push(r.int(lo, hi));
@@ -74,7 +76,7 @@
     ],
     example: {
       q: 'Heights of 10 plants (cm): 12.4, 18.0, 15.6, 20.0, 10.0, 19.9, 16.2, 13.8, 22.5, 17.1. Use classes of width 5 cm.',
-      steps: ['Classes: 10 ≤ h < 15,  15 ≤ h < 20,  20 ≤ h < 25', 'Tally each value: 20.0 goes in 20 ≤ h < 25, not 15 ≤ h < 20', 'Count: 3, 5, 2.  Check: 3 + 5 + 2 = 10 ✓'],
+      steps: ['Classes: 10\u00a0≤\u00a0h\u00a0<\u00a015,  15\u00a0≤\u00a0h\u00a0<\u00a020,  20\u00a0≤\u00a0h\u00a0<\u00a025', 'Tally each value: 20.0 goes in 20 ≤ h < 25, not 15 ≤ h < 20', 'Count: 3, 5, 2.  Check: 3 + 5 + 2 = 10 ✓'],
       a: 'frequencies 3, 5 and 2',
     },
     tips: ['A value on a boundary goes in the class that **starts** with it: 20 goes in 20 ≤ h < 25.', 'Cross off each value as you tally it so none are missed or counted twice.'],
@@ -86,15 +88,16 @@
       const t = xs[r.int(2, 3)], more = sum(fs.filter((_, i) => xs[i] >= t));
       return {
         q: 'This list shows ' + c.intro(N) + ':\n' + r.shuffle(list).join(', '),
+        diagram: blankFreq(c.col.replace(' (x)', ''), xs, 22),
         parts: [
-          { q: 'Make a frequency table with columns for ' + c.col.replace(' (x)', '') + ', Tally and Frequency.', a: xs.map((x, i) => x + ': ' + fs[i]).join(',  ') + '  (total ' + N + ')', w: ['Tally each value, then count the tallies.', 'Check: ' + fs.join(' + ') + ' = ' + N + ' ✓'] },
+          { q: 'Complete the frequency table.', a: xs.map((x, i) => x + ': ' + fs[i]).join(',  ') + '  (total ' + N + ')', w: ['Tally each value, then count the tallies.', 'Check: ' + fs.join(' + ') + ' = ' + N + ' ✓'] },
           { q: 'How many ' + c.who + ' had ' + t + ' or more ' + c.unit + '?', a: String(more), w: [fs.filter((_, i) => xs[i] >= t).join(' + ') + ' = ' + more] },
         ],
       };
     },
     core: (r) => {
       const c = r.pick(CONT), s = r.pick(c.starts), w = r.pick(c.widths);
-      const fs = [r.int(1, 5), r.int(3, 7), r.int(2, 6), r.int(1, 4)];
+      const fs = [r.int(1, 4), r.int(3, 6), r.int(2, 4), r.int(1, 3)]; // at most 17 values, so the list leaves room beside the table
       const bi = r.int(1, 3), bVal = s + bi * w, vals = [];
       fs.forEach((f, i) => {
         const lo = s + i * w;
@@ -104,29 +107,30 @@
       const classes = fs.map((_, i) => cls(c.v, s + i * w, w));
       return {
         q: 'Here are the ' + c.what.replace('{N}', N) + ':\n' + r.shuffle(vals).join(', '),
+        diagram: blankFreq(c.head, classes, 26, 60),
         parts: [
-          { q: 'Make a grouped frequency table using the classes ' + classes.join(',  '), a: classes.map((k, i) => k + ': ' + fs[i]).join(';  '), w: ['Tally each value into its class.', 'Check: ' + fs.join(' + ') + ' = ' + N + ' ✓'] },
+          { q: 'Complete the grouped frequency table.', a: classes.map((k, i) => k + ': ' + fs[i]).join(';  '), w: ['Tally each value into its class.', 'Check: ' + fs.join(' + ') + ' = ' + N + ' ✓'] },
           { q: 'Which class did you put ' + bVal + ' ' + c.unit + ' in? Explain why.', a: classes[bi] + ', because ' + bVal + ' is included in "' + bVal + ' ≤ ' + c.v + '" but not in "' + c.v + ' < ' + bVal + '"', w: ['The class ' + classes[bi - 1] + ' stops just below ' + bVal + '.'] },
         ],
       };
     },
     extend: (r) => {
       const c = r.pick(CONT.filter((k) => k.unit !== 'g')), s = r.pick(c.starts), w = r.pick(c.widths);
-      const nm = r.name();
-      const fs = [r.int(2, 4), r.int(3, 5), r.int(2, 4), r.int(1, 3)];
+      const fs = [r.int(2, 3), r.int(3, 4), r.int(2, 3), 1]; // at most 11 values, so the list leaves room beside the table
       const vals = [];
       fs.forEach((f, i) => {
         const lo = s + i * w;
         for (let j = 0; j < f; j++) vals.push(i > 0 && j === 0 && r.chance(0.6) ? lo : lo + r.int(1, w * 10 - 1) / 10);
       });
       const N = vals.length;
-      const bad = fs.map((_, i) => (s + i * w) + '–' + (s + (i + 1) * w)).join(',  ');
+      const bad = fs.map((_, i) => (s + i * w) + '–' + (s + (i + 1) * w)).join(', ');
       const classes = fs.map((_, i) => cls(c.v, s + i * w, w));
       return {
-        q: 'Here are the ' + c.plain.replace('{N}', N) + ':\n' + r.shuffle(vals).map((v) => v.toFixed(1)).join(', '),
+        q: 'Here are ' + c.short.replace('{N}', N) + ':\n' + r.shuffle(vals).map((v) => v.toFixed(1)).join(', '),
+        diagram: blankFreq(c.head, fs.map(() => ''), 19, 52),
         parts: [
-          { q: nm + ' wants to use the classes ' + bad + '. Explain why these classes are not suitable.', a: 'They overlap: a value such as ' + (s + w) + '.0 would fit in two classes. Use inequalities so each value fits in exactly one class.' },
-          { q: 'Write a correct set of ' + fs.length + ' classes of width ' + w + ' ' + c.unit + ' and complete a grouped frequency table.', a: classes.map((k, i) => k + ': ' + fs[i]).join(';  '), w: ['Classes: ' + classes.join(',  '), 'Values on a boundary go in the class that starts with them.', 'Check: ' + fs.join(' + ') + ' = ' + N + ' ✓'] },
+          { q: 'Why are the classes ' + bad + ' not suitable?', a: 'They overlap: a value such as ' + (s + w) + '.0 would fit in two classes. Use inequalities so each value fits in exactly one class.' },
+          { q: 'Fill in the table with ' + fs.length + ' correct classes of width ' + w + ' ' + c.unit + '.', a: classes.map((k, i) => k + ': ' + fs[i]).join(';  '), w: ['Classes: ' + classes.join(',  '), 'Values on a boundary go in the class that starts with them.', 'Check: ' + fs.join(' + ') + ' = ' + N + ' ✓'] },
         ],
       };
     },
@@ -191,7 +195,7 @@
   topic('8.01.03', {
     title: 'The mean from a frequency table',
     notes: [
-      'Each row stands for several equal values. Add an **fx** column: value × frequency.',
+      'Each row stands for several equal values. Add an **fx** row (or column): value × frequency.',
       'Σ (sigma) means "add them all up". Σf is the total frequency.',
       '**Mean = Σfx ÷ Σf**',
       'Grouped data: use the **midpoint** of each class as x. The answer is an **estimate**.',
@@ -199,7 +203,7 @@
     example: {
       q: 'A café records how many cakes 20 customers bought. Find the mean.',
       diagram: hTable([['x', 0, 1, 2, 3, 4, 'Total'], ['f', 5, 6, 4, 3, 2, 20], ['fx', 0, 6, 8, 9, 8, 31]], 10, 8.5),
-      steps: ['Work out fx for each row, e.g. 3 × 3 = 9', 'Add the columns: Σf = 20 and Σfx = 31', 'Mean = Σfx ÷ Σf = 31 ÷ 20 = 1.55'],
+      steps: ['Work out fx for each value, e.g. 3\u00a0×\u00a03\u00a0=\u00a09', 'Add the columns: Σf = 20 and Σfx = 31', 'Mean = Σfx ÷ Σf = 31 ÷ 20 = 1.55'],
       a: 'Mean = 1.55 cakes',
     },
     tips: ['Divide by the **total frequency** (20), not by the number of rows (5).', 'Sense check: the mean must lie between the lowest and highest values.'],
@@ -213,7 +217,7 @@
         q: 'The table shows ' + c.intro(N) + '.', calc: false,
         diagram: hTable([[c.col].concat(xs), ['Frequency (f)'].concat(fs)]),
         parts: [
-          { q: 'Add an fx column. Find Σf and Σfx.', a: 'Σf = ' + N + ',  Σfx = ' + S, w: ['fx: ' + fx.join(', '), 'Σfx = ' + fx.join(' + ') + ' = ' + S] },
+          { q: 'Add an fx row to the table. Find Σf and Σfx.', a: 'Σf = ' + N + ',  Σfx = ' + S, w: ['fx: ' + fx.join(', '), 'Σfx = ' + fx.join(' + ') + ' = ' + S] },
           { q: 'Work out the mean.', a: u(c, n(F.round(S / N, 2))), w: [S + ' ÷ ' + N + ' = ' + n(F.round(S / N, 2))] },
         ],
       };
@@ -272,14 +276,14 @@
     title: 'The median from a frequency table',
     notes: [
       'The median is the **middle value** when the data is in order. A frequency table is already in order.',
-      'With n values, the median is the **(n + 1) ÷ 2 th** value.',
+      'With n values, the median is the **(n\u00a0+\u00a01)\u00a0÷\u00a02\u00a0th** value.',
       'Use **cumulative frequency** (a running total) to find which row that value is in.',
       'Grouped data: the **median class** is the class that contains the middle value.',
     ],
     example: {
       q: '25 pupils recorded how many books they read. Find the median.',
       diagram: hTable([['Books (x)', 0, 1, 2, 3, 4], ['Frequency (f)', 3, 6, 8, 5, 3]]),
-      steps: ['n = 25, so the median is the (25 + 1) ÷ 2 = 13th value', 'Running totals: 3, 9, 17, 22, 25', 'Values 10 to 17 are all 2 books, so the 13th is 2'],
+      steps: ['n = 25, so the median is the (25\u00a0+\u00a01)\u00a0÷\u00a02\u00a0=\u00a013th value', 'Running totals: 3, 9, 17, 22, 25', 'Values 10 to 17 are all 2 books, so the 13th is 2'],
       a: 'Median = 2 books',
     },
     tips: ['Work out the median from the **values**, not from the frequencies.', 'If n is even, the median is halfway between the two middle values.'],

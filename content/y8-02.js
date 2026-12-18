@@ -7,7 +7,15 @@
   const yeq = (m, c) => 'y = ' + ex([[m, 'x'], [c, '']]);
   const list = (arr) => arr.map((v) => n(v)).join(', ');
 
-  /** Axes with a light unit grid. Returns { X, Y }. */
+  /** a label on a white patch, so a line drawn underneath never strikes through it */
+  const tag = (d, s, x, y, o = {}) => {
+    const size = o.size || 5.5, w = String(s).length * size * 0.21 + 0.6, h = size * 0.36 + 0.3;
+    const x0 = o.align === 'right' ? x - w + 0.3 : x - w / 2;
+    d.poly([[x0, y - h / 2], [x0 + w, y - h / 2], [x0 + w, y + h / 2], [x0, y + h / 2]], { fill: [255, 255, 255], color: [255, 255, 255], w: 0.01 });
+    d.text(s, x, y, Object.assign({ size }, o));
+  };
+  /** Axes with a light unit grid. Returns { X, Y, labels }. With o.defer the axis numbers are not drawn
+   *  until labels() is called, so they can go on top of a line (on white patches). */
   function axes(d, o) {
     const sx = o.w / (o.xmax - o.xmin), sy = o.h / (o.ymax - o.ymin);
     const X = (x) => o.x0 + (x - o.xmin) * sx, Y = (y) => o.y0 + (o.ymax - y) * sy;
@@ -15,12 +23,24 @@
     for (let y = o.ymin; y <= o.ymax; y++) d.line(X(o.xmin), Y(y), X(o.xmax), Y(y), { color: FAINT, w: 0.15 });
     d.line(X(o.xmin), Y(0), X(o.xmax), Y(0), { w: 0.35 });
     d.line(X(0), Y(o.ymin), X(0), Y(o.ymax), { w: 0.35 });
-    const xs = o.xStep || 1, ys = o.yStep || 1;
-    for (let x = Math.ceil(o.xmin / xs) * xs; x <= o.xmax; x += xs) if (x !== 0) d.text(n(x), X(x), Y(0) + 2, { size: 5.5 });
-    for (let y = Math.ceil(o.ymin / ys) * ys; y <= o.ymax; y += ys) if (y !== 0) d.text(n(y), X(0) - 0.8, Y(y), { size: 5.5, align: 'right' });
-    d.text('x', X(o.xmax) + 2, Y(0), { size: 7 });
-    d.text('y', X(0), Y(o.ymax) - 2, { size: 7 });
-    return { X, Y };
+    const xs = o.xStep || 1, ys = o.yStep || 1, put = o.defer ? tag : (dd, s2, x, y, oo) => dd.text(s2, x, y, Object.assign({ size: 5.5 }, oo));
+    const labels = () => {
+      for (let x = Math.ceil(o.xmin / xs) * xs; x <= o.xmax; x += xs) if (x !== 0) put(d, n(x), X(x), Y(0) + 2);
+      for (let y = Math.ceil(o.ymin / ys) * ys; y <= o.ymax; y += ys) if (y !== 0) put(d, n(y), X(0) - 0.8, Y(y), { align: 'right' });
+      d.text('x', X(o.xmax) + 2, Y(0), { size: 7 });
+      d.text('y', X(0), Y(o.ymax) - 2, { size: 7 });
+    };
+    if (!o.defer) labels();
+    return { X, Y, labels };
+  }
+  /** Printed axes for pupils to draw a line on: a w × 50 mm diagram beside the parts, with numbered axes
+   *  covering x from xmin to xmax and y from ymin to ymax (0 always included). */
+  function plotDiagram(o) {
+    const W = o.w || 66, H = 50;
+    const xmin = Math.min(0, o.xmin), xmax = Math.max(0, o.xmax), ymin = Math.min(0, o.ymin), ymax = Math.max(0, o.ymax);
+    const gx = 6, gy = 3.5, gw = W - gx - 4, gh = H - gy - (ymin === 0 ? 4 : 1);
+    const ys = gh / (ymax - ymin) < 3.6 ? 2 : 1;
+    return { w: W, h: H, draw: (d) => axes(d, { x0: gx, y0: gy, w: gw, h: gh, xmin, xmax, ymin, ymax, yStep: ys }) };
   }
   /** Draw the part of y = mx + c inside the axes box. */
   function drawLine(d, A, o, m, c) {
@@ -37,7 +57,7 @@
   }
   const gridDiagram = (L) => ({ w: 44, h: 40, draw: (d) => {
     const o = { x0: 3, y0: 3, w: 36, h: 34, xmin: -4, xmax: 4, ymin: -4, ymax: 4, xStep: 2, yStep: 2 };
-    const A = axes(d, o); drawLine(d, A, o, L.m, L.c); dot(d, A.X(L.x1), A.Y(L.y1)); dot(d, A.X(L.x2), A.Y(L.y2));
+    const A = axes(d, Object.assign({ defer: true }, o)); drawLine(d, A, o, L.m, L.c); dot(d, A.X(L.x1), A.Y(L.y1)); dot(d, A.X(L.x2), A.Y(L.y2)); A.labels();
   } });
 
   topic('8.02.01', {
@@ -49,7 +69,7 @@
       'Divide **every** term by that number, e.g. 3y = 12 − 6x gives y = 4 − 2x, so y = −2x + 4.',
     ],
     example: { q: 'Rearrange 6x + 3y = 12 into the form y = mx + c.', steps: ['− 6x:  3y = 12 − 6x', '÷ 3:  y = 4 − 2x', 'Write the x term first'], a: 'y = −2x + 4' },
-    tips: ['Divide every term by the number in front of y, not just one of them.', 'Keep each sign with its term: 12 − 6x becomes −2x + 4.'],
+    tips: ['Divide every term by the number in front of y, not just one of them.', 'Keep each sign with its term: 12 − 6x becomes −2x + 4.', '**Parallel** lines have the same gradient (the same m).'],
     support: (r) => {
       const p = r.int(2, 9), q = r.nz(-9, 12), p2 = r.int(2, 9), q2 = r.nz(-9, 12);
       return { q: 'Rearrange into the form y = mx + c.', parts: [
@@ -103,18 +123,34 @@
     support: (r) => {
       const m = r.nz(-5, 6), c = r.nz(-7, 9), m2 = r.int(1, 2), c2 = r.int(1, 3), ys = [0, 1, 2].map((x) => m2 * x + c2);
       return { parts: [
-        { q: 'Write down the gradient and the y-intercept of ' + yeq(m, c) + '.', a: 'Gradient ' + n(m) + '; y-intercept ' + pt(0, c), w: ['Compare with y = mx + c: m = ' + n(m) + ', c = ' + n(c)] },
-        { q: 'Complete a table of values for ' + yeq(m2, c2) + ' for x = 0, 1 and 2. Draw the line on the grid.', grid: 'grid', a: 'y = ' + list(ys) + '; a straight line through ' + [0, 1, 2].map((x) => pt(x, ys[x])).join(', '), w: ['e.g. x = 2:  ' + (m2 === 1 ? '2' : m2 + ' × 2') + ' + ' + c2 + ' = ' + ys[2], 'Plot the 3 points and join them with a ruler. The line crosses the y-axis at ' + pt(0, c2)] },
-      ] };
+        { q: 'Write down the gradient and the y-intercept of ' + yeq(m, c).replace(/ /g, '\u00a0') + '.', a: 'Gradient ' + n(m) + '; y-intercept ' + pt(0, c), w: ['Compare with y = mx + c: m = ' + n(m) + ', c = ' + n(c)] },
+        { q: 'Complete a table of values for ' + yeq(m2, c2) + ' for x = 0, 1 and 2. Draw the line on the grid.', a: 'y = ' + list(ys) + '; a straight line through ' + [0, 1, 2].map((x) => pt(x, ys[x])).join(', '), w: ['e.g. x = 2:  ' + (m2 === 1 ? '2' : m2 + ' × 2') + ' + ' + c2 + ' = ' + ys[2], 'Plot the 3 points and join them with a ruler. The line crosses the y-axis at ' + pt(0, c2)] },
+      ], diagram: plotDiagram({ xmin: -1, xmax: 3, ymin: c2 - m2, ymax: 3 * m2 + c2 }) };
     },
     core: (r) => {
-      const m = r.nz(-3, 3), c = r.nz(-4, 4), xs = [-2, -1, 0, 1, 2, 3];
-      return { q: 'For the line ' + yeq(m, c) + ':\n(a) complete a table of values for x from −2 to 3\n(b) draw the line on the grid\n(c) write down the coordinates where it crosses the y-axis.', a: '(a) y = ' + list(xs.map((x) => m * x + c)) + '   (c) ' + pt(0, c), w: ['e.g. x = −2:  ' + n(m) + ' × (−2) ' + sg(c) + ' = ' + n(-2 * m + c), '(b) A straight line drawn with a ruler, ' + (m > 0 ? 'sloping up' : 'sloping down'), '(c) x = 0 gives y = ' + n(c)] };
+      // gradient ±3 uses x from −1 to 2, so y (and 0) always fits in 10 units on the printed axes; never the worked example y = 2x − 1
+      let m, c, k = 0;
+      do { m = r.nz(-3, 3); c = r.nz(-4, 4); } while (m === 2 && c === -1 && ++k < 50);
+      const xs = Math.abs(m) === 3 ? [-1, 0, 1, 2] : [-2, -1, 0, 1, 2, 3], ys = xs.map((x) => m * x + c), x0 = xs[0], x1 = xs[xs.length - 1];
+      return { grid: 'dots',
+        diagram: plotDiagram({ w: 60, xmin: x0, xmax: x1, ymin: Math.min(...ys), ymax: Math.max(...ys) }),
+        parts: [
+          { q: 'Complete a table of values for ' + yeq(m, c) + ' for x from ' + n(x0) + ' to ' + n(x1) + '.', a: 'y = ' + list(ys), w: ['e.g. x = ' + n(x0) + ':  ' + n(m) + ' × ' + b(x0) + ' ' + sg(c) + ' = ' + n(m * x0 + c)] },
+          { q: 'Draw the line on the grid.', a: 'A straight line through ' + pt(x0, ys[0]) + ' and ' + pt(x1, ys[ys.length - 1]), w: ['Plot the points from the table and join them with a ruler, ' + (m > 0 ? 'sloping up' : 'sloping down')] },
+          { q: 'Where does the line cross the y-axis?', a: pt(0, c), w: ['x = 0 gives y = ' + n(c)] },
+        ] };
     },
     extend: (r) => {
       const k = r.int(2, 4), m = r.nz(-3, 3), c = r.nz(-4, 4), xs = [-2, -1, 0, 1, 2];
       const px = r.int(-4, 5), on = r.chance(0.5), py = m * px + c + (on ? 0 : r.nz(-2, 2));
-      return { q: 'A line has equation ' + ex([[k, 'y'], [-k * m, 'x']]) + ' = ' + n(k * c) + '.\n(a) Rearrange it into the form y = mx + c.\n(b) Complete a table of values for x from −2 to 2 and draw the line on the grid.\n(c) Does the point ' + pt(px, py) + ' lie on the line? Explain.', a: '(a) ' + yeq(m, c) + '   (b) y = ' + list(xs.map((x) => m * x + c)) + '   (c) ' + (on ? 'Yes' : 'No') + ': when x = ' + n(px) + ', y = ' + n(m * px + c), w: [(m > 0 ? '+ ' + term(k * m, 'x') : '− ' + term(-k * m, 'x')) + ', then ÷ ' + k + ':  ' + yeq(m, c), '(c) ' + n(m) + ' × ' + b(px) + ' ' + sg(c) + ' = ' + n(m * px + c) + (on ? ', which matches the point' : ', not ' + n(py))] };
+      const ys = xs.map((x) => m * x + c); // y (and 0) spans at most 12 units, so it fits the printed axes
+      return { grid: 'dots',
+        diagram: plotDiagram({ w: 60, xmin: -2, xmax: 2, ymin: Math.min(...ys), ymax: Math.max(...ys) }),
+        parts: [
+          { q: 'Rearrange ' + ex([[k, 'y'], [-k * m, 'x']]) + ' = ' + n(k * c) + ' into the form y\u00a0=\u00a0mx\u00a0+\u00a0c.', a: yeq(m, c), w: [(m > 0 ? '+ ' + term(k * m, 'x') : '− ' + term(-k * m, 'x')) + ', then ÷ ' + k + ':  ' + yeq(m, c)] },
+          { q: 'Draw the line on the grid for x from −2 to 2.', a: 'y = ' + list(ys) + '; a straight line through ' + pt(-2, ys[0]) + ' and ' + pt(2, ys[4]), w: ['e.g. x = −2:  ' + n(m) + ' × (−2) ' + sg(c) + ' = ' + n(ys[0])] },
+          { q: 'Does the point ' + pt(px, py) + ' lie on the line? Explain.', a: (on ? 'Yes' : 'No') + ': when x = ' + n(px) + ', y = ' + n(m * px + c), w: [n(m) + ' × ' + b(px) + ' ' + sg(c) + ' = ' + n(m * px + c) + (on ? ', which matches the point' : ', not ' + n(py))] },
+        ] };
     },
   });
 
@@ -163,12 +199,12 @@
   topic('8.02.04', {
     title: 'Finding the equation of a line',
     notes: [
-      'Find the gradient m from two points: m = {change in y|change in x}.',
+      'Find the gradient m from two points: m\u00a0=\u00a0{change in y|change in x}.',
       'Substitute x and y from **one** point into y = mx + c and solve to find c.',
       'Put m and c back into y = mx + c.',
       'Parallel lines have the **same gradient**.',
     ],
-    example: { q: 'Find the equation of the line through (1, 7) and (4, 1).', steps: ['m = {1 − 7|4 − 1} = {−6|3} = −2', 'Use (1, 7):  7 = −2 × 1 + c', '7 = −2 + c, so c = 9', 'Check (4, 1):  −2 × 4 + 9 = 1 ✓'], a: 'y = −2x + 9' },
+    example: { q: 'Find the equation of the line through (1,\u00a07) and (4,\u00a01).', steps: ['m = {1 − 7|4 − 1} = {−6|3} = −2', 'Use (1, 7):  7 = −2 × 1 + c', '7 = −2 + c, so c = 9', 'Check (4, 1):  −2 × 4 + 9 = 1 ✓'], a: 'y = −2x + 9' },
     tips: ['Substitute the x and y from the **same** point.', 'Check your equation with the other point.'],
     support: (r) => {
       const m = r.nz(-5, 6), c = r.nz(-8, 9), m2 = r.int(2, 5), p = r.int(1, 4), c2 = r.nz(-6, 8), q = m2 * p + c2;
@@ -238,8 +274,8 @@
     support: (r) => {
       const keys = r.shuffle(Object.keys(TYPES)).slice(0, 3);
       const why = { linear: 'x has no power', quadratic: 'the highest power is x^2', cubic: 'the highest power is x^3', reciprocal: 'x is on the bottom of a fraction' };
-      const eqs = keys.map((k) => TYPES[k].eq(r).e), L = ['(a)', '(b)', '(c)'];
-      return { q: 'Name the type of each graph and describe its shape.\n' + eqs.map((e, i) => L[i] + '  ' + e).join('        '), a: keys.map((k, i) => L[i] + ' ' + TYPES[k].name.toLowerCase()).join('   '), w: keys.map((k, i) => L[i] + ' ' + TYPES[k].name + ' (' + why[k] + '): ' + TYPES[k].shape) };
+      const g = keys.map((k) => TYPES[k].eq(r)), L = ['(a)', '(b)', '(c)'];
+      return { q: 'Name the type of each graph and describe its shape.\n' + g.map((x, i) => L[i] + '  ' + x.e).join('        '), a: keys.map((k, i) => L[i] + ' ' + TYPES[k].name.toLowerCase() + ': ' + g[i].look).join(';   '), w: keys.map((k, i) => L[i] + ' ' + TYPES[k].name + ' (' + why[k] + '): ' + g[i].look) };
     },
     core: (r) => {
       const keys = Object.keys(TYPES), order = r.shuffle(keys), eqOrder = r.shuffle(keys);
@@ -263,7 +299,8 @@
         { e: 'y = ' + (k + 3) + ' − x^3', a: 'Cubic; does not pass through (0, 0)', w: 'When x = 0, y = ' + (k + 3) },
         { e: 'y = ' + (k + 1) + 'x − x^2', a: 'Quadratic (upside-down U); passes through (0, 0)', w: 'The x^2 term is negative. When x = 0, y = 0' },
       ];
-      const pick = r.shuffle(bank).slice(0, 3), L = ['(a)', '(b)', '(c)'];
+      const need = r.pick(bank.slice(0, 2)); // x(x + k) needs expanding, x + y = … needs rearranging: always include one
+      const pick = r.shuffle([need].concat(r.shuffle(bank.filter((x) => x !== need)).slice(0, 2))), L = ['(a)', '(b)', '(c)'];
       return { q: 'Name the type of each graph and say whether it passes through (0, 0). Some need expanding or rearranging first.\n' + pick.map((x, i) => L[i] + '  ' + x.e).join('        '), a: pick.map((x, i) => L[i] + ' ' + x.a).join('\n'), w: pick.map((x, i) => L[i] + ' ' + x.w) };
     },
   });

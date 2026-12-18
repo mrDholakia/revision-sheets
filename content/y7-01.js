@@ -5,6 +5,7 @@
 
   /* ---------- fraction helpers ---------- */
   const raw = (a, b) => '{' + a + '|' + b + '}';          // fraction exactly as written (not simplified)
+  const rw = (a, b) => (b === 1 ? String(a) : raw(a, b)); // as raw, but a whole number when the denominator is 1
   const ans = (a, b) => F.mixed(a, b);                    // simplest form; mixed number if improper
   const red = (a, b) => { const g = gcd(a, b); return [a / g, b / g]; };
   const needsTidy = (a, b) => gcd(a, b) > 1 || a >= b;
@@ -28,14 +29,14 @@
     const a1 = a / g1, d1 = d / g1, c1 = c / g2, b1 = b / g2;
     const w = [];
     if (g1 * g2 > 1) w.push('Cancel: ' + raw(a1, b1) + ' × ' + raw(c1, d1));
-    w.push('= ' + raw(a1 * c1, b1 * d1) + tidy(a1 * c1, b1 * d1));
+    w.push('= ' + (b1 * d1 === 1 ? String(a1 * c1) : raw(a1 * c1, b1 * d1) + tidy(a1 * c1, b1 * d1)));
     return { w, n: a1 * c1, d: b1 * d1 };
   };
   /** a/b ÷ c/d by keep, change, flip */
-  const divW = (a, b, c, d) => { const m = mulW(a, b, d, c); return { w: ['Keep, change, flip: ' + raw(a, b) + ' × ' + raw(d, c)].concat(m.w), n: m.n, d: m.d }; };
+  const divW = (a, b, c, d) => { const m = mulW(a, b, d, c); return { w: ['Keep, change, flip: ' + rw(a, b) + ' × ' + raw(d, c)].concat(m.w), n: m.n, d: m.d }; };
 
   /* recurring decimals pupils should know */
-  const REC = [[1, 3, '0.333…'], [2, 3, '0.666…'], [1, 6, '0.1666…'], [5, 6, '0.8333…'], [1, 9, '0.111…'], [2, 9, '0.222…'], [4, 9, '0.444…'], [5, 9, '0.555…'], [7, 9, '0.777…'], [8, 9, '0.888…']];
+  const REC = [[1, 3, '0.333…', '0.{.3}'], [2, 3, '0.666…', '0.{.6}'], [1, 6, '0.1666…', '0.1{.6}'], [5, 6, '0.8333…', '0.8{.3}'], [1, 9, '0.111…', '0.{.1}'], [2, 9, '0.222…', '0.{.2}'], [4, 9, '0.444…', '0.{.4}'], [5, 9, '0.555…', '0.{.5}'], [7, 9, '0.777…', '0.{.7}'], [8, 9, '0.888…', '0.{.8}']];
 
   topic('7.01.01', {
     title: 'Fractions, decimals and percentages',
@@ -43,7 +44,7 @@
       'Fraction → decimal: **divide the numerator by the denominator** (short division).',
       'Decimal → percentage: **× 100%**. Percentage → decimal: ÷ 100.',
       'Decimal → fraction: use place value, then simplify: 0.45 = {45|100} = {9|20}.',
-      'A **terminating** decimal ends ({3|8} = 0.375). A **recurring** decimal repeats forever ({2|3} = 0.666…).',
+      'A **terminating** decimal ends ({3|8} = 0.375). A **recurring** decimal repeats forever: a dot shows the digit that repeats, {2|3} = 0.666… = 0.{.6}.',
     ],
     example: { q: 'Write {5|8} as a decimal and as a percentage.', steps: ['Divide: 5 ÷ 8 = 0.625 (short division of 5.000 by 8)', 'Multiply by 100%: 0.625 × 100% = 62.5%'], a: '{5|8} = 0.625 = 62.5%' },
     tips: ['0.3 is {3|10}, not {1|3}: the first digit after the point counts tenths.', 'To order fractions, decimals and percentages, change them all to the same form first.'],
@@ -60,7 +61,7 @@
     },
     core: (r) => {
       const p = r.pick([1, 3, 5, 7]), dec = n(p * 125 / 1000), pc = n(p * 12.5);
-      const [ra, rb, rs] = r.pick(REC);
+      const [ra, rb, rs, rd] = r.pick(REC);
       // ordering: a fraction (denominator 4, 5, 20 or 25), a decimal and a percentage, all different
       const cands = []; for (let h = 15; h <= 90; h++) if (h % 5 === 0 || h % 4 === 0) cands.push(h);
       const fv = r.pick(cands); let dv, pv;
@@ -69,7 +70,7 @@
       const order = items.slice().sort((x, y) => x.v - y.v).map((x) => x.s).join(',  ');
       return { calc: false, parts: [
         r.chance(0.5) ? { q: 'Write ' + raw(p, 8) + ' as a decimal and as a percentage.', a: dec + ' = ' + pc + '%', w: ['Short division: ' + p + ' ÷ 8 = ' + dec, dec + ' × 100% = ' + pc + '%'] }
-          : { q: 'Write ' + raw(ra, rb) + ' as a decimal.', a: rs, w: ['Short division: ' + ra + ' ÷ ' + rb + ' = ' + rs, 'The digits repeat forever: it is a recurring decimal'] },
+          : { q: 'Write ' + raw(ra, rb) + ' as a decimal.', a: rs + ' = ' + rd, w: ['Short division: ' + ra + ' ÷ ' + rb + ' = ' + rs, 'The ' + rd.slice(-2, -1) + ' repeats forever: write a dot over it, ' + rd] },
         { q: 'Write these in order, smallest first:   ' + items.map((x) => x.s).join(',   '), a: order, w: ['Change them all to percentages:'].concat(items.filter((x) => x.w).map((x) => x.w)) },
       ] };
     },
@@ -129,7 +130,7 @@
       const sum = addW(p, q, s, t, '+'), [sn, sd] = red(sum.n, sum.d);
       return { calc: false, parts: [
         { q: 'Work out ' + raw(a, b) + ' + ' + raw(c, d) + ' − ' + raw(e, f), a: ans(res, L), w: ['LCM of ' + b + ', ' + d + ' and ' + f + ' is ' + L, raw(a * L / b, L) + ' + ' + raw(c * L / d, L) + ' − ' + raw(e * L / f, L), '= ' + raw(res, L) + tidy(res, L)] },
-        { q: nm + ' spends ' + raw(p, q) + ' of their money on books and ' + raw(s, t) + ' on food. What fraction of the money is left?', a: ans(sd - sn, sd), w: [raw(p, q) + ' + ' + raw(s, t) + ' = ' + ans(sum.n, sum.d), '1 − ' + raw(sn, sd) + ' = ' + raw(sd, sd) + ' − ' + raw(sn, sd) + ' = ' + raw(sd - sn, sd) + tidy(sd - sn, sd)] },
+        { q: nm + ' spends ' + raw(p, q) + ' of some birthday money on books and ' + raw(s, t) + ' on food. What fraction of the money is left?', a: ans(sd - sn, sd), w: [raw(p, q) + ' + ' + raw(s, t) + ' = ' + ans(sum.n, sum.d), '1 − ' + raw(sn, sd) + ' = ' + raw(sd, sd) + ' − ' + raw(sn, sd) + ' = ' + raw(sd - sn, sd) + tidy(sd - sn, sd)] },
       ] };
     },
   });
@@ -182,7 +183,7 @@
       'Mixed → improper: **whole × denominator + numerator**: 3{2|5} = {3 × 5 + 2|5} = {17|5}.',
       'Improper → mixed: **divide**. 17 ÷ 5 = 3 r 2, so {17|5} = 3{2|5}.',
     ],
-    example: { q: 'Write 4{3|8} as an improper fraction.', steps: ['Each whole is 8 eighths, so 4 wholes = {32|8}', 'Add the 3 eighths: {32|8} + {3|8} = {35|8}'], a: '{35|8}' },
+    example: { q: 'Write 4{3|8} as an improper fraction.', steps: ['Each whole is 8 eighths, so 4\u00a0wholes\u00a0=\u00a0{32|8}', 'Add the 3 eighths: {32|8} + {3|8} = {35|8}'], a: '{35|8}' },
     tips: ['Multiply the whole number by the **denominator**, not by the numerator.', 'The remainder becomes the new numerator. The denominator does not change.'],
     support: (r) => {
       const m = mixed(r, 2, 6, [3, 4, 5, 7, 8]);
@@ -331,21 +332,21 @@
       }
       const A = mixed(r, 1, 2, [2, 3, 4, 5]), B = mixed(r, 1, 2, [2, 3, 4, 5]), [p, q] = prop(r, [3, 4, 5, 7]);
       const m = mulW(B.N, B.q, p, q), [mn, md] = red(m.n, m.d), s = addW(A.N, A.q, mn, md, '+');
-      return { calc: false, q: 'Work out ' + A.s + ' + ' + B.s + ' × ' + raw(p, q) + '. Give your answer in its simplest form, as a mixed number where possible.', a: ans(s.n, s.d), w: ['Multiply first: ' + B.imp + ' × ' + raw(p, q) + ' ' + m.w[m.w.length - 1], 'Then add: ' + A.imp + ' + ' + raw(mn, md)].concat(s.w.slice(-1)) };
+      return { calc: false, q: 'Work out ' + A.s + ' + ' + B.s + ' × ' + raw(p, q) + '. Give your answer in its simplest form, as a mixed number where possible.', a: ans(s.n, s.d), w: ['Multiply first: ' + B.imp + ' × ' + raw(p, q) + ' ' + m.w[m.w.length - 1], 'Then add: ' + A.imp + ' + ' + rw(mn, md)].concat(s.w.slice(-1)) };
     },
     extend: (r) => {
       if (r.chance(0.5)) {
         const A = mixed(r, 1, 3, [2, 3, 4, 5]); let B, C; do { B = mixed(r, 1, 2, [2, 3, 4]); C = mixed(r, 0, 1, [3, 4, 5, 6]); } while (B.q === C.q);
         const s = addW(B.N, B.q, C.N, C.q, '+'), [sn, sd] = red(s.n, s.d), m = mulW(A.N, A.q, sn, sd);
         const Cs = C.w ? C.s : raw(C.p, C.q);
-        return { calc: false, q: 'Work out ' + A.s + ' × (' + B.s + ' + ' + Cs + '). Give your answer in its simplest form, as a mixed number where possible.', a: ans(m.n, m.d), w: ['Brackets first: ' + B.imp + ' + ' + C.imp + ' = ' + raw(sn, sd), 'Multiply: ' + A.imp + ' × ' + raw(sn, sd)].concat(m.w) };
+        return { calc: false, q: 'Work out ' + A.s + ' × (' + B.s + ' + ' + Cs + '). Give your answer in its simplest form, as a mixed number where possible.', a: ans(m.n, m.d), w: ['Brackets first: ' + B.imp + ' + ' + C.imp + ' = ' + rw(sn, sd), 'Multiply: ' + A.imp + ' × ' + rw(sn, sd)].concat(m.w) };
       }
       let A, B, W, an, ad, dv;
       do {
         A = mixed(r, 2, 4, [2, 3, 4]); B = mixed(r, 1, 3, [2, 3, 4, 5]); W = mixed(r, 1, 2, [3, 4, 5, 8]);
         [an, ad] = red(A.N * B.N, A.q * B.q); dv = divW(an, ad, W.N, W.q);
       } while (red(dv.n, dv.d)[1] > 12);
-      return { calc: false, q: 'A rectangle measures ' + A.s + ' cm by ' + B.s + ' cm. A second rectangle has the same area and is ' + W.s + ' cm wide. How long is the second rectangle?', a: ans(dv.n, dv.d) + ' cm', w: ['Area = ' + A.imp + ' × ' + B.imp + ' = ' + raw(an, ad) + ' cm^2', 'Length = ' + raw(an, ad) + ' ÷ ' + W.imp].concat(dv.w) };
+      return { calc: false, q: 'A rectangle measures ' + A.s + ' cm by ' + B.s + ' cm. A second rectangle has the same area and is ' + W.s + ' cm wide. How long is the second rectangle?', a: ans(dv.n, dv.d) + ' cm', w: ['Area = ' + A.imp + ' × ' + B.imp + ' = ' + rw(an, ad) + ' cm^2', 'Length = ' + rw(an, ad) + ' ÷ ' + W.imp].concat(dv.w) };
     },
   });
 
@@ -372,7 +373,7 @@
       const t = r.int(0, 2);
       if (t === 0) {
         const A = mixed(r, 1, 2, [2, 3, 4]), B = mixed(r, 2, 4, [2, 3, 4, 5]), m = mulW(A.N, A.q, B.N, B.q);
-        return { calc: false, q: 'A bag of flour weighs ' + A.s + ' kg. How much do ' + B.s + ' bags weigh?', a: ans(m.n, m.d) + ' kg', w: ['Multiply: ' + A.imp + ' × ' + B.imp].concat(m.w) };
+        return { calc: false, q: 'A train travels ' + A.s + ' km every minute. How far does it travel in ' + B.s + ' minutes?', a: ans(m.n, m.d) + ' km', w: ['Multiply: ' + A.imp + ' × ' + B.imp].concat(m.w) };
       }
       if (t === 1) {
         let L, P, c; do { L = mixed(r, 4, 9, [2, 3, 4, 5, 8]); P = r.chance(0.5) ? mixed(r, 1, 1, [2, 3, 4, 8]) : (() => { const [a, b] = prop(r, [2, 3, 4, 5, 8]); return { N: a, q: b, s: raw(a, b), imp: raw(a, b) }; })(); c = (L.N * P.q) / (L.q * P.N); } while (Number.isInteger(c) || c < 3 || c > 15);
@@ -389,10 +390,10 @@
       if (r.chance(0.5)) {
         const L = lcm(b, d), T = L * r.int(1, Math.max(1, Math.floor(240 / L))), left = T - T * a / b - T * c / d;
         const fl = addW(a, b, c, d, '+'), [fn, fd] = red(fl.n, fl.d);
-        return { calc: false, q: nm + ' spends ' + raw(a, b) + ' of their money on a game and ' + raw(c, d) + ' of it on clothes. They have £' + left + ' left. How much money did ' + nm + ' start with?', a: '£' + T, w: ['Spent: ' + raw(a, b) + ' + ' + raw(c, d) + ' = ' + ans(fn, fd), 'Left: ' + raw(fd - fn, fd) + ' of the money = £' + left, raw(1, fd) + ' = £' + left + ' ÷ ' + (fd - fn) + ' = £' + T / fd, 'Start: ' + fd + ' × £' + T / fd + ' = £' + T] };
+        return { calc: false, q: nm + ' spends ' + raw(a, b) + ' of some savings on a game and ' + raw(c, d) + ' of the savings on clothes. There is £' + left + ' left. How much money did ' + nm + ' start with?', a: '£' + T, w: ['Spent: ' + raw(a, b) + ' + ' + raw(c, d) + ' = ' + ans(fn, fd), 'Left: ' + raw(fd - fn, fd) + ' of the money = £' + left, raw(1, fd) + ' = £' + left + ' ÷ ' + (fd - fn) + ' = £' + T / fd, 'Start: ' + fd + ' × £' + T / fd + ' = £' + T] };
       }
       const T = b * d * r.int(1, Math.max(1, Math.floor(300 / (b * d)))), x = T * a / b, rest = T - x, y = rest * c / d;
-      return { calc: false, q: nm + ' has £' + T + '. They spend ' + raw(a, b) + ' of it on a coat, then ' + raw(c, d) + ' of what is left on shoes. How much money is left now?', a: '£' + (rest - y), w: ['Coat: ' + raw(a, b) + ' of £' + T + ' = £' + x + ', leaving £' + rest, 'Shoes: ' + raw(c, d) + ' of £' + rest + ' = £' + y, '£' + rest + ' − £' + y + ' = £' + (rest - y)] };
+      return { calc: false, q: nm + ' has £' + T + ' and spends ' + raw(a, b) + ' of it on a coat, then ' + raw(c, d) + ' of what is left on shoes. How much money is left now?', a: '£' + (rest - y), w: ['Coat: ' + raw(a, b) + ' of £' + T + ' = £' + x + ', leaving £' + rest, 'Shoes: ' + raw(c, d) + ' of £' + rest + ' = £' + y, '£' + rest + ' − £' + y + ' = £' + (rest - y)] };
     },
   });
 })();

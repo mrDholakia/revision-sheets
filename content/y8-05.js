@@ -1,13 +1,13 @@
 /* Year 8 · Unit 8.05 Constructions
  * Pupils construct in the blank working space. Answers give the steps and the key measurements,
- * worked out exactly here so the marker can check a pupil's drawing (allow ±1 mm and ±2°). */
+ * worked out exactly here so the marker can check a pupil's drawing (allow ±1 mm and ±1°). */
 (function () {
   const { topic, fmt: F } = RS;
   const n = F.n;
   const RAD = Math.PI / 180;
   const cm = (v) => n(F.round(v, 1)) + ' cm';
   const dg = (v) => Math.round(v) + '°';
-  const TOL_L = ' (allow ±0.1 cm)', TOL_A = ' (allow ±2°)';
+  const TOL_L = ' (allow ±0.1 cm)', TOL_A = ' (allow ±1°)';
   const SPACE = ' Leave your arcs showing. Use plain paper if you need more room.';
 
   /** triangle from three sides, AB = c along the base: returns angles A, B, C and height of C above AB */
@@ -34,7 +34,7 @@
       '**SSS** (three sides): draw one side with a ruler, then arcs from each end with the other two lengths. Where the arcs cross is the third vertex.',
       '**SAS** (two sides and the angle between): draw a side, measure the angle with a protractor, then measure the second side along that arm.',
       '**ASA** (two angles and the side between): draw the side, then draw both angles at its ends.',
-      'Accurate means within **1 mm** and **2°**. Leave your arcs showing.',
+      'Accurate means within **1 mm** and **1°**. Leave your arcs showing.',
     ],
     example: { q: 'Construct triangle PQR with PQ = 8 cm, PR = 6 cm and QR = 5 cm, then measure angle P.', steps: ['Draw PQ = 8 cm with a ruler', 'Compasses at 6 cm: arc from P. Compasses at 5 cm: arc from Q. They cross at R', 'Join PR and QR, leave the arcs, then measure angle P'], a: 'Angle P ≈ 39°' },
     tips: ['Keep the compasses fixed at the right width for each arc: check against the ruler.', 'With a protractor, start from 0 on the line you have drawn and read the correct scale.'],
@@ -95,7 +95,7 @@
     extend: (r) => {
       let L, s, h; do { L = r.int(6, 10); s = r.dec(L / 2 + 0.6, L / 2 + 2.2, 1); h = Math.sqrt(s * s - (L / 2) ** 2); } while (h > 3.4 || h < 1.5);
       return { q: 'Two lamp posts A and B are ' + L + ' m apart. A bench must be the same distance from both posts and exactly ' + n(s) + ' m from A. Use a scale of 1 cm to 1 m: draw AB, construct the perpendicular bisector and mark the bench, P. Measure how far P is from the line AB. Explain why P must lie on the bisector.' + SPACE,
-        a: 'About ' + cm(h).replace(' cm', ' m') + ' from AB' + TOL_L.replace('cm', 'm') + '; points on the bisector are equidistant from A and B',
+        a: 'About ' + cm(h).replace(' cm', ' m') + ' from AB' + TOL_L.replace('cm', 'm') + '; P is the same distance from A and B, and all such points lie on the perpendicular bisector',
         w: ['Draw AB = ' + L + ' cm and construct its perpendicular bisector', 'Compasses at ' + n(s) + ' cm from A: the arc cuts the bisector at P (there are two places, one on each side)', 'Distance from AB ≈ ' + cm(h) + ' → ' + n(F.round(h, 1)) + ' m (check: √(' + n(s) + '^2 − ' + n(L / 2) + '^2))', 'P must be equidistant from A and B, and every such point is on the perpendicular bisector'] };
     },
   });
@@ -174,7 +174,7 @@
       const AP = c / 2 / Math.cos((A / 2) * RAD);
       return { q: 'Construct triangle ABC with AB = ' + c + ' cm, angle A = ' + A + '° and AC = ' + b + ' cm. Construct the bisector of angle A and the perpendicular bisector of AB. They meet at P. Measure AP. Explain what is special about point P.' + SPACE,
         a: 'AP ≈ ' + cm(AP) + TOL_L + '; P is the same distance from A and B, and the same distance from the lines AB and AC',
-        w: ['Construct the triangle (SAS)', 'Bisect angle A; construct the perpendicular bisector of AB (crosses AB at ' + n(c / 2) + ' cm)', 'AP ≈ ' + cm(AP) + ' (check: ' + n(c / 2) + ' ÷ cos ' + n(A / 2) + '°)', 'On the perpendicular bisector → PA = PB; on the angle bisector → equidistant from AB and AC'] };
+        w: ['Construct the triangle (SAS)', 'Bisect angle A; construct the perpendicular bisector of AB (crosses AB at ' + n(c / 2) + ' cm)', 'AP ≈ ' + cm(AP) + ' (check: PB is the same length)' /* marker check (trig, not taught in Y8): AP = (c ÷ 2) ÷ cos(A ÷ 2) */, 'On the perpendicular bisector → PA = PB; on the angle bisector → equidistant from AB and AC'] };
     },
   });
 

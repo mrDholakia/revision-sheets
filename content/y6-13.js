@@ -92,11 +92,11 @@
     support: (r) => {
       const ds = r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4), X = ds[0] * 1000 + ds[1] * 100 + ds[2] * 10 + ds[3];
       const pos = r.int(1, 3), dig = ds[pos], NAME = ['', 'tenths', 'hundredths', 'thousandths'];
-      const o = r.int(1, 9), t = r.int(1, 9), h = r.int(1, 9);
+      const o = r.int(1, 9), t = r.int(1, 9), h = r.int(1, 9), pl = (k, w) => k + ' ' + (k === 1 ? w.slice(0, -1) : w);
       return { calc: false, parts: [
-        { q: 'What is the value of the digit ' + dig + ' in ' + fd(X, 3) + '?', a: dig + ' ' + NAME[pos] + ' = ' + dn(dig * 10 ** (3 - pos), 3), w: ['The ' + dig + ' is in the ' + NAME[pos] + ' column'] },
-        r.chance(0.5) ? { q: 'Write as a decimal: ' + o + ' units, ' + t + ' tenths and ' + h + ' hundredths.', a: o + '.' + t + h }
-          : { q: 'Write as a decimal: ' + o + ' units, ' + t + ' tenths and ' + h + ' thousandths.', a: o + '.' + t + '0' + h, w: ['A zero is needed in the hundredths column'] },
+        { q: 'What is the value of the digit ' + dig + ' in ' + fd(X, 3) + '?', a: pl(dig, NAME[pos]) + ' = ' + dn(dig * 10 ** (3 - pos), 3), w: ['The ' + dig + ' is in the ' + NAME[pos] + ' column'] },
+        r.chance(0.5) ? { q: 'Write as a decimal: ' + pl(o, 'units') + ', ' + pl(t, 'tenths') + ' and ' + pl(h, 'hundredths') + '.', a: o + '.' + t + h }
+          : { q: 'Write as a decimal: ' + pl(o, 'units') + ', ' + pl(t, 'tenths') + ' and ' + pl(h, 'thousandths') + '.', a: o + '.' + t + '0' + h, w: ['A zero is needed in the hundredths column'] },
       ] };
     },
     core: (r) => {
@@ -128,7 +128,7 @@
       '**Keep end zeros** that show the accuracy: 5.97 to 1 d.p. is 6.0, not 6.',
     ],
     example: { q: 'Round 12.4867 to (a) 1 d.p.  (b) 2 d.p.  (c) 3 d.p.', steps: ['(a) Keep 12.4; the next digit is 8, so round up to 12.5', '(b) Keep 12.48; the next digit is 6, so round up to 12.49', '(c) Keep 12.486; the next digit is 7, so round up to 12.487'], a: '(a) 12.5   (b) 12.49   (c) 12.487' },
-    tips: ['Look only at the digit straight after: 3.649 to 1 d.p. is 3.6, because the hundredths digit is 4.', 'When a 9 rounds up, it becomes 10: carry 1 to the left (7.96 → 8.0).'],
+    tips: ['Look only at the digit straight after: 3.649 to 1 d.p. is 3.6, because the hundredths digit is 4.', 'When a 9 rounds up, it becomes 10: carry 1 to the left (7.96 → 8.0).', 'Smallest 3 d.p. number that rounds to 7.83 is 7.825; largest is 7.834 (7.835 rounds up).'],
     support: (r) => {
       const A = nz10(r, 101, 999), B = nz10(r, 1001, 9999), C = nz10(r, 1001, 9999);
       const RA = rdp(A, 2, 1), RB = rdp(B, 3, 2), RC = rdp(C, 3, 1);
@@ -139,9 +139,13 @@
       ] };
     },
     core: (r) => {
-      const A = nz10(r, 10001, 99999), w = r.int(1, 9), B = w * 100 + 90 + r.int(5, 9), C = r.int(1, 9) * 10000 + r.int(0, 4) * 100 + r.int(5, 9) * 10 + r.int(1, 9), D = nz10(r, 10001, 99999);
-      const RA = rdp(A, 3, 2), RB = rdp(B, 2, 1), RC = rdp(C, 4, 2), RD = rdp(D, 3, 0);
-      return { calc: false, q: 'Round\n(a) ' + fd(A, 3) + ' to 2 d.p.     (b) ' + fd(B, 2) + ' to 1 d.p.     (c) ' + fd(C, 4) + ' to 2 d.p.     (d) ' + fd(D, 3) + ' to the nearest whole number', a: '(a) ' + RA.s + '   (b) ' + RB.s + '   (c) ' + RC.s + '   (d) ' + RD.s, w: ['(a) ' + RA.w[0], '(b) ' + RB.w[0] + ' The 9 becomes 10, so carry 1. Keep the zero.', '(c) ' + RC.w[0], '(d) ' + RD.w[0]] };
+      const w = r.int(1, 9), B = w * 100 + 90 + r.int(5, 9), C = r.int(1, 9) * 10000 + r.int(0, 4) * 100 + r.int(5, 9) * 10 + r.int(1, 9), D = nz10(r, 10001, 99999);
+      const RB = rdp(B, 2, 1), RC = rdp(C, 4, 2), RD = rdp(D, 3, 0);
+      return { calc: false, q: 'Round', parts: [
+        { q: fd(C, 4) + ' to 2 decimal places', a: RC.s, w: RC.w },
+        { q: fd(B, 2) + ' to 1 decimal place', a: RB.s, w: [RB.w[0] + ' The 9 becomes 10, so carry 1. Keep the zero.'] },
+        { q: fd(D, 3) + ' to the nearest whole number', a: RD.s, w: RD.w },
+      ] };
     },
     extend: (r) => {
       const V = r.int(101, 999) * 10; // thousandths, a 2 d.p. value
@@ -207,7 +211,7 @@
       'Zeros at the front of a decimal never count: the first s.f. of 0.0382 is the 3.',
     ],
     example: { q: 'Round 0.07093 to 1, 2 and 3 significant figures.', steps: ['The zeros before the 7 are leading zeros, so the 1st s.f. is 7', '1 s.f.: the next digit is 0, so it stays 0.07', '2 s.f.: keep 7 and 0; the next digit is 9, so round up: 0.071', '3 s.f.: keep 7, 0, 9; the next digit is 3: 0.0709'], a: '0.07,  0.071,  0.0709' },
-    tips: ['Keep big numbers the right size: 72,946 to 2 s.f. is 73,000, not 73.', '0.0382 to 1 s.f. is 0.04, but to 1 d.p. it is 0.0.'],
+    tips: ['Keep big numbers the right size: 72,946 to 2 s.f. is 73,000, not 73.', '0.0382 to 1 s.f. is 0.04, but to 1 d.p. it is 0.0.', 'Whole numbers that round to 200 (1 s.f.) go from 150 (halfway) up to 249.'],
     support: (r) => {
       const a = nz10(r, 1001, 9999), bb = nz10(r, 101, 999), c = nz10(r, 11, 99);
       const A = rsf(a, 0, 1), B = rsf(bb, 0, 2), C = rsf(c, -3, 1);
@@ -218,9 +222,13 @@
       ] };
     },
     core: (r) => {
-      const a = nz10(r, 10001, 99999), bb = nz10(r, 101, 999), c = r.int(1, 9) * 1000 + r.int(0, 4) * 10 + r.int(1, 9), f = r.int(1, 8), d = f * 1000 + 900 + r.int(5, 9) * 10 + r.int(1, 9);
-      const A = rsf(a, 0, 2), B = rsf(bb, -5, 2), C = rsf(c, -3, 2), D = rsf(d, 0, 2);
-      return { calc: false, q: 'Round to the number of significant figures shown.\n(a) ' + big(a) + ' (2 s.f.)     (b) ' + show(bb, -5) + ' (2 s.f.)     (c) ' + show(c, -3) + ' (2 s.f.)     (d) ' + big(d) + ' (2 s.f.)', a: '(a) ' + A.s + '   (b) ' + B.s + '   (c) ' + C.s + '   (d) ' + D.s, w: ['(a) ' + A.w[0] + ' Fill with zeros.', '(b) ' + B.w[0], '(c) ' + C.w[0] + ' Keep the 0: it is the 2nd s.f.', '(d) ' + D.w[0] + ' ' + f + '9 rounds up to ' + (f + 1) + '0, then fill with zeros.'] };
+      const bb = nz10(r, 101, 999), c = r.int(1, 9) * 1000 + r.int(0, 4) * 10 + r.int(1, 9), f = r.int(1, 8), d = f * 1000 + 900 + r.int(5, 9) * 10 + r.int(1, 9);
+      const B = rsf(bb, -5, 2), C = rsf(c, -3, 2), D = rsf(d, 0, 2);
+      return { calc: false, q: 'Round to 2 significant figures.', parts: [
+        { q: show(bb, -5), a: B.s, w: B.w },
+        { q: show(c, -3), a: C.s, w: [C.w[0] + ' Keep the 0: it is the 2nd s.f.'] },
+        { q: big(d), a: D.s, w: [D.w[0] + ' ' + f + '9 rounds up to ' + (f + 1) + '0, then fill with zeros.'] },
+      ] };
     },
     extend: (r) => {
       const c = nz10(r, 11, 99), C1 = rsf(c, -4, 1), C2 = rdp(c, 4, 1);
@@ -266,7 +274,7 @@
       const items = N * 10 - dir * r.int(1, 4), price = P * 100 - dir * r.int(5, 45);
       return { calc: false, parts: [
         { q: 'Estimate {' + near(r, a, ka).s + ' × ' + near(r, b, 0).s + '|' + near(r, c, 0).s + '}', a: '≈ ' + big(res), w: ['Round: {' + v1(a, ka) + ' × ' + b + '|' + c + '}', v1(a, ka) + ' × ' + b + ' = ' + big(a * 10 ** ka * b) + ',  ÷ ' + c + ' = ' + big(res)] },
-        { q: 'A school buys ' + items + ' books at £' + fd(price, 2) + ' each. Estimate the total cost. Is the real cost more or less than your estimate? Explain.', a: '≈ £' + N * 10 * P + '. ' + (dir > 0 ? 'Less: both numbers were rounded up' : 'More: both numbers were rounded down'), w: [items + ' ≈ ' + N * 10 + ',  £' + fd(price, 2) + ' ≈ £' + P, N * 10 + ' × ' + P + ' = ' + N * 10 * P] },
+        { q: 'A school buys ' + items + ' books at £' + fd(price, 2) + ' each. Estimate the total cost by rounding each number to 1 significant figure. Is the real cost more or less than your estimate? Explain.', a: '≈ £' + N * 10 * P + '. ' + (dir > 0 ? 'Less: both numbers were rounded up' : 'More: both numbers were rounded down'), w: [items + ' ≈ ' + N * 10 + ',  £' + fd(price, 2) + ' ≈ £' + P, N * 10 + ' × ' + P + ' = ' + N * 10 * P] },
       ] };
     },
   });

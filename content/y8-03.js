@@ -64,7 +64,7 @@
       'Round sensibly at the end, e.g. to 1 decimal place (1 d.p.).',
     ],
     example: { q: 'A right-angled triangle has shorter sides 5 cm and 7 cm. Find the hypotenuse to 1 d.p.', steps: ['c^2 = 5^2 + 7^2', 'c^2 = 25 + 49 = 74', 'c = √74 = 8.602...'], a: '8.6 cm' },
-    tips: ['Square the sides **before** adding: 5^2 + 7^2 is not (5 + 7)^2.', 'Check: the hypotenuse must be longer than both of the other sides, but shorter than them added together.'],
+    tips: ['Square the sides **before** adding: 5^2 + 7^2 is not (5 + 7)^2.', 'Check: the hypotenuse must be longer than both of the other sides, but shorter than them added together.', 'Between two points: the shorter sides are **across** (change in x) and **up** (change in y).'],
     support: (r) => {
       const [a, b, c] = r.pick(TRIPLES.slice(0, 9)), sw = r.chance(0.5);
       const H = hypW(a, b), u = r.pick(['cm', 'm', 'mm']);
@@ -84,7 +84,7 @@
       const tr = r.pick(TRIPLES), k = r.int(1, 2), yes = r.chance(0.5);
       const t = yes ? tr.map((v) => v * k) : [tr[0] * k, tr[1] * k, tr[2] * k + r.pick([-1, 1])];
       return { calc: true, parts: [
-        { q: 'A is the point (' + n(P[0]) + ', ' + n(P[1]) + ') and B is (' + n(Q[0]) + ', ' + n(Q[1]) + '). Find the length of AB to 1 d.p.', a: 'AB = ' + H.ans + ' units', w: ['Change in x = ' + dx + ', change in y = ' + dy].concat(H.w) },
+        { q: 'A is the point (' + n(P[0]) + ', ' + n(P[1]) + ') and B is (' + n(Q[0]) + ', ' + n(Q[1]) + '). Find the length of AB to 1 d.p.', a: 'AB = ' + H.ans + ' units', w: ['Across = ' + n(Math.max(P[0], Q[0])) + ' − ' + F.b(Math.min(P[0], Q[0])) + ' = ' + dx + ',  up = ' + n(Math.max(P[1], Q[1])) + ' − ' + F.b(Math.min(P[1], Q[1])) + ' = ' + dy].concat(H.w) },
         { q: 'A triangle has sides ' + t[0] + ' cm, ' + t[1] + ' cm and ' + t[2] + ' cm. Is it right-angled? Show how you decide.', a: yes ? 'Yes: ' + t[0] + '^2 + ' + t[1] + '^2 = ' + t[2] + '^2' : 'No: ' + t[0] + '^2 + ' + t[1] + '^2 ≠ ' + t[2] + '^2',
           w: [t[0] + '^2 + ' + t[1] + '^2 = ' + t[0] * t[0] + ' + ' + t[1] * t[1] + ' = ' + (t[0] * t[0] + t[1] * t[1]), t[2] + '^2 = ' + t[2] * t[2], yes ? 'They are equal, so it is right-angled.' : 'They are not equal, so it is not right-angled.'] },
       ] };
@@ -115,7 +115,8 @@
         diagram: { w: 60, h: 36, draw: (d) => rt(d, Object.assign({ x: 0, y: 0, w: 60, h: 36, hv: hx ? L.a : b, vv: hx ? b : L.a, labels: hx ? ['x', n(b) + ' ' + u, n(c) + ' ' + u] : [n(b) + ' ' + u, 'x', n(c) + ' ' + u] }, orient(r))) } };
     },
     extend: (r) => {
-      const s = r.int(7, 15), b = 2 * r.int(3, s - 2);
+      let s, b, k = 0; // h must not be a whole number: the question asks for it to 1 d.p. and to use its unrounded value
+      do { s = r.int(7, 15); b = 2 * r.int(3, s - 2); } while (Number.isInteger(Math.sqrt(s * s - b * b / 4)) && ++k < 100);
       const L = legW(s, b / 2, 'h'), area = 0.5 * b * L.a;
       return { q: 'An isosceles triangle has two sides of ' + s + ' cm and a base of ' + b + ' cm. ' + ndA, calc: true, parts: [
         { q: 'Find the height h of the triangle to 1 d.p.', a: 'h = ' + L.ans + ' cm', w: ['The height cuts the base in half: ' + b + ' ÷ 2 = ' + b / 2].concat(L.w) },
@@ -148,13 +149,14 @@
   function twoTriQ(r, decimals) {
     const { A, B } = twoTri(r, decimals), u = 'cm';
     const o1 = orient(r), o2 = orient(r);
-    return { q: 'Find the lengths x and y.' + (decimals ? ' Give your answers to 1 d.p.' : '') + '\n' + ndA, calc: true, parts: [
+    return { q: 'Find the lengths x and y.' + (decimals ? ' Give your answers to 1 d.p.' : '') + '\n' + ndA, calc: true, parts: [
       { q: 'Find x.', a: 'x = ' + A.H.ans + ' cm', w: ['x is the hypotenuse.'].concat(A.H.w) },
       { q: 'Find y.', a: 'y = ' + B.L.ans + ' cm', w: [n(B.c) + ' cm is the hypotenuse, so subtract.'].concat(B.L.w) },
     ],
-    diagram: { w: 64, h: 36, draw: (d) => {
-      rt(d, Object.assign({ x: 0, y: 0, w: 32, h: 36, mx: 16, hv: A.a, vv: A.b, labels: [n(A.a) + ' ' + u, n(A.b) + ' ' + u, 'x'] }, o1));
-      rt(d, Object.assign({ x: 32, y: 0, w: 32, h: 36, mx: 16, hv: B.e, vv: B.a, labels: [n(B.e) + ' ' + u, 'y', n(B.c) + ' ' + u], fill: FILL2 }, o2));
+    // two boxes with a gap, so a side label of one triangle never sits next to a label of the other
+    diagram: { w: 84, h: 36, draw: (d) => {
+      rt(d, Object.assign({ x: 0, y: 0, w: 38, h: 36, mx: 20, hv: A.a, vv: A.b, labels: [n(A.a) + ' ' + u, n(A.b) + ' ' + u, 'x'] }, o1));
+      rt(d, Object.assign({ x: 46, y: 0, w: 38, h: 36, mx: 20, hv: B.e, vv: B.a, labels: [n(B.e) + ' ' + u, 'y', n(B.c) + ' ' + u], fill: FILL2 }, o2));
     } } };
   }
   topic('8.03.03', {
@@ -192,7 +194,14 @@
           d.poly([A_, C_, D_], { fill: FILL2, w: 0.45 });
           d.rightAngle(B_[0], B_[1], angDeg(B_, A_), angDeg(B_, C_), 2.4);
           d.rightAngle(C_[0], C_[1], angDeg(C_, A_), angDeg(C_, D_), 2.4);
-          const lab = (P, Q, s2, away) => { const m = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2]; let vx = m[0] - away[0], vy = m[1] - away[1]; const l = Math.hypot(vx, vy) || 1; d.text(s2, m[0] + (vx / l) * 3.2, m[1] + (vy / l) * 2.8, { size: 7 }); };
+          // side label: pushed out at right angles to the side, away from the triangle, far enough that the whole label clears the side
+          const lab = (P, Q, s2, away) => {
+            const m = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2], sl = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1;
+            let ux = -(Q[1] - P[1]) / sl, uy = (Q[0] - P[0]) / sl;
+            if (ux * (m[0] - away[0]) + uy * (m[1] - away[1]) < 0) { ux = -ux; uy = -uy; }
+            const tw = s2.length * 1.35, th = 2.6, off = 1.2 + Math.abs(ux) * tw / 2 + Math.abs(uy) * th / 2;
+            d.text(s2, m[0] + ux * off, m[1] + uy * off, { size: 7 });
+          };
           const g1 = [(A_[0] + B_[0] + C_[0]) / 3, (A_[1] + B_[1] + C_[1]) / 3], g2 = [(A_[0] + C_[0] + D_[0]) / 3, (A_[1] + C_[1] + D_[1]) / 3];
           lab(A_, B_, p + ' cm', g1); lab(B_, C_, q + ' cm', g1); lab(A_, D_, n(AD) + ' cm', g2);
           const vt = (P, s2, g) => { let vx = P[0] - g[0], vy = P[1] - g[1]; const l = Math.hypot(vx, vy) || 1; d.text(s2, P[0] + (vx / l) * 3, P[1] + (vy / l) * 3, { size: 7 }); };

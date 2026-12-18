@@ -111,9 +111,9 @@
     title: 'The nth term of a linear sequence',
     notes: [
       'The **position** is n. The nth term is a rule for the term in position n.',
-      'For a linear sequence: nth term = **difference × n + zeroth term**.',
+      'For a linear sequence: nth term = **difference × n + zeroth term** (Tn = dn + T0).',
       'The **zeroth term** is the one before the first: go back one step from the 1st term.',
-      '**DINO**: **D**ifference → **I**n front of n → **N**th term starts dn → **O**ne before (the zeroth term).',
+      '**DINO**: **DI** = difference, **N** = nth term (difference × n), **O** = one before (the zeroth term, T0).',
     ],
     example: { q: 'Find the nth term of 6, 11, 16, 21, ...', steps: ['Difference: 11 − 6 = 5, so the nth term starts 5n', 'One before 6 is 6 − 5 = 1 (the zeroth term)', 'Check the 2nd term: 5 × 2 + 1 = 11 ✓'], a: '5n + 1' },
     tips: ['The difference goes **in front of n**: 5, 8, 11, ... is 3n + 2, not n + 3.', 'For a decreasing sequence the difference is negative: 20, 17, 14, ... is 23 − 3n.'],
@@ -150,7 +150,7 @@
       'If you are given the terms, find the nth term first (difference × n + zeroth term).',
     ],
     example: { q: 'Find the 50th term of the sequence with nth term 4n − 7.', steps: ['Substitute n = 50: 4 × 50 − 7', '= 200 − 7'], a: '193' },
-    tips: ['Use the rule, do not count on: the 50th term of 4n − 7 is 4 × 50 − 7, not 50 + 4.', '50 − 2n with n = 20 is 50 − 40 = 10: multiply before subtracting.'],
+    tips: ['Substitute n = 50 into the rule instead of counting on: the 50th term of 4n − 7 is 4 × 50 − 7 = 193.', '50 − 2n with n = 20 is 50 − 40 = 10: multiply before subtracting.'],
     support: (r) => {
       const d = r.int(2, 9), c = r.int(1, 12), N1 = r.pick([10, 20, 100]);
       const c2 = r.int(30, 80), d2 = r.int(2, 5), N2 = r.pick([10, 20, 30]);
@@ -270,10 +270,12 @@
     for (let col = 1; col <= k; col++) for (let r = 0; r < dots.d; r++) d.circle(x + col * g, base - r * g, 0.55, { fill: [20, 24, 33] });
     return k * g;
   }
-  function patternQ(r) {
-    const kind = r.pick(['squares', 'triangles', 'dots']);
+  /** squares are left out (they are the worked example); core uses only dots with 4 or 5 per column,
+      so it never repeats the support or extend pattern on the same sheet */
+  function patternQ(r, core) {
+    const kind = core ? 'dots' : r.pick(['triangles', 'dots']);
     let P;
-    if (kind === 'dots') { const dd = r.int(2, 4), cc = r.not(1, 4, [dd]); P = { d: dd, c: cc, unit: 'dots', made: 'dots', why: 'each new column adds ' + dd + ' dots; the ' + cc + ' dot' + (cc > 1 ? 's' : '') + ' in the first column stay' + (cc > 1 ? '' : 's') }; }
+    if (kind === 'dots') { const dd = core ? r.int(4, 5) : r.int(2, 3), cc = r.not(1, 4, [dd]); P = { d: dd, c: cc, unit: 'dots', made: 'dots', why: 'each new column adds ' + dd + ' dots; the ' + cc + ' dot' + (cc > 1 ? 's' : '') + ' in the first column stay' + (cc > 1 ? '' : 's') }; }
     else P = PATTERNS[kind];
     const s = kind === 'squares' ? 5 : 6;
     const H = kind === 'dots' ? 4 + Math.max(P.d, P.c) * 2.4 : 12;
@@ -307,7 +309,7 @@
       ] };
     },
     core: (r) => {
-      const Q = patternQ(r), k = r.int(15, 40), N = r.not(12, 40, [k]);
+      const Q = patternQ(r, true), k = r.int(15, 40), N = r.not(12, 40, [k]);
       return { q: 'Patterns of ' + Q.P.made + ':', diagram: Q.diagram, parts: [
         { q: 'Find the nth term.', a: Q.rule, w: ['Sequence: ' + list([1, 2, 3].map(Q.at)) + ', difference ' + Q.P.d, 'Zeroth term: ' + Q.at(1) + ' − ' + Q.P.d + ' = ' + Q.P.c] },
         { q: 'How many ' + Q.P.unit + ' are in pattern ' + k + '?', a: String(Q.at(k)), w: [Q.P.d + ' × ' + k + ' + ' + Q.P.c + ' = ' + Q.at(k)] },

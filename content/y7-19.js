@@ -102,7 +102,7 @@
     title: 'One number as a percentage of another',
     notes: [
       'Write the first amount as a **fraction** of the second (the whole, or original).',
-      'FOM: Original × Multiplier = Final, so **M = F ÷ O**. Then × 100% for the percentage.',
+      'FOM: Original × Multiplier = Final, where O is the whole and F is the first amount.\nSo **M = F ÷ O**, then × 100%.',
       'Put both amounts in the **same units** first.',
       'To compare scores, change each one into a percentage.',
     ],
@@ -120,7 +120,7 @@
       const pounds = r.pick([2, 4, 5]), pen = r.int(1, 19) * 5;
       const kg = r.pick([2, 4, 5]), gr = r.int(1, 19) * 50;
       return { calc: false, parts: [
-        { q: 'Write ' + a + ' out of ' + b + ' as a percentage.', a: pc((a * 100) / b), w: ['M = {' + a + '|' + b + '} = ' + F.frac(a, b) + ' = ' + t(a / b), t(a / b) + ' × 100% = ' + pc((a * 100) / b)] },
+        { q: 'Write ' + a + ' out of ' + b + ' as a percentage.', a: pc((a * 100) / b), w: ['M = {' + a + '|' + b + '}' + (F.gcd(a, b) > 1 ? ' = ' + F.frac(a, b) : '') + ' = ' + t(a / b), t(a / b) + ' × 100% = ' + pc((a * 100) / b)] },
         { q: 'Write ' + pen + 'p as a fraction of £' + pounds + '. Give your answer in its simplest form.', a: F.frac(pen, pounds * 100), w: ['£' + pounds + ' = ' + pounds * 100 + 'p', '{' + pen + '|' + pounds * 100 + '} = ' + F.frac(pen, pounds * 100)] },
         { q: 'Write ' + gr + ' g as a percentage of ' + kg + ' kg.', a: pc((gr * 100) / (kg * 1000)), w: [kg + ' kg = ' + kg * 1000 + ' g', 'M = ' + gr + ' ÷ ' + kg * 1000 + ' = ' + t(gr / (kg * 1000)) + ', × 100% = ' + pc((gr * 100) / (kg * 1000))] },
       ] };
@@ -301,7 +301,7 @@
       'Fractions: {1|3} off → find {1|3} of the price and take it away.',
     ],
     example: { q: 'A coat costs £64. It is reduced by 25% in a sale. Find the sale price.', steps: ['No calculator: 25% = {1|4}, so the discount is £64 ÷ 4 = £16', '£64 − £16 = £48', 'Calculator: £64 × 0.75 = £48'], a: '£48' },
-    tips: ['Take away the discount in pounds: £64 − 25 is wrong.', 'Check: the sale price must be less than the original price.'],
+    tips: ['Take away the discount in pounds (£16), not the percentage: £64 − 25 is wrong.', 'Check: the sale price must be less than the original price.'],
     support: (r) => {
       const p = r.pick([10, 20, 25, 50]), P = r.int(3, 30) * (p === 25 ? 4 : 10);
       return { calc: false, q: 'A game costs £' + P + '. In a sale there is ' + p + '% off.', parts: [

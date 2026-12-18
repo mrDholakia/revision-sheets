@@ -13,10 +13,11 @@
   const dir = (P, Q) => deg(Math.atan2(-(Q[1] - P[1]), Q[0] - P[0]));
   const at = (P, a, r) => [P[0] + r * Math.cos(rad(a)), P[1] - r * Math.sin(rad(a))];
   /** Mark the angle at V from direction a0 sweeping anticlockwise by sw degrees, with a label. */
+  /* o.wide: a label like 100° needs more room from the arms */
   function mark(d, V, a0, sw, text, o = {}) {
     if (Math.abs(sw - 90) < 0.01 && o.square) d.rightAngle(V[0], V[1], a0, a0 + 90, 2.2);
     else d.arc(V[0], V[1], o.r || 3, a0, a0 + sw);
-    if (text) { const dist = o.dist || clamp(3.6 / Math.sin(rad(Math.min(sw, 150) / 2)), 5.5, 11); const p = at(V, a0 + sw / 2, dist); lab(d, text, p[0], p[1], { size: o.size || 7.5 }); }
+    if (text) { const dist = o.dist || (o.wide ? clamp(4.6 / Math.sin(rad(Math.min(sw, 150) / 2)), 6.2, 11) : clamp(3.6 / Math.sin(rad(Math.min(sw, 150) / 2)), 5.5, 11)); const p = at(V, a0 + sw / 2, dist); lab(d, text, p[0], p[1], { size: o.size || 7.5 }); }
   }
   /** Mark the smaller angle PVQ. */
   function markAngle(d, V, P, Q, text, o = {}) {
@@ -50,7 +51,7 @@
   /** polygon (screen) with angle labels at each vertex */
   function polyAngles(d, S, labels) {
     d.poly(S, { fill: FILL });
-    S.forEach((V, i) => { if (labels[i]) markAngle(d, V, S[(i + S.length - 1) % S.length], S[(i + 1) % S.length], labels[i], { r: 2.6 }); });
+    S.forEach((V, i) => { if (labels[i]) markAngle(d, V, S[(i + S.length - 1) % S.length], S[(i + 1) % S.length], labels[i], { r: 2.6, wide: labels[i].length > 3 }); });
   }
   /** centre of the label that markAngle puts on the angle PVQ */
   function angPos(V, P, Q) {
@@ -181,10 +182,10 @@
     notes: [
       'Put the protractor\'s **centre cross on the vertex**. Line up the zero line with one arm.',
       'Read the scale that starts at **0** on that arm. **Estimate first**: acute or obtuse?',
-      '**Angle ABC** is the angle at **B** (the middle letter), between BA and BC.',
+      '**∠ABC** (angle ABC) is the angle at **B** (the middle letter), between BA and BC.',
       'The inner and outer readings add up to 180°. Reflex angle = 360° − the smaller angle.',
     ],
-    example: { q: 'Measure ABC. BC lies on 0 of the outer scale. BA passes 40 on the outer scale and 140 on the inner scale.', steps: ['ABC is the angle at B: put the centre cross on B.', 'Estimate: it is smaller than a right angle, so acute.', 'BC is on 0 of the outer scale, so read the outer scale: 40.'], a: 'ABC = 40°' },
+    example: { q: 'Measure ∠ABC. BC lies on 0 of the outer scale. BA passes 40 on the outer scale and 140 on the inner scale.', steps: ['∠ABC is the angle at B: put the centre cross on B.', 'Estimate: it is smaller than a right angle, so acute.', 'BC is on 0 of the outer scale, so read the outer scale: 40.'], a: '∠ABC = 40°' },
     tips: ['Reading the wrong scale gives 180° minus the right answer. Check with your estimate.', 'The middle letter is **always** the vertex.'],
     support: (r) => {
       let x; do { x = r.int(2, 17) * 10 + r.pick([0, 5]); } while (x === 90);
@@ -193,8 +194,8 @@
       const kind = x < 90 ? 'acute' : 'obtuse';
       const o = outer ? x : 180 - x, inn = 180 - o;
       return { calc: false, parts: [
-        { q: 'You measure angle ABC. BC lies on 0 of the ' + (outer ? 'outer' : 'inner') + ' scale. BA passes ' + o + ' on the outer scale and ' + inn + ' on the inner scale. The angle looks ' + kind + '. What is angle ABC?', a: D(x), w: ['BC is on 0 of the ' + (outer ? 'outer' : 'inner') + ' scale, so read the ' + (outer ? 'outer' : 'inner') + ' scale: ' + x, 'Check: ' + D(x) + ' is ' + kind + ' ✓'] },
-        { q: 'In triangle ' + L1 + L2 + L3 + ', which letter is the vertex of angle ' + L2 + L3 + L1 + '?', a: L3, w: ['The middle letter is the vertex.'] },
+        { q: 'You measure ∠ABC. BC lies on 0 of the ' + (outer ? 'outer' : 'inner') + ' scale. BA passes ' + o + ' on the outer scale and ' + inn + ' on the inner scale. The angle looks ' + kind + '. What is ∠ABC?', a: D(x), w: ['BC is on 0 of the ' + (outer ? 'outer' : 'inner') + ' scale, so read the ' + (outer ? 'outer' : 'inner') + ' scale: ' + x, 'Check: ' + D(x) + ' is ' + kind + ' ✓'] },
+        { q: 'In triangle ' + L1 + L2 + L3 + ', which letter is the vertex of ∠' + L2 + L3 + L1 + '?', a: L3, w: ['The middle letter is the vertex.'] },
       ] };
     },
     core: (r) => {
@@ -203,8 +204,8 @@
       const T = triPts(A, B), Sf = fit([T], 58, 38, 4), S = T.map(Sf);
       return { q: 'Use a protractor. Measure the angles of this triangle as accurately as you can.', calc: false,
         parts: [
-          { q: 'Measure angle ' + names[2] + names[0] + names[1] + '.', a: D(A) + ' (accept ' + (A - 2) + '° to ' + (A + 2) + '°)', w: ['The vertex is ' + names[0] + ' (the middle letter).', 'Centre on ' + names[0] + ', zero line along ' + names[0] + names[1] + ', read the scale starting at 0.'] },
-          { q: 'Measure the angle at ' + names[1] + ' and write its name using three letters.', a: 'Angle ' + names[0] + names[1] + names[2] + ' (or ' + names[2] + names[1] + names[0] + ') = ' + D(B) + ' (± 2°)', w: ['The vertex letter goes in the middle.', 'Check: ' + A + '° + ' + B + '° + ' + C + '° = 180°'] },
+          { q: 'Measure ∠' + names[2] + names[0] + names[1] + '.', a: D(A) + ' (accept ' + (A - 2) + '° to ' + (A + 2) + '°)', w: ['The vertex is ' + names[0] + ' (the middle letter).', 'Centre on ' + names[0] + ', zero line along ' + names[0] + names[1] + ', read the scale starting at 0.'] },
+          { q: 'Measure the angle at ' + names[1] + ' and write its name using three letters.', a: '∠' + names[0] + names[1] + names[2] + ' (or ∠' + names[2] + names[1] + names[0] + ') = ' + D(B) + ' (± 2°)', w: ['The vertex letter goes in the middle.', 'Check: ' + A + '° + ' + B + '° + ' + C + '° = 180°'] },
         ],
         diagram: { w: 58, h: 38, draw: (d) => {
           d.poly(S, { fill: FILL });
@@ -220,9 +221,11 @@
           { q: 'Measure the reflex angle marked r.', a: D(R) + ' (accept ' + (R - 2) + '° to ' + (R + 2) + '°)', w: ['Measure the smaller angle: ' + D(s), 'Reflex angle = 360° − ' + D(s) + ' = ' + D(R)] },
           { q: 'A protractor on an ' + kind + ' angle shows ' + o + ' on one scale and ' + (180 - o) + ' on the other. What is the angle? Explain.', a: D(x) + ': the angle is ' + kind + ', so it must be ' + (x < 90 ? 'less' : 'more') + ' than 90°', w: [o + ' + ' + (180 - o) + ' = 180, so one reading is acute and one is obtuse.', 'Pick the one that matches the estimate.'] },
         ],
-        diagram: { w: 46, h: 38, draw: (d) => {
-          const V = [23, 19];
-          const P = at(V, a0, 17), Q = at(V, a0 + s, 17);
+        diagram: { w: 62, h: 38, draw: (d) => {
+          // arms 24 mm long (long enough to read a protractor), with the drawing centred in the box
+          const P0 = at([0, 0], a0, 24), Q0 = at([0, 0], a0 + s, 24), xs = [0, P0[0], Q0[0]], ys = [0, P0[1], Q0[1]];
+          const V = [31 - (Math.min(...xs) + Math.max(...xs)) / 2, 19 - (Math.min(...ys) + Math.max(...ys)) / 2];
+          const P = at(V, a0, 24), Q = at(V, a0 + s, 24);
           d.line(V[0], V[1], P[0], P[1]); d.line(V[0], V[1], Q[0], Q[1]);
           mark(d, V, a0 + s, R, 'r', { r: 3.2, dist: 6 });
         } } };
@@ -230,7 +233,7 @@
   });
 
   /** does a triangle (points in cm, first side along the bottom) fit the blank drawing box? */
-  const fitsBox = (pts) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return Math.max(...xs) - Math.min(...xs) <= 6.4 && Math.max(...ys) - Math.min(...ys) <= 4.3; };
+  const fitsBox = (pts) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return Math.max(...xs) - Math.min(...xs) <= 5.6 && Math.max(...ys) - Math.min(...ys) <= 4.3; };
 
   /* ---------- 5.13.04 drawing angles ---------- */
   topic('5.13.04', {
@@ -242,7 +245,7 @@
       'For a **reflex** angle, draw 360° − the angle, then mark the outside angle with an arc.',
     ],
     example: { q: 'Explain how to draw an angle of 250°.', steps: ['A protractor only goes to 180°: 360° − 250° = 110°', 'Draw a base line, centre on the vertex, dash at 110°.', 'Join the vertex to the dash. Mark the **outside** angle (250°) with an arc.'], a: 'Draw 110°, then mark the outside angle: 110° + 250° = 360°' },
-    tips: ['Decide first whether the angle should look acute or obtuse.', 'Always count up from the 0 on your base line, and leave your dash on the page.'],
+    tips: ['Decide first whether the angle should look acute or obtuse.', 'Always count up from the 0 on your base line, and leave your dash on the page.', 'Accurate means within **2°** (and lengths within 2 mm).'],
     support: (r) => {
       const a = r.int(3, 17) * 5, b = r.int(20, 34) * 5;
       return { q: 'Draw each angle in the working space with a ruler and protractor.', calc: false, parts: [
@@ -280,7 +283,7 @@
       'Leave your construction lines. Check: the angles add up to **180°**.',
     ],
     example: { q: 'Construct triangle ABC with AB = 6 cm, angle A = 40° and angle B = 65°. What should angle C measure?', steps: ['Sketch, then draw AB exactly 6 cm long.', 'Measure 40° at A and 65° at B. Draw long lines until they cross at C.', 'Check: C = 180° − 40° − 65° = 75°'], a: 'Angle C should measure 75°' },
-    tips: ['The **included** angle must be between the two sides you are given.', 'Draw the lines from each end long enough to cross.'],
+    tips: ['The **included** angle must be between the two sides you are given.', 'Draw the lines from each end long enough to cross.', 'Accurate means within **2 mm** and **2°**.'],
     support: (r) => {
       let A, B, c, t, tries = 0;
       do { A = r.int(6, 14) * 5; B = r.int(6, 14) * 5; c = r.int(3, 6); t = sides(c, A, B); } while ((A === B || !fitsBox([[0, 0], [c, 0], [t.b * Math.cos(rad(A)), t.b * Math.sin(rad(A))]])) && ++tries < 200);
@@ -309,7 +312,7 @@
       const L = opts[0];
       return { calc: false, parts: [
         { q: 'Can you construct a triangle with a base of 7 cm and angles of ' + D(x) + ' and ' + D(y) + ' at each end? Explain.', a: 'No: ' + D(x) + ' + ' + D(y) + ' = ' + D(x + y) + ', which is more than 180°, so the lines never meet.', w: ['The angles of a triangle add up to 180°.'] },
-        { q: 'Construct triangle PQR with PQ = ' + c + ' cm, angle P = ' + D(A) + ' and angle Q = ' + D(B) + '. Which side is the longest? Measure it.', a: L.n + ' ≈ ' + r1(L.v) + ' cm (accept ± 0.2 cm)', w: ['Angle R = 180° − ' + D(A) + ' − ' + D(B) + ' = ' + D(t.C), 'The longest side is opposite the biggest angle (' + D(L.ang) + ' at ' + L.at + '): ' + L.n] },
+        { q: 'Construct triangle PQR with PQ = ' + c + ' cm, angle P = ' + D(A) + ' and angle Q = ' + D(B) + '. Measure QR and PR. Which side is the longest?', a: 'QR ≈ ' + r1(t.a) + ' cm, PR ≈ ' + r1(t.b) + ' cm (accept ± 0.2 cm); the longest is ' + L.n, w: ['Draw PQ = ' + c + ' cm, measure ' + D(A) + ' at P and ' + D(B) + ' at Q, extend until the lines meet at R.', 'Measure QR and PR, and compare them with PQ = ' + c + ' cm: ' + L.n + ' is the longest.', 'Check: angle R = 180° − ' + D(A) + ' − ' + D(B) + ' = ' + D(t.C)] },
       ] };
     },
   });
@@ -335,7 +338,7 @@
       'Angles in a **quadrilateral** add up to **360°**.',
       'Write the rule, put in the numbers, then solve it line by line. Give a reason.',
     ],
-    example: { q: 'A quadrilateral has angles of 65°, 110°, 90° and a. Find a.', steps: ['65 + 110 + 90 + a = 360', '265 + a = 360', 'a = 360 − 265 = 95', 'Check: 65 + 110 + 90 + 95 = 360 ✓'], a: 'a = 95° (angles in a quadrilateral add up to 360°)' },
+    example: { q: 'A quadrilateral has angles of 65°, 110°, 90° and a. Find a.', steps: ['65 + 110 + 90 + a = 360', '265 + a = 360', 'Take 265 from both sides: a = 95', 'Check: 65 + 110 + 90 + 95 = 360 ✓'], a: 'a = 95° (angles in a quadrilateral add up to 360°)' },
     tips: ['Triangles add up to 180°; quadrilaterals add up to 360°. Do not mix them up.', 'Diagrams marked "not drawn accurately" must be **calculated**, not measured.'],
     support: (r) => {
       const x = r.int(25, 155), p = r.int(30, 80), q = r.int(30, 150 - p);
@@ -353,7 +356,7 @@
       const known = Q.As.filter((_, i) => i !== miss), ks = known.reduce((s, v) => s + v, 0);
       const top = 2 * r.int(10, 55), base = (180 - top) / 2;
       return { q: 'Not drawn accurately.', calc: false, parts: [
-        { q: 'Find the angle marked a in the quadrilateral.', a: 'a = ' + D(Q.As[miss]), w: ['Angles in a quadrilateral add up to 360°', known.join(' + ') + ' + a = 360', ks + ' + a = 360, so a = 360 − ' + ks + ' = ' + Q.As[miss]] },
+        { q: 'Find the angle marked a in the quadrilateral.', a: 'a = ' + D(Q.As[miss]), w: ['Angles in a quadrilateral add up to 360°', known.join(' + ') + ' + a = 360', ks + ' + a = 360', 'Take ' + ks + ' from both sides: a = ' + Q.As[miss]] },
         { q: 'An isosceles triangle has a top angle of ' + D(top) + '. The other two angles are equal. Find them.', a: D(base) + ' each', w: ['180 − ' + top + ' = ' + (180 - top), (180 - top) + ' ÷ 2 = ' + base] },
       ],
       diagram: { w: 46, h: 36, draw: (d) => { const T = fit([Q.P], 46, 36, 6); polyAngles(d, Q.P.map(T), lab4); } } };
@@ -425,7 +428,7 @@
       const t = r.int(60, 85), p = r.int(20, t - 20), xx = t - p, y = 180 - t;
       const kk = r.int(30, 150);
       return { q: 'Not drawn accurately.', calc: false, parts: [
-        { q: 'Two straight lines cross, and another line splits one of the angles. Find x and y. Give reasons.', a: 'x = ' + D(xx) + ', y = ' + D(y), w: ['Vertically opposite the ' + D(t) + ' angle is ' + D(t) + ', so x = ' + t + ' − ' + p + ' = ' + xx, 'y is on a straight line with ' + D(t) + ': y = 180 − ' + t + ' = ' + y] },
+        { q: 'Two straight lines cross, and another line splits one of the angles. Find x and y. Give reasons.', a: 'x = ' + D(xx) + ' (vertically opposite angles are equal, so x + ' + D(p) + ' = ' + D(t) + '); y = ' + D(y) + ' (angles on a straight line add up to 180°)', w: ['Vertically opposite the ' + D(t) + ' angle is ' + D(t) + ', so x = ' + t + ' − ' + p + ' = ' + xx, 'y is on a straight line with ' + D(t) + ': y = 180 − ' + t + ' = ' + y] },
         { q: 'Three angles meet at a point. One is a right angle and one is ' + D(kk) + '. Find the third angle.', a: D(360 - 90 - kk), w: ['360 − 90 − ' + kk + ' = ' + (360 - 90 - kk)] },
       ],
       diagram: { w: 46, h: 34, draw: (d) => {
@@ -433,7 +436,7 @@
         const P1 = at(V, t, L), P2 = at(V, 180 + t, L); d.line(P1[0], P1[1], P2[0], P2[1]);
         const R = at(V, p, 16); d.line(V[0], V[1], R[0], R[1]);
         mark(d, V, 0, p, D(p), { r: 3.4, dist: 9 }); mark(d, V, p, xx, 'x', { r: 2.6, dist: 7 });
-        mark(d, V, t, y, 'y', { r: 2.8 }); mark(d, V, 180, t, D(t), { r: 2.8 });
+        mark(d, V, t, y, 'y', { r: 2.8 }); mark(d, V, 180, t, D(t), { r: 2.8, wide: true });
       } } };
     },
   });

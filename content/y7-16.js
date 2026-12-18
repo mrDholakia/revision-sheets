@@ -15,6 +15,8 @@
   const dirWord = (op) => (op === '>' || op === '≥' ? 'right' : 'left');
 
   /** Number line from lo to hi, w mm wide. mark: { v, op } for x op v, or { a, aOp, b, bOp } for a aOp x bOp b. */
+  /** the drawing api moved down by dy mm (for a second number line in one diagram) */
+  const down = (d, dy) => ({ line: (x1, y1, x2, y2, o) => d.line(x1, y1 + dy, x2, y2 + dy, o), text: (t, x, y, o) => d.text(t, x, y + dy, o), circle: (x, y, rr, o) => d.circle(x, y + dy, rr, o), poly: (p, o) => d.poly(p.map(([x, y]) => [x, y + dy]), o) });
   function numberLine(d, w, lo, hi, mark) {
     const x0 = 4, x1 = w - 4, y = 9, cy = 4, step = (x1 - x0) / (hi - lo);
     const X = (v) => x0 + (v - lo) * step;
@@ -78,7 +80,7 @@
       'Same base only: a^m × a^n = a^{m+n} and a^m ÷ a^n = a^{m−n}.',
       'Power of a power: **multiply** the indices: (a^m)^n = a^{mn}.',
       'A number in front is raised to the power too: (2x^3)^2 = 2^2 × x^6 = 4x^6.',
-      'If the bases **and** the powers are different, you cannot combine them: 2^5 × 3^4 cannot be written as one power.',
+      'The rules only work for the **same base**: 2^3 × 3^2 cannot be written as one power.',
     ],
     example: { q: 'Simplify (3a^2b)^2 × 2ab ÷ 6a^3b^2', steps: ['(3a^2b)^2 = 9a^4b^2', '9a^4b^2 × 2ab = 18a^5b^3', '÷ 6a^3b^2:  18 ÷ 6 = 3,  a^{5 − 3} = a^2,  b^{3 − 2} = b'], a: '3a^2b' },
     tips: ['(2x^3)^2 is 4x^6, not 2x^6: square the 2 as well.', '(a^3)^4 = a^{12} (multiply) but a^3 × a^4 = a^7 (add).'],
@@ -191,11 +193,11 @@
     notes: [
       'Order: **expand** brackets → **collect** like terms on each side → **solve** with inverse operations.',
       'Get the letters on the side with the larger coefficient by subtracting the smaller letter term from both sides.',
-      'Lay out one step per line with the operation written at the side.',
+      'Lay out one step per line with the operation written under both sides.',
       '**Check** by substituting your answer into the original equation.',
     ],
     example: { q: 'Solve 3(2x + 1) − 2(x − 4) = 23', steps: ['Expand: 6x + 3 − 2x + 8 = 23', 'Collect: 4x + 11 = 23', '− 11:  4x = 12', '÷ 4:  x = 3', 'Check: 3 × 7 − 2 × (−1) = 21 + 2 = 23 ✓'], a: 'x = 3' },
-    tips: ['−3(x + 4) is −3x − 12: multiply both terms by −3.', 'Answers can be negative or fractions: x = −2 or x = {5|2} are fine.'],
+    tips: ['−3(x + 4) is −3x − 12: multiply both terms by −3.', 'Answers can be negative or fractions: x = −2 or x = {5|2} are fine.', 'With fractions, multiply every term by the LCM of the denominators first.'],
     support: (r) => {
       const x1 = r.int(2, 12), a = r.int(2, 9), bb = r.int(1, 15);
       let x2, a2, c2, b2, d2; do { x2 = r.int(2, 9); a2 = r.int(4, 9); c2 = r.int(1, a2 - 2); b2 = r.int(1, 9); d2 = (a2 - c2) * x2 - b2; } while (d2 < 1);
@@ -256,9 +258,10 @@
       return {
         parts: [
           { q: 'Write down the inequality shown on the number line, then list the integers that satisfy it.', a: n(lo) + ' ' + lop + ' x ' + hop + ' ' + n(hi) + ';  integers: ' + ints.join(', '), w: [n(lo) + ' is ' + (lop === '≤' ? 'included (filled circle)' : 'not included (open circle)') + ', ' + n(hi) + ' is ' + (hop === '≤' ? 'included (filled circle)' : 'not included (open circle)')] },
-          { q: 'Solve ' + a + 'x − ' + bb + ' ' + op + ' ' + term(c, 'x') + ' ' + sg(d) + '. Show your solution on a number line.', a: 'x ' + op + ' ' + n(k) + ' (' + circleWord(op) + ' circle at ' + n(k) + ', arrow to the ' + dirWord(op) + ')', w: ['− ' + term(c, 'x') + ':  ' + term(a - c, 'x') + ' − ' + bb + ' ' + op + ' ' + n(d), '+ ' + bb + ':  ' + term(a - c, 'x') + ' ' + op + ' ' + n(d + bb), ...(a - c > 1 ? ['÷ ' + (a - c) + ':  x ' + op + ' ' + n(k)] : [])] },
+          { q: 'Solve ' + a + 'x − ' + bb + ' ' + op + ' ' + term(c, 'x') + ' ' + sg(d) + '. Show your solution on the number line.', a: 'x ' + op + ' ' + n(k) + ' (' + circleWord(op) + ' circle at ' + n(k) + ', arrow to the ' + dirWord(op) + ')', w: ['− ' + term(c, 'x') + ':  ' + term(a - c, 'x') + ' − ' + bb + ' ' + op + ' ' + n(d), '+ ' + bb + ':  ' + term(a - c, 'x') + ' ' + op + ' ' + n(d + bb), ...(a - c > 1 ? ['÷ ' + (a - c) + ':  x ' + op + ' ' + n(k)] : [])] },
         ],
-        diagram: { w: 60, h: 14, draw: (dd) => numberLine(dd, 60, -5, 5, { a: lo, aOp: lop, b: hi, bOp: hop }) },
+        // a blank number line for (b), lower down so it sits beside part (b); its range holds k with room for the arrow
+        diagram: { w: 60, h: 44, draw: (dd) => { numberLine(dd, 60, -5, 5, { a: lo, aOp: lop, b: hi, bOp: hop }); dd.text('(b)', 1, 31, { size: 8, bold: true, align: 'left' }); numberLine(down(dd, 28), 60, k <= 2 ? -5 : 0, k <= 2 ? 5 : 10); } },
       };
     },
     extend: (r) => {

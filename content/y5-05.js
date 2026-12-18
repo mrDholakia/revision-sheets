@@ -161,13 +161,13 @@
       const PN = { 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon' };
       const nm = r.name();
       const claim = r.pick([
-        { q: nm + ' says a rectangle has 4 lines of symmetry, because the diagonals cut it in half. Is ' + nm + ' right? Explain.', a: 'No. A rectangle has 2 lines of symmetry. A diagonal makes two identical triangles, but they do not sit on top of each other when you fold.', w: ['Fold along a diagonal: the two triangles do not sit on top of each other.', 'Only the vertical and horizontal lines work: 2 lines.'] },
+        { q: nm + ' says a rectangle has 4 lines of symmetry, because the diagonals cut it in half. Is ' + nm + ' right? Explain.', a: 'No. A rectangle that is not a square has 2 lines of symmetry. A diagonal makes two identical triangles, but they do not sit on top of each other when you fold.', w: ['Fold along a diagonal: the two triangles do not sit on top of each other.', 'Only the vertical and horizontal lines work: 2 lines.'] },
         { q: nm + ' says every triangle has at least one line of symmetry. Is ' + nm + ' right? Explain.', a: 'No. A scalene triangle (all sides different) has no lines of symmetry.', w: ['Equilateral: 3 lines. Isosceles: 1 line.', 'Scalene: no fold makes the halves match, so 0 lines.'] },
         { q: nm + ' says a parallelogram has 2 lines of symmetry, like a rectangle. Is ' + nm + ' right? Explain.', a: 'No. A parallelogram (that is not a rectangle or rhombus) has 0 lines of symmetry.', w: ['Fold it down the middle: the slanted halves do not match.', 'Fold along a diagonal: they do not match either.'] },
         { q: nm + ' says a square has 2 lines of symmetry. Is ' + nm + ' right? Explain.', a: 'No. A square has 4 lines of symmetry: vertical, horizontal and both diagonals.', w: ['Vertical and horizontal: 2 lines.', 'The diagonals also work for a square: 2 more, so 4.'] },
       ]);
       return { calc: false, parts: [
-        { q: 'A regular polygon has ' + k + ' lines of symmetry. Each side is ' + s + ' cm long. Name the polygon and work out its perimeter.', a: 'Regular ' + PN[k] + ', perimeter ' + k * s + ' cm', w: ['Lines of symmetry = number of sides, so it has ' + k + ' sides: ' + (k === 8 ? 'an ' : 'a ') + PN[k] + '.', 'Perimeter = ' + k + ' × ' + s + ' = ' + k * s + ' cm'] },
+        { q: 'A regular polygon has ' + k + ' lines of symmetry. Each side is ' + s + ' cm long. How many sides does it have? Work out its perimeter.', a: k + ' sides (a regular ' + PN[k] + '), perimeter ' + k * s + ' cm', w: ['Lines of symmetry = number of sides, so it has ' + k + ' sides: ' + (k === 8 ? 'an ' : 'a ') + PN[k] + '.', 'Perimeter = ' + k + ' × ' + s + ' = ' + k * s + ' cm'] },
         claim,
       ] };
     },
@@ -241,7 +241,7 @@
       const m = vert ? { t: 'x', v: c } : { t: 'y', v: c };
       const img = refl(Q, m);
       return { calc: false, parts: [
-        { q: 'Point A ' + co(P) + ' is reflected in a mirror line. Its image is A′ ' + co(P2) + '. Describe the mirror line.', a: (vert ? 'A vertical line through ' + c + ' on the x-axis' : 'A horizontal line through ' + c + ' on the y-axis'),
+        { q: 'Point A ' + co(P) + ' is reflected in a mirror line. Its image is A′ ' + co(P2) + '. Describe the mirror line.', a: (vert ? 'A vertical line through ' + c + ' on the x-axis (x = ' + c + ')' : 'A horizontal line through ' + c + ' on the y-axis (y = ' + c + ')'),
           w: [(vert ? 'Only x changes, so the line is vertical.' : 'Only y changes, so the line is horizontal.'), 'The line is halfway: the gap is ' + (b - a) + ', half is ' + (b - a) / 2 + ', and ' + a + ' + ' + (b - a) / 2 + ' = ' + c] },
         { q: 'Point B ' + co(Q) + ' is reflected in the same mirror line. Find the coordinates of its image.', a: co(img), w: [reflWork(Q, m)] },
       ] };
@@ -282,7 +282,7 @@
         { q: 'Name a quadrilateral with 2 lines of symmetry and order 2. Give two answers.', a: 'A rectangle and a rhombus', w: ['Rectangle: vertical and horizontal lines, fits after a half turn.', 'Rhombus: both diagonals, fits after a half turn.'] },
       ]);
       return { calc: false, parts: [
-        { q: 'A regular polygon fits onto itself every ' + 360 / k + '° as it turns. Name the polygon and write how many lines of symmetry it has.', a: 'Regular ' + PN[k] + '; ' + k + ' lines of symmetry', w: ['Order = 360 ÷ ' + 360 / k + ' = ' + k, 'Regular polygon: order = number of sides = ' + k + ', so it is ' + (k === 8 ? 'an ' : 'a ') + PN[k] + '.', 'Lines of symmetry = number of sides = ' + k] },
+        { q: 'A regular polygon fits onto itself every ' + 360 / k + '° as it turns. How many sides does it have, and how many lines of symmetry?', a: k + ' sides (a regular ' + PN[k] + '); ' + k + ' lines of symmetry', w: ['Order = 360 ÷ ' + 360 / k + ' = ' + k, 'Regular polygon: order = number of sides = ' + k + ', so it is ' + (k === 8 ? 'an ' : 'a ') + PN[k] + '.', 'Lines of symmetry = number of sides = ' + k] },
         ask,
       ] };
     },
@@ -447,7 +447,7 @@
       const tri = [[x0, y0], [x0 + wd, y0], [x1, y0 + ht]].map(sw), m0 = { t: vert ? 'x' : 'y', v: mv0 };
       const img = tri.map((q) => refl(q, m0));
       const work0 = (q) => ((vert ? q[0] : q[1]) === mv0 ? co(q) + ' is on the mirror line, so it stays where it is' : reflWork(q, m0));
-      const p = [r.int(1, 4), r.int(5, 8)], v = r.int(5, 7), k = r.int(Math.ceil(p[1] / 2), p[1] - 1);
+      const v = r.int(5, 7), p = [r.int(Math.max(1, 2 * v - 10), 4), r.int(5, 8)], k = r.int(Math.ceil(p[1] / 2), p[1] - 1);
       const p1 = [2 * v - p[0], p[1]], p2 = [p1[0], 2 * k - p1[1]];
       return { calc: false, parts: [
         { q: 'A triangle has corners ' + coList(tri) + '. ' + lineName(m0).replace(/^a/, 'A') + ' passes through the triangle. Reflect the triangle in this line. Give the new corners.', a: coList(img), w: tri.map(work0) },

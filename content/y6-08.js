@@ -17,7 +17,7 @@
       'Check by substituting your answer into the **original** equation.',
     ],
     example: { q: 'Solve 4(n + 5) = 36', steps: ['÷ 4 both sides (divide first):  n + 5 = 9', '− 5 both sides:  n = 4', 'Check: 4 × (4 + 5) = 4 × 9 = 36 ✓'], a: 'n = 4' },
-    tips: ['Undo the + or − before the × or ÷: for 4n + 7 = 31, subtract 7 first (4n = 24), then divide by 4.', 'Write the operation for both sides on each line, e.g. − 7   − 7.'],
+    tips: ['Undo the + or − before the × or ÷: for 4n + 7 = 31, subtract 7 first (4n = 24), then divide by 4.', 'Write what you do to both sides on each line, e.g. “− 7 both sides”.', 'Letter on both sides? Take away the smaller letter term: 3x + 12 = x + 20 → 2x + 12 = 20.'],
     support: (r) => {
       const a = r.int(3, 15), x1 = r.int(4, 20), k = r.int(2, 9), x2 = r.int(2, 12), m = r.int(2, 6), c = r.int(1, 12), x3 = r.int(2, 10);
       return { calc: false, q: 'Solve', parts: [
@@ -115,7 +115,7 @@
       const M = a * r.int(10, 20) + c;
       return { calc: false, parts: [
         { q: 'Find the nth term of ' + t.join(', ') + ', …', a: nthDown(-d, c0), w: ['Difference = ' + n(-d) + ', so ' + n(-d) + 'n', 'One before: ' + first + ' + ' + d + ' = ' + c0, 'nth term = ' + nthDown(-d, c0)] },
-        { q: 'The nth term of a sequence is ' + nth(a, c) + '. Is ' + N + ' in the sequence? Is ' + M + '? Explain.', a: N + ': no.  ' + M + ': yes, it is term number ' + (M - c) / a, w: [nth(a, c) + ' = ' + N + ' gives ' + a + 'n = ' + (N - c) + ', which is not a multiple of ' + a, nth(a, c) + ' = ' + M + ' gives ' + a + 'n = ' + (M - c) + ', so n = ' + (M - c) / a] },
+        { q: 'The nth term of a sequence is ' + nth(a, c) + '. Is ' + N + ' in the sequence? Is ' + M + '? Explain.', a: N + ': no, ' + a + 'n = ' + (N - c) + ' but ' + (N - c) + ' is not a multiple of ' + a + '.  ' + M + ': yes, ' + a + 'n = ' + (M - c) + ', so it is term number ' + (M - c) / a, w: [nth(a, c) + ' = ' + N + ' gives ' + a + 'n = ' + (N - c) + ', which is not a multiple of ' + a, nth(a, c) + ' = ' + M + ' gives ' + a + 'n = ' + (M - c) + ', so n = ' + (M - c) / a] },
       ] };
     },
   });

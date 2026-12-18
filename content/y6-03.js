@@ -75,10 +75,12 @@
       const W = r.int(5, 15), A = nz10(r, 101, W * 100 - 150);
       const B = nz10(r, 1101, 6999), C = nz10(r, 11, 89);
       const E = nz10(r, 51, 99), G = nz10(r, 1001, E * 100 - 1200);
-      return { calc: false, q: 'Work out', parts: [
+      // two parts, so each has room for the written column method
+      const add = { q: fd(B, 3) + ' + ' + fd(C, 1), a: fd(B + C * 100, 3), w: ['Write ' + fd(C, 1) + ' as ' + fd(C * 100, 3), fd(B, 3) + ' + ' + fd(C * 100, 3) + ' = ' + fd(B + C * 100, 3)] };
+      const sub = { q: fd(E, 1) + ' − ' + fd(G, 3), a: fd(E * 100 - G, 3), w: ['Write ' + fd(E, 1) + ' as ' + fd(E * 100, 3), fd(E * 100, 3) + ' − ' + fd(G, 3) + ' = ' + fd(E * 100 - G, 3)] };
+      return { calc: false, q: 'Work out. Use the written column method.', parts: [
         { q: W + ' − ' + fd(A, 2), a: fd(W * 100 - A, 2), w: ['Write ' + W + ' as ' + W + '.00', W + '.00 − ' + fd(A, 2) + ' = ' + fd(W * 100 - A, 2)] },
-        { q: fd(B, 3) + ' + ' + fd(C, 1), a: fd(B + C * 100, 3), w: ['Write ' + fd(C, 1) + ' as ' + fd(C * 100, 3), fd(B, 3) + ' + ' + fd(C * 100, 3) + ' = ' + fd(B + C * 100, 3)] },
-        { q: fd(E, 1) + ' − ' + fd(G, 3), a: fd(E * 100 - G, 3), w: ['Write ' + fd(E, 1) + ' as ' + fd(E * 100, 3), fd(E * 100, 3) + ' − ' + fd(G, 3) + ' = ' + fd(E * 100 - G, 3)] },
+        r.chance(0.5) ? add : sub,
       ] };
     },
     extend: (r) => {
@@ -120,10 +122,13 @@
       const L = nz10(r, 21, 69), W = nz10(r, 12, 39), P = r.int(11, 49), w = nz10(r, 12, 39);
       const t = (v) => (fd(v, 2) === dn(v, 2) ? fd(v, 2) : fd(v, 2) + ' = ' + dn(v, 2));
       const z = r.int(2, 9), y = r.int(2, 9);
+      // two parts, so the second has room for the lattice method
+      const rect = { q: 'A rectangle is ' + fd(L, 1) + ' m long and ' + fd(W, 1) + ' m wide. Work out its area.', a: dn(L * W, 2) + ' m^2', w: ['Area = length × width = ' + fd(L, 1) + ' × ' + fd(W, 1), L + ' × ' + W + ' = ' + L * W + ',  2 d.p. → ' + t(L * W)] };
+      const nm = r.name();
+      const apples = { q: 'Apples cost £' + fd(P * 10, 2) + ' per kg. ' + nm + ' buys ' + fd(w, 1) + ' kg. How much does that cost?', a: '£' + fd(P * w, 2), w: [fd(P, 1) + ' × ' + fd(w, 1) + ':  ' + P + ' × ' + w + ' = ' + P * w, '2 d.p. → £' + fd(P * w, 2)] };
       return { calc: false, parts: [
         { q: 'Work out 0.0' + z + ' × 0.' + y, a: dn(z * y, 3), w: [z + ' × ' + y + ' = ' + z * y + ',  2 + 1 = 3 d.p. in the question → ' + fd(z * y, 3)] },
-        { q: 'A rectangle is ' + fd(L, 1) + ' m long and ' + fd(W, 1) + ' m wide. Work out its area.', a: dn(L * W, 2) + ' m^2', w: ['Area = length × width = ' + fd(L, 1) + ' × ' + fd(W, 1), L + ' × ' + W + ' = ' + L * W + ',  2 d.p. → ' + t(L * W)] },
-        { q: 'Apples cost £' + fd(P * 10, 2) + ' per kg. ' + r.name() + ' buys ' + fd(w, 1) + ' kg. How much does that cost?', a: '£' + fd(P * w, 2), w: [fd(P, 1) + ' × ' + fd(w, 1) + ':  ' + P + ' × ' + w + ' = ' + P * w, '2 d.p. → £' + fd(P * w, 2)] },
+        r.chance(0.5) ? rect : apples,
       ] };
     },
   });
@@ -162,8 +167,9 @@
       let claim; do { claim = q + r.pick([-1, 0, 1]); } while (claim % 10 === 0);
       const right = claim === q;
       let D, qq, t2 = 0; do { D = r.int(11, 15); qq = nz10(r, 21, 69); } while ((qq * D) % 10 === 0 && ++t2 < 200);
+      // long division needs a whole question's space; otherwise two shorter parts
+      if (r.chance(0.5)) return { calc: false, q: 'Use long division to work out ' + dn(qq * D, 1) + ' ÷ ' + D + '. Then check your answer by multiplying.', a: dn(qq, 1), w: ['Estimate: ' + Math.round(qq / 10) * D + ' ÷ ' + D + ' = ' + Math.round(qq / 10), 'Long division with the point lined up: ' + dn(qq * D, 1) + ' ÷ ' + D + ' = ' + dn(qq, 1), 'Check: ' + dn(qq, 1) + ' × ' + D + ' = ' + dn(qq * D, 1)] };
       return { calc: false, parts: [
-        { q: 'Use long division to work out ' + dn(qq * D, 1) + ' ÷ ' + D, a: dn(qq, 1), w: ['Estimate: ' + Math.round(qq / 10) * D + ' ÷ ' + D + ' = ' + Math.round(qq / 10), 'Long division with the point lined up: ' + dn(qq * D, 1) + ' ÷ ' + D + ' = ' + dn(qq, 1), 'Check: ' + dn(qq, 1) + ' × ' + D + ' = ' + dn(qq * D, 1)] },
         { q: 'A plank ' + fd(L, 1) + ' m long is cut into 8 equal pieces. How long is each piece? Give your answer in metres and in centimetres.', a: n(piece / 100) + ' m = ' + n(piece) + ' cm', w: [fd(L, 1) + ' ÷ 8: write ' + fd(L, 1) + ' as ' + fd(L * 100, 3), fd(L * 100, 3) + ' ÷ 8 = ' + n(piece / 100) + ' m', n(piece / 100) + ' × 100 = ' + n(piece) + ' cm'] },
         { q: nm + ' says ' + dn(q * d, 1) + ' ÷ ' + d + ' = ' + fd(claim, 1) + '. Use multiplication to check. Is ' + nm + ' right?', a: right ? 'Yes: ' + fd(claim, 1) + ' × ' + d + ' = ' + dn(q * d, 1) : 'No: ' + fd(claim, 1) + ' × ' + d + ' = ' + dn(claim * d, 1) + '. The answer is ' + fd(q, 1), w: [fd(claim, 1) + ' × ' + d + ' = ' + dn(claim * d, 1), right ? 'This matches, so the division is right.' : dn(q * d, 1) + ' ÷ ' + d + ' = ' + fd(q, 1)] },
       ] };
@@ -179,7 +185,7 @@
       'In real life, think about the question: you **round up** for coaches or boxes needed, and **round down** for full boxes or how many you can afford.',
     ],
     example: { q: '115 pupils go on a trip. Each coach has 52 seats. How many coaches are needed?', steps: ['115 ÷ 52 = 2.21…, which would normally round to 2', 'But 2 coaches seat only 2 × 52 = 104, leaving 11 pupils behind', 'So round **up**: a 3rd coach is needed'], a: '3 coaches' },
-    tips: ['Decimal places and significant figures are different: 0.507 to 1 d.p. is 0.5, but to 2 s.f. it is 0.51.', '2.2 coaches is not a sensible answer. Always answer in context.'],
+    tips: ['Decimal places and significant figures are different: 0.507 to 1 d.p. is 0.5, but to 2 s.f. it is 0.51.', '2.2 coaches is not a sensible answer. Always answer in context.', 'Smallest that rounds to 6.5 (1 d.p.) is 6.45; largest with 2 d.p. is 6.54 (6.55 rounds up).'],
     support: (r) => {
       const A = nz10(r, 101, 999), B = nz10(r, 1001, 9999);
       const C3 = nz10(r, 1001, 9899), RA = rnd(A, 2, 1), RB = rnd(B, 3, 2), RC = rnd(C3, 3, 1);
@@ -222,12 +228,12 @@
     support: (r) => {
       const list = [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [3, 10], [7, 10], [9, 10], [17, 100], [9, 100]];
       const pk = r.shuffle(list).slice(0, 3);
-      const L = ['(a) ', '(b) ', '(c) '];
-      return { calc: false, q: 'Write each fraction as a decimal.\n' + pk.map(([a, d], i) => L[i] + '{' + a + '|' + d + '}').join('          '), a: pk.map(([a, d], i) => L[i] + n(a / d)).join('   '), w: pk.map(([a, d], i) => L[i] + a + ' ÷ ' + d + ' = ' + n(a / d)) };
+      const L = ['(a) ', '(b) ', '(c) '], LB = L.map((x) => '**' + x.trim() + '** ');
+      return { calc: false, q: 'Write each fraction as a decimal.\n' + pk.map(([a, d], i) => LB[i] + '{' + a + '|' + d + '}').join('          '), a: pk.map(([a, d], i) => L[i] + n(a / d)).join('   '), w: pk.map(([a, d], i) => L[i] + a + ' ÷ ' + d + ' = ' + n(a / d)) };
     },
     core: (r) => {
       const k = r.pick([1, 3, 5, 7]), m = r.pick([3, 7, 8, 9, 11, 12]), j = r.pick([5, 7, 9, 11, 13, 15]);
-      return { calc: false, q: 'Write each fraction as a decimal.\n(a) {' + k + '|8}          (b) {' + m + '|25}          (c) {' + j + '|4}', a: '(a) ' + n(k / 8) + '   (b) ' + n(m / 25) + '   (c) ' + n(j / 4), w: [
+      return { calc: false, q: 'Write each fraction as a decimal.\n**(a)** {' + k + '|8}          **(b)** {' + m + '|25}          **(c)** {' + j + '|4}', a: '(a) ' + n(k / 8) + '   (b) ' + n(m / 25) + '   (c) ' + n(j / 4), w: [
         '(a) × 125 top and bottom: {' + k * 125 + '|1000} = ' + n(k / 8),
         '(b) × 4 top and bottom: {' + m * 4 + '|100} = ' + n(m / 25),
         '(c) ' + j + ' ÷ 4 = ' + Math.floor(j / 4) + ' r ' + (j % 4) + ', and {' + (j % 4) + '|4} = ' + n((j % 4) / 4) + ', so ' + n(j / 4),

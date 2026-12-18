@@ -125,23 +125,23 @@
     ['An equilateral triangle is also isosceles.', 'True: it has at least two equal sides.'],
     ['A triangle can have two right angles.', 'False: 90° + 90° = 180°, leaving 0° for the third angle.'],
     ['The diagonals of every rectangle cross at right angles.', 'False: that only happens when the rectangle is a square.'],
-    ['A kite has exactly one line of symmetry.', 'True (unless it is a rhombus): the line through the corners where the equal sides meet.'],
-    ['A parallelogram has a line of symmetry.', 'False: a parallelogram that is not a rectangle or rhombus has no lines of symmetry.'],
+    ['A kite that is not a rhombus has exactly one line of symmetry.', 'True: the line through the corners where the equal sides meet.'],
+    ['Every parallelogram has a line of symmetry.', 'False: a parallelogram that is not a rectangle or rhombus has no lines of symmetry.'],
     ['The diagonals of every rhombus cross at right angles.', 'True: each diagonal is a line of symmetry, so they meet at 90°.'],
-    ['The diagonals of every rectangle are equal in length.', 'True: a rectangle has two lines of symmetry, and each one swaps the two diagonals.'],
+    ['The diagonals of every rectangle are equal in length.', 'True, e.g. each diagonal makes a right-angled triangle with the same two sides of the rectangle (or: a line of symmetry swaps them).'],
     ['The diagonals of every parallelogram are equal in length.', 'False: they are only equal when the parallelogram is a rectangle.'],
   ];
   topic('7.11.01', {
     title: 'Properties of triangles and quadrilaterals',
     notes: [
-      'Equilateral: 3 equal sides, all angles 60°. Isosceles: 2 equal sides and 2 equal angles. Scalene: no equal sides. Right-angled: one angle of 90°.',
-      'Square: 4 equal sides, 4 right angles (4 lines of symmetry). Rectangle: opposite sides equal, 4 right angles (2 lines).',
-      'Rhombus: 4 equal sides, diagonals cross at right angles (2 lines). Parallelogram: opposite sides equal and parallel (0 lines).',
-      'Kite: 2 pairs of equal adjacent sides (1 line). Trapezium: exactly one pair of parallel sides.',
-      'A square is also a rectangle and a rhombus, because it has all their properties.',
+      'Equilateral: 3 equal sides, all angles 60° (3\u00a0lines of symmetry). Isosceles: **at least** 2 equal sides and 2 equal angles (at\u00a0least\u00a01\u00a0line). Scalene: no equal sides. Right-angled: one angle of 90°.',
+      'Square: 4 equal sides, 4 right angles, diagonals equal, cross at 90° (4\u00a0lines). Rectangle: opposite sides equal, 4 right angles, diagonals equal (2\u00a0lines).',
+      'Rhombus: 4 equal sides, diagonals cross at 90° (2\u00a0lines). Parallelogram: opposite sides equal and parallel (0\u00a0lines).',
+      'Kite: 2 pairs of equal adjacent sides (1\u00a0line). Trapezium: exactly one pair of parallel sides.',
+      'A square is also a rectangle and a rhombus.',
     ],
     example: { q: 'A quadrilateral has four equal sides, no right angles, and diagonals that cut each other in half at right angles. Name it.', steps: ['Four equal sides: a square or a rhombus.', 'No right angles, so it is not a square.'], a: 'a rhombus' },
-    tips: ['In an isosceles triangle the two equal angles are at the ends of the third side.', 'If you know one angle of an isosceles triangle, check whether it is the top angle or a base angle.'],
+    tips: ['In an isosceles triangle the two equal angles are at the ends of the third side.', 'Given one angle of an isosceles triangle, check: is it the top angle or a base angle?'],
     support: (r) => {
       const sh = r.shuffle(DESCR), items = [sh[0], sh.find((it) => it[1] !== sh[0][1])];
       return { q: 'Name each shape.', calc: false, parts: items.map(([q, a]) => ({ q, a })) };
@@ -225,7 +225,7 @@
           diagram: { w: 66, h: 32, draw: (d) => { quadDraw(d, P1, ord.map((v) => v[1]), 0, 0, 33, 32); quadDraw(d, P2, L2, 35, 2, 31, 28); } },
           parts: [
             { q: 'Work out angle x. Give a reason.', a: 'x = ' + D(qd) + ' (angles in a quadrilateral add up to 360°)', w: [D(qa) + ' + ' + D(qb) + ' + ' + D(qc) + ' = ' + D(qa + qb + qc), '360° − ' + D(qa + qb + qc) + ' = ' + D(qd)] },
-            { q: 'Work out angle y.', a: 'y = ' + D(yv), w: ['The square corners are right angles','90° + 90° + ' + D(given) + ' = ' + D(180 + given), '360° − ' + D(180 + given) + ' = ' + D(yv)] },
+            { q: 'Work out angle y.', a: 'y = ' + D(yv), w: ['The angles marked with a small square are right angles','90° + 90° + ' + D(given) + ' = ' + D(180 + given), '360° − ' + D(180 + given) + ' = ' + D(yv)] },
           ] };
       }
       const th = r.int(38, 78), rel = r.pick(['corresponding', 'alternate', 'co-interior']);
@@ -343,26 +343,27 @@
       a: 'a = 72°, b = 54°',
     },
     tips: ['Divide 360°, not 180°, by the number of sides.', 'The triangles are isosceles because the centre is the same distance from every vertex.'],
+    // the pentagon is the worked example; support, core and extend use different polygons so a sheet never repeats one
     support: (r) => {
-      const [a, b] = r.shuffle([5, 6, 8, 9, 10, 12]);
+      const [a, b] = r.shuffle([10, 12, 15, 18, 20]);
       return { q: 'Work out the angle at the centre of a', calc: false, parts: [
         { q: poly(a) + '.', a: D(ext(a)), w: ['360° ÷ ' + a + ' = ' + D(ext(a))] },
         { q: poly(b) + '.', a: D(ext(b)), w: ['360° ÷ ' + b + ' = ' + D(ext(b))] },
       ] };
     },
     core: (r) => {
-      const k = r.pick([5, 6, 8, 9, 10, 12]), c = ext(k), b = (180 - c) / 2;
+      const k = r.pick([6, 8, 9]), c = ext(k), b = (180 - c) / 2;
       return {
         q: 'The diagram shows a ' + poly(k) + ' with centre O. Not drawn accurately.', calc: false,
         diagram: { w: 40, h: 38, draw: (d) => { centreDiagram(d, k, 40, 38, 'a', 'b'); } },
         parts: [
           { q: 'Work out angle a.', a: 'a = ' + D(c), w: ['Angle at the centre = 360° ÷ ' + k + ' = ' + D(c)] },
-          { q: 'Work out angle b. Give a reason.', a: 'b = ' + D(b), w: ['The triangle is isosceles, so the base angles are equal', '(180° − ' + D(c) + ') ÷ 2 = ' + D(b)] },
+          { q: 'Work out angle b. Give a reason.', a: 'b = ' + D(b) + ' (the triangle is isosceles, so the base angles are equal)', w: ['The triangle is isosceles, so the base angles are equal', '(180° − ' + D(c) + ') ÷ 2 = ' + D(b)] },
         ],
       };
     },
     extend: (r) => {
-      const c = r.pick([72, 60, 45, 40, 36, 30, 24, 20]), k = 360 / c;
+      const c = r.pick([36, 30, 24, 20]), k = 360 / c;
       return { calc: false, parts: [
         { q: 'The angle at the centre of a regular polygon is ' + D(c) + '. How many sides does it have?', a: String(k), w: ['n = 360° ÷ ' + D(c) + ' = ' + k] },
         { q: 'Use the isosceles triangles to work out the interior angle of this polygon.', a: D(180 - c), w: ['Base angles = (180° − ' + D(c) + ') ÷ 2 = ' + D((180 - c) / 2), 'Interior angle = 2 × ' + D((180 - c) / 2) + ' = ' + D(180 - c)] },
@@ -385,14 +386,14 @@
     },
     tips: ['Find the exterior angle first: it is much easier.', 'Check: the interior angle of a regular polygon is less than 180°, and bigger when there are more sides.'],
     support: (r) => {
-      const [a, b] = r.shuffle([5, 6, 8, 9, 10, 12]);
+      const [a, b] = r.shuffle([5, 6, 8, 9, 12]); // not the decagon of the worked example
       return { q: 'Work out the size of each interior angle of a', calc: false, parts: [
         { q: poly(a) + '.', a: D(intr(a)), w: ['Exterior = 360° ÷ ' + a + ' = ' + D(ext(a)), 'Interior = 180° − ' + D(ext(a)) + ' = ' + D(intr(a))] },
         { q: poly(b) + '.', a: D(intr(b)), w: ['Exterior = 360° ÷ ' + b + ' = ' + D(ext(b)), 'Interior = 180° − ' + D(ext(b)) + ' = ' + D(intr(b))] },
       ] };
     },
     core: (r) => {
-      const a = r.pick([15, 18, 20, 24, 30, 36]), b = r.pick([8, 9, 10, 12, 20, 24].filter((v) => v !== a));
+      const a = r.pick([15, 18, 20, 24, 30, 36]), b = r.pick([8, 9, 12, 20, 24].filter((v) => v !== a));
       return { calc: false, parts: [
         { q: 'A regular polygon has ' + a + ' sides. Work out the size of each interior angle.', a: D(intr(a)), w: ['Exterior = 360° ÷ ' + a + ' = ' + D(ext(a)), 'Interior = 180° − ' + D(ext(a)) + ' = ' + D(intr(a))] },
         { q: 'Each interior angle of a regular polygon is ' + D(intr(b)) + '. How many sides does it have?', a: String(b), w: ['Exterior = 180° − ' + D(intr(b)) + ' = ' + D(ext(b)), 'n = 360° ÷ ' + D(ext(b)) + ' = ' + b] },
@@ -410,7 +411,7 @@
         } },
         parts: [
           { q: 'Work out the interior angle ABC.', a: D(i), w: ['Exterior = 360° ÷ ' + k + ' = ' + D(ext(k)), '180° − ' + D(ext(k)) + ' = ' + D(i)] },
-          { q: 'Work out angle x. Give reasons.', a: 'x = ' + D(x), w: ['AB = BC (regular polygon), so triangle ABC is isosceles', '(180° − ' + D(i) + ') ÷ 2 = ' + D(x) + ' (angles in a triangle add up to 180°)'] },
+          { q: 'Work out angle x. Give reasons.', a: 'x = ' + D(x) + ' (AB = BC, so triangle ABC is isosceles; angles in a triangle add up to 180°)', w: ['AB = BC (regular polygon), so triangle ABC is isosceles', '(180° − ' + D(i) + ') ÷ 2 = ' + D(x) + ' (angles in a triangle add up to 180°)'] },
         ],
       };
     },
@@ -500,17 +501,18 @@
     },
     tips: ['Do not mix interior and exterior angles in the same working.', 'Check: the gap angle in the diagram should look the right size.'],
     support: (r) => {
-      const [k1, k2] = r.pick(PAIRS), a = 360 - intr(k1) - intr(k2);
+      const [k1, k2] = r.pick(PAIRS.filter(([p, q]) => p !== 6 || q !== 4)), a = 360 - intr(k1) - intr(k2); // not the worked example
       return {
-        q: 'Two regular polygons meet at a point. Their interior angles are shown. Not drawn accurately. Find angle a. Give a reason.', calc: false,
+        q: 'Two regular polygons share an edge. Their interior angles are shown. Not drawn accurately. Find angle a. Give a reason.', calc: false,
         diagram: { w: 56, h: 38, draw: (d) => sharedEdge(d, k1, k2, 56, 38, { inner: true }) },
         a: 'a = ' + D(a) + ' (angles around a point add up to 360°)', w: ['360° − ' + D(intr(k1)) + ' − ' + D(intr(k2)) + ' = ' + D(a)],
       };
     },
     core: (r) => {
-      const [k1, k2] = r.pick(PAIRS.filter(([p, q]) => p !== 3 || q !== 4)), a = 360 - intr(k1) - intr(k2);
+      const [k1, k2] = r.pick(PAIRS.filter(([p, q]) => (p !== 3 || q !== 4) && (p !== 6 || q !== 4))), a = 360 - intr(k1) - intr(k2);
+      const two = { 4: 'two squares', 5: 'two regular pentagons', 6: 'two regular hexagons', 8: 'two regular octagons' };
       return {
-        q: 'The diagram shows ' + nm(k1) + ' and ' + nm(k2) + ' sharing an edge. Not drawn accurately.', calc: false,
+        q: 'The diagram shows ' + (k1 === k2 ? two[k1] : nm(k1) + ' and ' + nm(k2)) + ' sharing an edge. Not drawn accurately.', calc: false,
         diagram: { w: 56, h: 38, draw: (d) => sharedEdge(d, k1, k2, 56, 38) },
         parts: [
           { q: 'Work out the interior angle of each polygon.', a: D(intr(k1)) + ' and ' + D(intr(k2)), w: ['180° − 360° ÷ ' + k1 + ' = ' + D(intr(k1)), '180° − 360° ÷ ' + k2 + ' = ' + D(intr(k2))] },

@@ -145,7 +145,7 @@
     core: (r) => {
       let a, b, est, step, ex;
       do { a = r.int(2, 9) * 100 + r.int(-12, 12); b = r.int(2, 9) * 10 + r.nz(-2, 2); est = r100(a) * r10(b); step = est >= 20000 ? 5000 : 2000; ex = a * b; } while (Math.abs(ex - est) >= step / 2 || est - step <= 0);
-      const p = r.int(31, 79), q = r.int(31, 79), wrong = p * q * 10, nm = r.name();
+      const p = r.not(31, 79, [40, 50, 60, 70]), q = r.not(31, 79, [40, 50, 60, 70]), wrong = p * q * 10, nm = r.name();
       return { calc: false, parts: [
         { q: 'Without working it out exactly, is ' + a + ' × ' + b + ' closest to ' + c(est - step) + ', ' + c(est) + ' or ' + c(est + step) + '?', a: c(est), w: [a + ' ≈ ' + r100(a) + ' and ' + b + ' ≈ ' + r10(b), r100(a) + ' × ' + r10(b) + ' = ' + c(est)] },
         { q: nm + ' says ' + p + ' × ' + q + ' = ' + c(wrong) + '. Use an estimate to show this is wrong.', a: 'Estimate ' + c(r10(p) * r10(q)) + ', so ' + c(wrong) + ' is about 10 times too big (it is ' + c(p * q) + ').', w: [r10(p) + ' × ' + r10(q) + ' = ' + c(r10(p) * r10(q))] },
@@ -197,7 +197,7 @@
       const v = r.int(2000, 6000);
       return { calc: false, q: 'Three towns have ' + towns.map((x) => c(x[1]) + ' (' + x[0] + ')').join(', ') + ' people.', parts: [
         { q: 'How many more people live in the two smaller towns together than in the largest town?', a: c(t1 + t2 - t3), w: ['Two smaller: ' + c(t1) + ' + ' + c(t2) + ' = ' + c(t1 + t2), c(t1 + t2) + ' − ' + c(t3) + ' = ' + c(t1 + t2 - t3)] },
-        { q: c(v) + ' people move out of Carwell. How many people now live in the three towns altogether?', a: c(t1 + t2 + t3 - v), w: ['All three: ' + c(t1 + t2) + ' + ' + c(t3) + ' = ' + c(t1 + t2 + t3), c(t1 + t2 + t3) + ' − ' + c(v) + ' = ' + c(t1 + t2 + t3 - v)] },
+        { q: 'Then ' + c(v) + ' people leave Carwell. How many live in the three towns now?', a: c(t1 + t2 + t3 - v), w: ['All three: ' + c(t1 + t2) + ' + ' + c(t3) + ' = ' + c(t1 + t2 + t3), c(t1 + t2 + t3) + ' − ' + c(v) + ' = ' + c(t1 + t2 + t3 - v)] },
       ] };
     },
   });
@@ -214,24 +214,38 @@
     tips: ['Long multiplication: put the **placeholder 0** on the tens row first.', 'Lattice: write 0 above the diagonal if the product is less than 10.'],
     support: (r) => {
       const a = r.int(112, 899), m = r.int(3, 9), b = r.int(1102, 4899), n = r.int(3, 9);
-      const part = (x, k) => { const out = []; for (const p of [1000, 100, 10, 1]) { const dg = Math.floor(x / p) % 10; if (dg && x >= p) out.push(c(dg * p * k)); } return out.join(' + '); };
+      /* short multiplication, units first, carrying: '6 × 7 = 42, write 2 carry 4' */
+      const short = (x, k) => {
+        const ds = String(x).split('').map(Number).reverse(), out = [];
+        let carry = 0;
+        ds.forEach((dg, i) => {
+          const v = dg * k + carry, last = i === ds.length - 1;
+          out.push(dg + ' × ' + k + (carry ? ' + ' + carry : '') + ' = ' + v + (last ? ', write ' + v : v >= 10 ? ', write ' + (v % 10) + ' carry ' + Math.floor(v / 10) : ', write ' + v));
+          carry = Math.floor(v / 10);
+        });
+        return [out.join('; ')];
+      };
       return { calc: false, parts: [
-        { q: 'Work out ' + a + ' × ' + m, a: c(a * m), w: [part(a, m) + ' = ' + c(a * m)] },
-        { q: 'Work out ' + c(b) + ' × ' + n, a: c(b * n), w: [part(b, n) + ' = ' + c(b * n)] },
+        { q: 'Work out ' + a + ' × ' + m, a: c(a * m), w: short(a, m) },
+        { q: 'Work out ' + c(b) + ' × ' + n, a: c(b * n), w: short(b, n) },
       ] };
     },
     core: (r) => {
       const a = r.int(123, 899), t = r.int(1, 8), u = r.int(2, 9), b = t * 10 + u;
-      return { calc: false, q: 'Work out ' + a + ' × ' + b + '. Use the lattice method or long multiplication.', a: c(a * b), w: ['Estimate: ' + r1(a) + ' × ' + r10(b) + ' = ' + c(r1(a) * r10(b)), a + ' × ' + u + ' = ' + c(a * u), a + ' × ' + t * 10 + ' = ' + c(a * t * 10) + ' (placeholder 0)', c(a * u) + ' + ' + c(a * t * 10) + ' = ' + c(a * b)] };
+      /* lattice diagonal totals, from the bottom right (before carrying) */
+      const T = String(a).split('').map(Number), S = [t, u], band = new Array(5).fill(0);
+      S.forEach((y, j) => T.forEach((x, i) => { const p = x * y, k = (2 - i) + (1 - j); band[k] += p % 10; band[k + 1] += Math.floor(p / 10); }));
+      while (band.length > 1 && band[band.length - 1] === 0) band.pop();
+      return { calc: false, q: 'Work out ' + a + ' × ' + b + '. Use the lattice method or long multiplication.', a: c(a * b), w: ['Estimate: ' + r1(a) + ' × ' + r10(b) + ' = ' + c(r1(a) * r10(b)), 'Lattice: the diagonals add to ' + band.join(', ') + ' (from the right); carry to get ' + c(a * b), 'Long multiplication: ' + a + ' × ' + u + ' = ' + c(a * u), a + ' × ' + t * 10 + ' = ' + c(a * t * 10) + ' (placeholder 0)', c(a * u) + ' + ' + c(a * t * 10) + ' = ' + c(a * b)] };
     },
     extend: (r) => {
-      const n = r.int(1050, 2499), t = r.int(2, 8), u = r.int(1, 9), b = t * 10 + u;
+      /* keep the estimate close: n within 200 of a whole thousand, units digit of b not 4, 5 or 6 */
+      let n, t, u, b, g = 0;
+      do { n = r.int(1, 3) * 1000 + r.int(-200, 200); t = r.int(2, 8); u = r.pick([1, 2, 3, 7, 8, 9]); b = t * 10 + u; } while ((n < 1050 || Math.abs(r1(n) * r10(b) - n * b) > 0.15 * n * b) && ++g < 100);
       const thing = r.pick([['boxes', 'paper clips'], ['tubs', 'beads'], ['rolls', 'stickers'], ['boxes', 'drawing pins']]);
       const est = r1(n) * r10(b);
-      return { calc: false, q: 'A factory packs ' + b + ' ' + thing[0] + '. Each one holds ' + c(n) + ' ' + thing[1] + '.', parts: [
-        { q: 'Estimate how many ' + thing[1] + ' there are altogether.', a: '≈ ' + c(est), w: [c(n) + ' ≈ ' + c(r1(n)) + ',  ' + b + ' ≈ ' + r10(b), c(r1(n)) + ' × ' + r10(b) + ' = ' + c(est)] },
-        { q: 'Work out exactly how many ' + thing[1] + ' there are.', a: c(n * b), w: [c(n) + ' × ' + u + ' = ' + c(n * u), c(n) + ' × ' + t * 10 + ' = ' + c(n * t * 10), c(n * u) + ' + ' + c(n * t * 10) + ' = ' + c(n * b)] },
-      ] };
+      /* one question (not two parts) so the long multiplication gets the full working space and an answer line */
+      return { calc: false, q: 'A factory packs ' + b + ' ' + thing[0] + '. Each one holds ' + c(n) + ' ' + thing[1] + '. Estimate first, then work out exactly how many ' + thing[1] + ' there are altogether.', a: c(n * b) + ' (estimate ≈ ' + c(est) + ')', w: ['Estimate: ' + c(n) + ' ≈ ' + c(r1(n)) + ',  ' + b + ' ≈ ' + r10(b) + ', so ' + c(r1(n)) + ' × ' + r10(b) + ' = ' + c(est), c(n) + ' × ' + u + ' = ' + c(n * u), c(n) + ' × ' + t * 10 + ' = ' + c(n * t * 10), c(n * u) + ' + ' + c(n * t * 10) + ' = ' + c(n * b)] };
     },
   });
 
@@ -281,7 +295,7 @@
       'Check: divisor × answer + remainder = the number you divided.',
     ],
     example: { q: 'Work out 1,234 ÷ 4.', steps: ['1 ÷ 4 = 0 r 1, carry 1', '12 ÷ 4 = 3', '3 ÷ 4 = 0 r 3, carry 3', '34 ÷ 4 = 8 r 2'], a: '308 r 2  (check: 4 × 308 + 2 = 1,234)' },
-    tips: ['Do not forget the 0 in the answer: 1,234 ÷ 4 is 308 r 2, not 38 r 2.', 'If your remainder is as big as the divisor, you can share it again.'],
+    tips: ['Do not forget the 0 in the answer: 1,234 ÷ 4 is 308 r 2, not 38 r 2.', 'Remainder as a fraction: remainder over the divisor, e.g. 308 r 2 = 308{2|4} = 308{1|2}.'],
     support: (r) => {
       const d = r.int(3, 9), q = r.int(3, 9), rem = r.int(1, d - 1), N = d * q + rem;
       const e = r.int(3, 8), q2 = r.int(21, Math.floor(999 / e)), N2 = e * q2;

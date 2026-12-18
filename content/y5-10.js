@@ -103,7 +103,7 @@
     title: 'Multiplying a fraction by a whole number',
     notes: [
       'Multiply the **numerator** by the whole number. Keep the denominator.',
-      'n × {a|b} = {n × a|b}.  It is repeated addition: 3 × {2|7} = {2|7} + {2|7} + {2|7}.',
+      'n × {a|b} = {n × a|b}.  It is repeated addition: 3\u00a0×\u00a0{2|7} = {2|7} + {2|7} + {2|7}.',
       'Change an improper answer to a **mixed number** and simplify.',
     ],
     example: { q: 'Work out 4 × {2|5}.', steps: ['Multiply the numerator: 4 × 2 = 8. Keep the 5', '4 × {2|5} = {8|5}', '{8|5} = 1{3|5}'], a: '1{3|5}' },
@@ -183,7 +183,7 @@
     title: 'Dividing a fraction by a whole number',
     notes: [
       'Dividing by a whole number bigger than 1 **shares** the fraction, so the answer is **smaller**.',
-      'Write the whole number as a fraction: 2 = {2|1}.',
+      'Write the whole number as a fraction: 2\u00a0=\u00a0{2|1}.',
       '**Keep, Change, Flip**: keep the first fraction, change ÷ to ×, flip the second fraction.',
       'Then multiply and simplify.',
     ],
@@ -300,7 +300,7 @@
       const P = p * q, second = r.chance(0.5);
       return { calc: false, parts: [
         { q: 'One ' + thing + ' is ' + D(w, 1) + ' ' + unit + '. What is the total for ' + k + ' of them?', a: D(w * k, 1) + ' ' + unit, w: mulDW(w, 1, k, 0) },
-        { q: p + ' × ' + q + ' = ' + P + '. Use this to write down the answers to\n' + D(p, 1) + ' × ' + D(q, 1) + '        ' + (second ? D(p, 2) + ' × ' + D(q, 1) : D(p, 1) + ' × ' + q), a: D(P, 2) + '  and  ' + D(P, second ? 3 : 1), w: ['1 + 1 = 2 d.p.: ' + Dw(P, 2), second ? '2 + 1 = 3 d.p.: ' + Dw(P, 3) : '1 + 0 = 1 d.p.: ' + Dw(P, 1)] },
+        { q: p + ' × ' + q + ' = ' + P + '. Use this to write down the answers to\n(i)  ' + D(p, 1) + ' × ' + D(q, 1) + '        (ii)  ' + (second ? D(p, 2) + ' × ' + D(q, 1) : D(p, 1) + ' × ' + q), a: '(i) ' + D(P, 2) + '   (ii) ' + D(P, second ? 3 : 1), w: ['(i) 1 + 1 = 2 d.p.: ' + Dw(P, 2), second ? '(ii) 2 + 1 = 3 d.p.: ' + Dw(P, 3) : '(ii) 1 + 0 = 1 d.p.: ' + Dw(P, 1)] },
       ] };
     },
   });

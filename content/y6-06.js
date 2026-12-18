@@ -37,13 +37,13 @@
 
   /* ---------- Venn diagram: rectangle, two circles A and B, items in each region ---------- */
   function venn(d, S, o = {}) {
-    const k = o.k || 1, K = (v) => v * k, W = 60, cy = 21, rr = 13, x1 = 22, x2 = 38, sz = o.size || 8;
+    const k = o.k || 1, K = (v) => v * k, W = 60, cy = 21.5, rr = 14, x1 = 23, x2 = 37, sz = o.size || 8;
     d.poly([[K(0.5), K(4)], [K(W - 0.5), K(4)], [K(W - 0.5), K(39)], [K(0.5), K(39)]], { w: 0.3 });
     d.circle(K(x1), K(cy), K(rr), { w: 0.4 }); d.circle(K(x2), K(cy), K(rr), { w: 0.4 });
     d.text(o.la || 'A', K(x1 - 12), K(7.5), { size: 8, bold: true }); d.text(o.lb || 'B', K(x2 + 12), K(7.5), { size: 8, bold: true });
     if (!S) return;
     const col = (items, x) => items.forEach((p, i) => d.text(String(p), K(x), K(cy) + (i - (items.length - 1) / 2) * 4.2 * Math.min(1, k + 0.1), { size: sz }));
-    col(S.a || [], 15.5); col(S.ab || [], 30); col(S.b || [], 44.5);
+    col(S.a || [], 16); col(S.ab || [], 30); col(S.b || [], 44);
     const ne = S.ne || [], spots = [[4.5, 35.5], [55.5, 35.5], [4.5, 30.5], [55.5, 30.5], [30, 37]];
     ne.forEach((p, i) => d.text(String(p), K(spots[i][0]), K(spots[i][1]), { size: sz }));
   }
@@ -132,7 +132,7 @@
       const [p, q, who, notq] = r.pick(CTX);
       let C, T; do { C = venCounts(r); T = C.a + C.ab + C.b + C.ne; } while (T % 2 && T % 3 && T % 5);
       const nA = C.a + C.ab, nB = C.b + C.ab, one = T - C.ne;
-      return { q: 'There are ' + T + ' ' + who + '. ' + nA + ' ' + p + ', ' + nB + ' ' + q + ' and ' + C.ne + ' are in neither group.', calc: false, parts: [
+      return { q: 'There are ' + T + ' ' + who + '. ' + nA + ' ' + p + ', ' + nB + ' ' + q + ' and ' + C.ne + (C.ne === 1 ? ' is' : ' are') + ' in neither group.', calc: false, parts: [
         { q: 'How many ' + who + ' ' + p + ' and ' + q + '?', a: String(C.ab), w: [T + ' − ' + C.ne + ' = ' + one + ' do at least one', nA + ' + ' + nB + ' = ' + (nA + nB), (nA + nB) + ' − ' + one + ' = ' + C.ab] },
         { q: 'Draw a Venn diagram and write the number in each region.', a: 'A only ' + C.a + ',  both ' + C.ab + ',  B only ' + C.b + ',  neither ' + C.ne, w: ['A only: ' + nA + ' − ' + C.ab + ' = ' + C.a, 'B only: ' + nB + ' − ' + C.ab + ' = ' + C.b] },
         { q: 'What fraction of the ' + who + ' ' + p + ' but ' + notq + '?', a: F.frac(C.a, T), w: ['A only = ' + C.a, '{' + C.a + '|' + T + '}' + (F.gcd(C.a, T) > 1 ? ' = ' + F.frac(C.a, T) : '')] },
@@ -191,17 +191,23 @@
     ],
     example: {
       q: '31 pupils chose an apple or a banana. Complete the table.',
-      diagram: tableDiagram([[7, 9, 16], [10, 5, 15], [17, 14, 31]], [[0, 1], [1, 0], [1, 2], [2, 1]], ['Boys', 'Girls'], ['Apple', 'Banana'], 11),
-      steps: ['Boys, banana: 16 − 7 = 9.  Girls, apple: 17 − 7 = 10', 'Girls total: 10 + 5 = 15.  Banana total: 9 + 5 = 14', 'Check: 16 + 15 = 31 and 17 + 14 = 31 ✓'],
+      diagram: tableDiagram([[7, 9, 16], [10, 5, 15], [17, 14, 31]], [[0, 1], [1, 0], [1, 2], [2, 1]], ['Boys', 'Girls'], ['Apple', 'Banana'], 13),
+      steps: ['Boys, banana: 16 − 7 = 9', 'Girls, apple: 17 − 7 = 10', 'Girls: 10 + 5 = 15.  Banana: 9 + 5 = 14', 'Check: 16 + 15 = 31 = 17 + 14 ✓'],
       a: '9, 10, 15 and 14',
     },
     tips: ['Find a row or column with **only one** gap and fill that first.', 'Check: the row totals and the column totals must both add up to the same grand total.'],
     support: (r) => {
       const rn = ['Boys', 'Girls'], cn = ['Packed', 'Dinner'], T = fullTable([[r.int(4, 15), r.int(4, 15)], [r.int(4, 15), r.int(4, 15)]]);
-      const { bl, w } = blanksFor(r, T, 3, rn, cn), i = r.int(0, 1), j = r.int(0, 1);
+      const { bl, w } = blanksFor(r, T, 3, rn, cn);
+      // part (b) asks for a number that was missing, so pupils must use the completed table
+      const inner = bl.filter(([a, b]) => a < 2 && b < 2), [i, j] = inner.length ? r.pick(inner) : r.pick(bl);
+      const meal = (k) => (k ? 'school dinner' : 'packed lunch');
+      const askB = i < 2 && j < 2 ? 'How many ' + rn[i].toLowerCase() + ' have a ' + meal(j) + '?'
+        : i === 2 && j < 2 ? 'How many pupils have a ' + meal(j) + ' altogether?'
+        : i < 2 ? 'How many ' + rn[i].toLowerCase() + ' are there altogether?' : 'How many pupils are there altogether?';
       return { q: 'The table shows whether pupils have a packed lunch or a school dinner.', diagram: tableDiagram(T, bl, rn, cn), calc: false, parts: [
         { q: 'Complete the table.', a: rowsText(T, rn), w },
-        { q: 'How many ' + rn[i].toLowerCase() + ' have a ' + (j ? 'school dinner' : 'packed lunch') + '?', a: String(T[i][j]), w: ['Row ' + rn[i] + ', column ' + cn[j]] },
+        { q: askB, a: String(T[i][j]), w: ['Row ' + (i < 2 ? rn[i] : 'Total') + ', column ' + (j < 2 ? cn[j] : 'Total') + ' of the completed table'] },
       ] };
     },
     core: (r) => {
@@ -226,12 +232,12 @@
 
   /* ---------- Carroll diagrams ---------- */
   function carroll(d, A, B, cells, o = {}) {
-    const hw = 22, cw = 22, hh = 6, ch = o.ch || 11, W = hw + 2 * cw, H = hh + 2 * ch, sz = o.size || 7;
+    const hw = 25, cw = 25, hh = 6, ch = o.ch || 11, W = hw + 2 * cw, H = hh + 2 * ch, sz = o.size || 7, hs = 6.8;
     d.poly([[0.5, 0.5], [W + 0.5, 0.5], [W + 0.5, H + 0.5], [0.5, H + 0.5]], { w: 0.3 });
     d.line(0.5 + hw, 0.5, 0.5 + hw, H + 0.5, { w: 0.3 }); d.line(0.5 + hw + cw, 0.5, 0.5 + hw + cw, H + 0.5, { w: 0.3 });
     d.line(0.5, 0.5 + hh, W + 0.5, 0.5 + hh, { w: 0.3 }); d.line(0.5, 0.5 + hh + ch, W + 0.5, 0.5 + hh + ch, { w: 0.3 });
-    d.text(A.yes, 0.5 + hw + cw / 2, 0.5 + hh / 2, { size: 5.8, bold: true }); d.text(A.no, 0.5 + hw + 1.5 * cw, 0.5 + hh / 2, { size: 5.8, bold: true });
-    d.text(B.yes, 0.5 + hw / 2, 0.5 + hh + ch / 2, { size: 5.8, bold: true }); d.text(B.no, 0.5 + hw / 2, 0.5 + hh + 1.5 * ch, { size: 5.8, bold: true });
+    d.text(A.yes, 0.5 + hw + cw / 2, 0.5 + hh / 2, { size: hs, bold: true }); d.text(A.no, 0.5 + hw + 1.5 * cw, 0.5 + hh / 2, { size: hs, bold: true });
+    d.text(B.yes, 0.5 + hw / 2, 0.5 + hh + ch / 2, { size: hs, bold: true }); d.text(B.no, 0.5 + hw / 2, 0.5 + hh + 1.5 * ch, { size: hs, bold: true });
     if (!cells) return;
     // cells: [[yes/yes, no/yes], [yes/no, no/no]] (row = B, column = A)
     cells.forEach((row, i) => row.forEach((items, j) => {
@@ -240,7 +246,7 @@
       else { d.text(s.slice(0, 2).join(', '), x, y - 2, { size: sz }); d.text(s.slice(2).join(', '), x, y + 2, { size: sz }); }
     }));
   }
-  const carrollDiagram = (A, B, cells, o) => ({ w: 67, h: 29, draw: (d) => carroll(d, A, B, cells, o) });
+  const carrollDiagram = (A, B, cells, o = {}) => ({ w: 76, h: 7 + 2 * (o.ch || 11), draw: (d) => carroll(d, A, B, cells, o) });
   const carrollAnswer = (S) => S.A.yes + ' & ' + S.B.yes.toLowerCase() + ': ' + list(S.pick.ab) + ';  ' + S.A.no + ' & ' + S.B.yes.toLowerCase() + ': ' + list(S.pick.b) + ';  ' + S.A.yes + ' & ' + S.B.no.toLowerCase() + ': ' + list(S.pick.a) + ';  ' + S.A.no + ' & ' + S.B.no.toLowerCase() + ': ' + list(S.pick.ne);
   const CROLL = [
     [{ yes: 'Glasses', no: 'No glasses' }, { yes: 'Has a pet', no: 'No pet' }, 'wear glasses', 'have a pet'],
@@ -280,9 +286,9 @@
     extend: (r) => {
       const [A, B, pa, pb] = r.pick(CROLL), c = { ab: r.int(2, 9), b: r.int(2, 9), a: r.int(2, 9), ne: r.int(2, 9) }, T = c.ab + c.a + c.b + c.ne, hide = r.pick(['ab', 'a', 'b', 'ne']);
       const sh = (k) => [k === hide ? '?' : c[k]], others = ['ab', 'a', 'b', 'ne'].filter((k) => k !== hide).map((k) => c[k]);
-      return { q: 'The Carroll diagram shows ' + T + ' children.', diagram: carrollDiagram(A, B, [[sh('ab'), sh('b')], [sh('a'), sh('ne')]], { size: 9 }), calc: false, parts: [
+      return { q: 'The Carroll diagram shows ' + T + ' children.', diagram: Object.assign(carrollDiagram(A, B, [[sh('ab'), sh('b')], [sh('a'), sh('ne')]], { size: 9, ch: 7 }), { under: true }), calc: false, parts: [
         { q: 'Find the missing number.', a: String(c[hide]), w: [T + ' − ' + others.join(' − ') + ' = ' + c[hide]] },
-        { q: 'Draw a Venn diagram with A = ' + pa + ', B = ' + pb + '. Write the number in each region.', a: 'A only ' + c.a + ',  both ' + c.ab + ',  B only ' + c.b + ',  outside ' + c.ne, w: ['Both rules: ' + c.ab + ' goes in the intersection', 'Neither rule: ' + c.ne + ' goes outside the circles'] },
+        { q: 'In the box, draw and fill in a Venn diagram: A = ' + pa + ', B = ' + pb + '.', grid: 'blank', a: 'A only ' + c.a + ',  both ' + c.ab + ',  B only ' + c.b + ',  outside ' + c.ne, w: ['Both rules: ' + c.ab + ' goes in the intersection', 'Neither rule: ' + c.ne + ' goes outside the circles'] },
       ] };
     },
   });

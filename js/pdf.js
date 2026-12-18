@@ -297,12 +297,15 @@
     }
   }
 
+  // titles printed as plain text (answers page, slim header): turn simple powers into ² ³ and drop bold marks
+  function plainTitle(t) { return String(t).replace(/\^2\b/g, '²').replace(/\^3\b/g, '³').replace(/\*\*/g, ''); }
+
   function slimHeader(doc, topRight, title, kicker, col, qr) {
     const qs = qr ? 18 : 0, rx = qr ? R - qs - 3 : R;
     doc.setFillColor(...col); doc.rect(0, 0, W, 20, 'F');
     font(doc, false, 8, tint(col, 0.75)); doc.text(kicker, L, 7.5);
     const tw = qr ? 112 : 140;
-    font(doc, true, 13); const fs = doc.getTextWidth(title) > tw - 12 ? 11 : 13;
+    font(doc, true, 13); title = plainTitle(title); const fs = doc.getTextWidth(title) > tw - 12 ? 11 : 13;
     font(doc, true, fs, [255, 255, 255]); doc.text(doc.splitTextToSize(title, tw)[0], L, 15);
     font(doc, true, 8.5, [255, 255, 255]); doc.text(topRight, rx, 7.5, { align: 'right' });
     if (qr) {
@@ -311,11 +314,23 @@
     }
   }
 
-  function footer(doc, sheetCode, page, pages, note) {
-    doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.line(L, 285, R, 285);
+  /* Every printed page says how the sheets were made (RS.DISCLAIMER). A topic with a known issue (RS.KNOWN) also
+     gets one amber line above the footer rule on each of its sheet pages. */
+  function footer(doc, sheetCode, page, pages, note, known) {
+    if (known) {
+      const txt = 'Known issue: ' + known;
+      let size = 7; font(doc, true, size, [176, 84, 0]);
+      while (doc.getTextWidth(txt) > CW && size > 5.6) { size -= 0.2; font(doc, true, size, [176, 84, 0]); }
+      if (doc.getTextWidth(txt) > CW) warn('known-issue note is too long for one line');
+      doc.text(txt, L, 283.4);
+    }
+    doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.line(L, 284.8, R, 284.8);
     font(doc, false, 7.5, GREY);
-    doc.text('mistakes.cool  ·  ' + note, L, 289.5);
-    doc.text('Sheet ' + sheetCode + '  ·  page ' + page + ' of ' + pages, R, 289.5, { align: 'right' });
+    doc.text('mistakes.cool  ·  ' + note, L, 288.2);
+    doc.text('Sheet ' + sheetCode + '  ·  page ' + page + ' of ' + pages, R, 288.2, { align: 'right' });
+    let ds = 7; font(doc, true, ds, INK);
+    while (doc.getTextWidth(RS.DISCLAIMER) > CW && ds > 5.6) { ds -= 0.1; font(doc, true, ds, INK); }
+    doc.text(RS.DISCLAIMER, L, 291.6);
   }
 
   /* ---------- public: build both PDFs ----------
@@ -366,7 +381,7 @@
             if (k) dashed(y0 - 2.5);
             drawQuestion(doc, it.qs[qi], qi, y0, y0 + step - 3, col); qi++;
           }
-          footer(doc, sheetCode, pageNo, totalPages, ansNote);
+          footer(doc, sheetCode, pageNo, totalPages, ansNote, RS.KNOWN[it.code]);
           continue;
         }
         header(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col, 'Unit ' + it.cat.unit + ' ' + it.cat.unitName, qrFor(pageNo));
@@ -394,7 +409,7 @@
           dashed(mid + 0.5);
           drawQuestion(doc, it.qs[qi], qi, mid + 3, Q_END, col); qi++;
         }
-        footer(doc, sheetCode, pageNo, totalPages, ansNote);
+        footer(doc, sheetCode, pageNo, totalPages, ansNote, RS.KNOWN[it.code]);
       }
     }
 
@@ -422,7 +437,7 @@
       if (y + Math.max(10 + blocks[0].h, Math.min(need, compact ? 40 : 60)) > 280) newPage();
       ans.setFillColor(...tint(col, 0.9)); ans.rect(L, y, CW, 7, 'F');
       ans.setFillColor(...col); ans.rect(L, y, 1.2, 7, 'F');
-      font(ans, true, 9.5, col); ans.text(it.code + '   ' + it.title, L + 4, y + 4.9);
+      font(ans, true, 9.5, col); ans.text(it.code + '   ' + plainTitle(it.title), L + 4, y + 4.9);
       font(ans, false, 8, GREY); ans.text('Score:  ____ / ' + it.qs.length, R - 2, y + 4.9, { align: 'right' });
       y += compact ? 8.5 : 9.5;
       if (!compact) {
@@ -446,7 +461,7 @@
           let yr = y; for (const b of right) { b.draw(yr, L + COLW + 6); yr += b.h; }
           if (right.length) { ans.setDrawColor(...FAINT); ans.setLineWidth(0.2); ans.line(L + COLW + 3, y, L + COLW + 3, Math.max(yl, yr) - 1); }
           y = Math.max(yl, yr);
-          if (rest.length) { newPage(); font(ans, true, 8, col); ans.text(it.code + '   ' + it.title + '  (continued)', L, y + 3); y += 6; }
+          if (rest.length) { newPage(); font(ans, true, 8, col); ans.text(it.code + '   ' + plainTitle(it.title) + '  (continued)', L, y + 3); y += 6; }
         }
       }
       y += 3;

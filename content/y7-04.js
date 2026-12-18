@@ -1,6 +1,14 @@
 /* Year 7 · Unit 7.04 Averages, Scatter Graphs and Conversion Graphs */
 (function () {
-  const { topic, fmt: F } = RS;
+  const { fmt: F } = RS;
+  /* keep numbers such as 26 500 or 4 000 000 on one line: the spaces between digit groups become non-breaking */
+  const keep = (v) => (typeof v === 'string' ? v.replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0') : Array.isArray(v) ? v.map(keep)
+    : v && typeof v === 'object' ? Object.assign({}, v, ...['q', 'a', 'w', 'steps', 'parts'].filter((k) => v[k] != null).map((k) => ({ [k]: keep(v[k]) }))) : v);
+  const topic = (code, d) => {
+    const t = Object.assign({}, d, { notes: keep(d.notes), tips: keep(d.tips), example: keep(d.example) });
+    for (const l of ['support', 'core', 'extend']) if (typeof d[l] === 'function') t[l] = (...a) => keep(d[l](...a));
+    return RS.topic(code, t);
+  };
   const n = F.n, M = F.MINUS;
   const FAINT = [205, 210, 218];
   const sum = (a) => a.reduce((s, v) => s + v, 0);
@@ -296,6 +304,7 @@
       '**Positive** correlation: as one value increases, so does the other. The points go **up** from left to right.',
       '**Negative** correlation: as one value increases, the other decreases. The points go **down**.',
       '**No** correlation: no pattern; the points are scattered.',
+      '**Strong**: the points lie close to a straight line. **Weak**: the points are spread out but still show a trend.',
     ],
     example: { q: 'Describe the correlation and say what it shows.', diagram: { h: 30, draw: (d) => { const g = axes(d, Object.assign({}, EB, SC, { h: 18, xl: 'Age of car (years)', yl: 'Value (£1000s)' })); for (const p of [[1, 42], [2, 35], [3, 36], [4, 28], [5, 26], [6, 20], [7, 18], [8, 12], [9, 10]]) cross(d, g.X(p[0]), g.Y(p[1])); } }, steps: ['The points go down from left to right', 'As age increases, value decreases'], a: 'Negative correlation: the older the car, the lower its value.' },
     tips: ['Give the type **and** what it means in context: "the more ..., the more ...".', 'Correlation does not prove that one thing **causes** the other.'],
@@ -411,8 +420,17 @@
     const ctx = L.m > 0
       ? { xl: 'Hours of revision', yl: 'Test score', yq: (x) => 'the score for ' + x + ' hours', xq: (y) => 'the hours for a score of ' + y, ya: (v) => 'About ' + n(v) + ' marks', xa: (v) => 'About ' + v + ' hours', per: 'hour', far: (x) => x + ' hours' }
       : { xl: 'Age of car (years)', yl: 'Value (£1000s)', yq: (x) => 'the value of ' + (x === 8 ? 'an ' : 'a ') + x + '-year-old car', xq: (y) => 'the age of a car worth £' + n(y) + ' 000', ya: (v) => 'About £' + n(v * 1000, { sep: true }), xa: (v) => 'About ' + v + ' years', per: 'year', far: (x) => 'a ' + x + '-year-old car' };
-    const pts = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((x) => [x, Math.max(1, Math.min(49, Math.round(f(x) + r.int(-4, 4))))]);
-    const shown = r.shuffle(pts).slice(0, 8), sx = shown.map((p) => p[0]);
+    // a fair line: about as many crosses above it as below, and no side clearly further away
+    // (checked for the whole set and for each end, so the line does not drift off the crosses at one side)
+    const bal = (s) => { const d = s.map((p) => p[1] - f(p[0])), up = d.filter((v) => v > 0).length, dn = d.filter((v) => v < 0).length; return Math.abs(up - dn) <= 1 && Math.abs(sum(d)) <= 3; };
+    const fair = (s) => bal(s) && bal(s.filter((p) => p[0] <= 5)) && bal(s.filter((p) => p[0] >= 5));
+    let pts, shown, tries = 0;
+    do {
+      pts = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((x) => [x, Math.max(1, Math.min(49, Math.round(f(x) + r.int(-4, 4))))]);
+      shown = r.shuffle(pts).slice(0, 8);
+    } while (!fair(shown) && ++tries < 300);
+    if (!fair(shown)) shown = [1, 2, 3, 4, 6, 7, 8, 9].map((x, i) => [x, Math.round(f(x) + [3, -2, 2, -3, 3, -2, 2, -3][i])]);
+    const sx = shown.map((p) => p[0]);
     const diag = scatterDiagram(shown, ctx.xl, ctx.yl, (d, g) => d.line(g.X(0), g.Y(f(0)), g.X(10), g.Y(f(10)), { w: 0.45 }));
     return { L, f, ctx, diag, lo: Math.min(...sx), hi: Math.max(...sx) };
   }
@@ -424,7 +442,7 @@
       'Go up from the axis to the line, then across to the other axis. Use a ruler and draw dashed lines.',
       'Estimates **inside** the range of the data are more reliable than predictions far outside it.',
     ],
-    example: { q: 'Use the line of best fit to estimate the score of a pupil who revised for 6 hours.', diagram: { h: 34, draw: (d) => { const g = axes(d, Object.assign({}, EB, SC, { xl: 'Hours of revision', yl: 'Score' })); for (const p of [[1, 17], [2, 16], [3, 26], [4, 24], [5, 32], [7, 36], [8, 43], [9, 44]]) cross(d, g.X(p[0]), g.Y(p[1])); d.line(g.X(0), g.Y(10), g.X(10), g.Y(45), { w: 0.45 }); d.line(g.X(6), g.Y(0), g.X(6), g.Y(31), { dash: true, w: 0.3 }); d.line(g.X(6), g.Y(31), g.X(0), g.Y(31), { dash: true, w: 0.3 }); } }, steps: ['Go up from 6 hours to the line of best fit', 'Go across to the score axis and read the value'], a: 'About 31 marks' },
+    example: { q: 'Use the line of best fit to estimate the score of a pupil who revised for 6 hours.', diagram: { h: 34, draw: (d) => { const g = axes(d, Object.assign({}, EB, SC, { xl: 'Hours of revision', yl: 'Score' })); for (const p of [[1, 15], [2, 15], [3, 23], [4, 22], [5, 29], [7, 33], [8, 40], [9, 39]]) cross(d, g.X(p[0]), g.Y(p[1])); d.line(g.X(0), g.Y(10), g.X(10), g.Y(45), { w: 0.45 }); d.line(g.X(6), g.Y(0), g.X(6), g.Y(31), { dash: true, w: 0.3 }); d.line(g.X(6), g.Y(31), g.X(0), g.Y(31), { dash: true, w: 0.3 }); } }, steps: ['Go up from 6 hours to the line of best fit', 'Go across to the score axis and read the value'], a: 'About 31 marks' },
     tips: ['Work out what one small square is worth before you read a value.', 'A value read from a graph is an estimate, so "about 31" is fine.'],
     support: (r) => {
       const { f, ctx, diag } = lbf(r), [xa, xb] = r.shuffle([2, 4, 6, 8]);
@@ -458,7 +476,7 @@
       'Plot the points and join them with **one ruled line**.',
       'A direct conversion goes through (0, 0). Some do not: 0 °C = 32 °F.',
     ],
-    example: { q: '5 kg ≈ 11 lb. Draw a conversion graph from 0 to 20 kg.', steps: ['Table:  kg  0, 5, 10, 15, 20  →  lb  0, 11, 22, 33, 44', 'Plot (0, 0), (5, 11), (10, 22), (15, 33), (20, 44)', 'Join the points with a ruler', 'To convert, go across or up to the line, then read the other axis'], a: 'A straight line from (0, 0) to (20, 44)' },
+    example: { q: '5 kg ≈ 11 lb. Draw a conversion graph from 0 to 20 kg.', steps: ['Table (kg → lb): 0\u00a0→\u00a00, 5\u00a0→\u00a011, 10\u00a0→\u00a022, 15\u00a0→\u00a033, 20\u00a0→\u00a044', 'Plot (0,\u00a00), (5,\u00a011), (10,\u00a022), (15,\u00a033), (20,\u00a044)', 'Join the points with a ruler', 'To convert, go across or up to the line, then read the other axis'], a: 'A straight line from (0,\u00a00) to (20,\u00a044)' },
     tips: ['Choose scales that fit the largest value you need.', 'If your points are not in a straight line, check your table.'],
     support: (r) => {
       const c = r.pick(CONV), ks = [1, 2, 3, c.s];

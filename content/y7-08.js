@@ -177,12 +177,13 @@
         const [l, w, h] = r.pick([[3, 2, 1], [3, 2, 4], [3, 2, 5], [4, 2, 1], [4, 2, 3], [4, 2, 5], [3, 1, 2], [4, 1, 2], [4, 1, 3], [5, 1, 2], [5, 1, 3], [5, 1, 4], [2, 1, 3], [2, 1, 4], [3, 1, 4], [4, 1, 5]]);
         const S = 2 * (l * w + l * h + w * h);
         return {
-          q: 'A cuboid is ' + l + ' cm long, ' + w + ' cm wide and ' + h + ' cm high. Draw an accurate net of the cuboid on the grid. Use 1 square for 1 cm. Then work out the total area of the net.', calc: false, grid: 'grid',
-          a: 'a net of 6 rectangles, ' + 2 * (l + w) + ' squares across and ' + (h + 2 * w) + ' squares down if drawn as below; area ' + S + ' cm^2',
+          q: 'A cuboid is ' + l + ' cm long, ' + w + ' cm wide and ' + h + ' cm high. Draw an accurate net of the cuboid on the grid. Use 1 small square for 1 cm. Then work out the total area of the net.', calc: false, grid: 'grid',
+          a: 'a net of 6 rectangles, ' + 2 * (l + w) + ' squares across and ' + (h + 2 * w) + ' squares down with the four side faces in a row; area ' + S + ' cm^2',
           w: ['Net: four side faces in a row (' + l + ' × ' + h + ', ' + w + ' × ' + h + ', ' + l + ' × ' + h + ', ' + w + ' × ' + h + ' squares), with the ' + l + ' × ' + w + ' top and bottom joined above and below one ' + l + ' × ' + h + ' face', 'Other correct nets are possible: check there are two ' + l + ' × ' + w + ', two ' + l + ' × ' + h + ' and two ' + w + ' × ' + h + ' rectangles and that edges which meet are equal', 'Area = 2 × (' + l * w + ' + ' + l * h + ' + ' + w * h + ') = ' + S],
         };
       }
-      const l = r.int(3, 6), w = r.int(2, 4), h = r.not(1, 4, [w]);
+      // small enough to fit the 12 × 10 grid panel at 1 square to 1 cm, in case the pupil draws it there
+      const l = r.int(3, 4), w = r.int(2, 6 - l), h = r.not(1, 4, [w]);
       const S = 2 * (l * w + l * h + w * h);
       return {
         q: 'Sketch a net of a cuboid ' + l + ' cm long, ' + w + ' cm wide and ' + h + ' cm high. Label the length of every edge on your net. Then work out the total area of the net.', calc: false,

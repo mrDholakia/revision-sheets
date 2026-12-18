@@ -1,6 +1,14 @@
 /* Year 7 · Unit 7.02 Significant Figures and Decimal Places */
 (function () {
-  const { topic, fmt: F } = RS;
+  const { fmt: F } = RS;
+  /* keep numbers such as 26 500 or 4 000 000 on one line: the spaces between digit groups become non-breaking */
+  const keep = (v) => (typeof v === 'string' ? v.replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0') : Array.isArray(v) ? v.map(keep)
+    : v && typeof v === 'object' ? Object.assign({}, v, ...['q', 'a', 'w', 'steps', 'parts'].filter((k) => v[k] != null).map((k) => ({ [k]: keep(v[k]) }))) : v);
+  const topic = (code, d) => {
+    const t = Object.assign({}, d, { notes: keep(d.notes), tips: keep(d.tips), example: keep(d.example) });
+    for (const l of ['support', 'core', 'extend']) if (typeof d[l] === 'function') t[l] = (...a) => keep(d[l](...a));
+    return RS.topic(code, t);
+  };
   const n = F.n;
 
   /* ---------- number helpers (integer arithmetic so rounding is exact) ---------- */
@@ -52,7 +60,7 @@
     switch (type) {
       case 'mid': return r.pick([d() + '0' + d(), d() + '' + d() + '0' + d(), d() + '0' + r.int(0, 9) + d(), d() + '00' + d()]);   // 4062
       case 'lead': return '0.0' + r.pick(['', '0']) + r.pick([d() + '' + d(), d() + '0' + d(), d() + '' + d() + d()]);           // 0.0305
-      case 'whole': { const a = d(), b = d(), c = d(); return r.pick([a + '' + b + '00', a + '000', a + '' + b + '0', a + '0' + b + '0', a + '' + b + ' ' + c + '00', a + '' + b + ' 000', a + '00 000', a + '0 ' + b + '00']); } // 4500, 12 300
+      case 'whole': { const a = d(), b = d(), c = d(); return r.pick([a + '0 ' + b + '0' + c, a + '' + b + ' 00' + c, a + '0 0' + b + c, a + '' + b + ' 0' + c + d()]); } // 30 405, 12 003 (no zeros at the end: the school only counts zeros between digits)
       case 'trail': return r.pick([d() + '.' + d() + '0', d() + '.' + r.int(0, 9) + '00', '0.' + d() + d() + '00', d() + d() + '.0']); // 7.10
       default: return '0.0' + d() + '0' + d() + '0';                                                                                 // 0.04080
     }
@@ -106,7 +114,7 @@
       const C = r.int(12, 60) * 1000;
       return { calc: false, parts: [
         { q: 'Round ' + big(v) + ' to the nearest ' + PNAME[p] + '.', a: R.s, w: [R.w[0], 'The 9 becomes 10, so carry 1 into the next column: ' + R.s] },
-        { q: r.name() + ' says ' + big(w) + ' to the nearest 100 is ' + big(wrong) + '. Explain the mistake.', a: 'The next digit is ' + Math.floor(w / 10) % 10 + ', so round down: the hundreds digit stays the same. The answer is ' + big(right) + '.', w: ['Rounding down does not take 1 off the digit'] },
+        { q: r.name() + ' says ' + big(w) + ' to the nearest 100 is ' + big(wrong) + '. Explain the mistake.', a: 'They took 1 off the hundreds digit. The next digit is ' + Math.floor(w / 10) % 10 + ', so round down: the hundreds digit stays the same, giving ' + big(right) + '.', w: ['Rounding down does not take 1 off the digit'] },
         { q: 'A crowd is ' + big(C) + ', to the nearest 1000. Write the smallest and largest it could be.', a: big(C - 500) + ' and ' + big(C + 499), w: ['Smallest: ' + big(C) + ' − 500 = ' + big(C - 500), 'Largest whole number: ' + big(C + 500) + ' − 1 = ' + big(C + 499)] },
       ] };
     },
@@ -158,7 +166,6 @@
       'Zeros at the **start** of a decimal never count: 0.0072 has 2 s.f.',
       'Zeros **between** non-zero digits always count: 3.05 has 3 s.f.',
       'Zeros at the **end of a decimal** count: 2.50 has 3 s.f.',
-      'Zeros at the **end of a whole number** are usually place holders: 4500 has 2 s.f. (unless you are told otherwise).',
     ],
     example: { q: 'How many significant figures does 0.04080 have?', steps: ['Start counting at the first non-zero digit, 4', 'Count 4, 0, 8 and the final 0: zeros after the 4 count'], a: '4 significant figures' },
     tips: ['The zeros in 0.004 are place holders. They are never significant.', '7.10 has 3 s.f., but 7.1 has 2 s.f.: the final zero shows extra accuracy.'],
@@ -178,18 +185,18 @@
       list = r.shuffle(list);
       const tom = r.pick(['0.00' + d1 + '00', '0.0' + d1 + '0', d1 + '.00']), tc = sfCount(tom);
       if (r.chance(0.4)) {
-        // a whole number ending in zeros
-        const wn = r.pick([d1 + '' + d2 + '00', d1 + '0' + d2 + '0', d1 + '' + d2 + '0', d1 + '' + d2 + ' 000', d1 + '' + d2 + ' ' + d3 + '00']), wc = sfCount(wn), all = wn.replace(/ /g, '').length;
+        // a whole number with zeros between its digits
+        const wn = r.pick([d1 + '0 ' + d2 + '0' + d3, d1 + '00' + d2, d1 + '0 0' + d2 + d3, d1 + '' + d2 + ' 00' + d3]), wc = sfCount(wn), nz = wn.replace(/[ 0]/g, '').length;
         return { calc: false, parts: [
           { q: 'What is the 2nd significant figure of ' + x + '?', a: String(d2), w: ['The 1st s.f. is ' + d1 + ' (the first non-zero digit), the 2nd is ' + d2] },
           { q: 'Which of these numbers have exactly 3 significant figures?   ' + list.join(',   '), a: list.filter((s) => sfCount(s) === 3).join(' and '), w: list.map((s) => s + ' has ' + sfCount(s) + ' s.f.') },
-          { q: r.name() + ' says ' + wn + ' has ' + all + ' significant figures. Explain why this is wrong.', a: 'It has ' + wc + ' s.f.: the ' + (all - wn.replace(/ /g, '').replace(/0+$/, '').length === 1 ? 'zero at the end of a whole number is a place holder, so it does not count' : 'zeros at the end of a whole number are place holders, so they do not count'), w: ['Count ' + wn.replace(/ /g, '').replace(/0+$/, '').split('').join(', ') + ' only'] },
+          { q: r.name() + ' says ' + wn + ' has ' + nz + ' significant figures. Explain why this is wrong.', a: 'It has ' + wc + ' s.f.: zeros between non-zero digits always count', w: ['Count every digit from ' + d1 + ' to the last digit: ' + wn.replace(/ /g, '').split('').join(', ')] },
         ] };
       }
       return { calc: false, parts: [
         { q: 'What is the 2nd significant figure of ' + x + '?', a: String(d2), w: ['The 1st s.f. is ' + d1 + ' (the first non-zero digit), the 2nd is ' + d2] },
         { q: 'Which of these numbers have exactly 3 significant figures?   ' + list.join(',   '), a: list.filter((s) => sfCount(s) === 3).join(' and '), w: list.map((s) => s + ' has ' + sfCount(s) + ' s.f.') },
-        { q: r.name() + ' says ' + tom + ' has 1 significant figure. Explain why this is wrong.', a: 'It has ' + tc + ' s.f.: the zeros after the ' + d1 + ' are at the end of a decimal, so they count', w: [tom.startsWith('0') ? 'The zeros in front of the ' + d1 + ' do not count' : 'Count from the ' + d1] },
+        { q: r.name() + ' says ' + tom + ' has 1 significant figure. Explain why this is wrong.', a: 'It has ' + tc + ' s.f.: ' + (tom.endsWith('00') ? 'the zeros after the ' + d1 + ' are at the end of a decimal, so they count' : 'the zero after the ' + d1 + ' is at the end of a decimal, so it counts'), w: [tom.startsWith('0') ? 'The zeros in front of the ' + d1 + ' do not count' : 'Count from the ' + d1] },
       ] };
     },
   });
@@ -270,7 +277,7 @@
       const R = rows * 10 - r.int(1, 4), S = seats * 10 - r.int(1, 4), P = price * 10 - r.pick([0.5, 0.25, 0.01]);
       const E = rows * seats * price * 1000;
       return { calc: false, parts: [
-        { q: r.name() + ' says ' + A + ' × ' + B + ' = ' + n(wrong) + '. Use estimation to explain why this must be wrong.', a: 'Estimate: 0.' + a + ' × ' + b * 10 + ' = ' + n(est) + ', so the answer should be about ' + n(est) + ', not about ' + n(est * 10), w: ['Round to 1 s.f.: ' + A + ' ≈ 0.' + a + ',  ' + B + ' ≈ ' + b * 10] },
+        { q: r.name() + ' says ' + A + ' × ' + B + ' = ' + n(wrong) + '. Use estimation to explain why this must be wrong.', a: 'Estimate: 0.' + a + ' × ' + b * 10 + ' = ' + n(est) + ', so the answer should be about ' + n(est) + ', but ' + n(wrong) + ' is about 10 times too big', w: ['Round to 1 s.f.: ' + A + ' ≈ 0.' + a + ',  ' + B + ' ≈ ' + b * 10] },
         { q: 'A hall has ' + R + ' rows of ' + S + ' seats. Tickets cost ' + F.money(P) + '. Estimate the money taken if every seat is sold. Is your estimate bigger or smaller than the true amount? Explain.', a: '£' + big(E) + '. Bigger: every number was rounded up', w: [rows * 10 + ' × ' + seats * 10 + ' × £' + price * 10 + ' = £' + big(E), R + ' → ' + rows * 10 + ',  ' + S + ' → ' + seats * 10 + ',  ' + F.money(P) + ' → £' + price * 10 + ': all rounded up'] },
       ] };
     },

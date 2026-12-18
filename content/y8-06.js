@@ -51,7 +51,7 @@
       const dh = r.int(2, 3), dw = r.int(dh + 1, 5), thing = u === 'm' ? (k <= 5 ? 'garden' : 'field') : (k <= 5 ? 'forest' : 'desert'); // rectangle to draw: dw cm by dh cm
       return { q: 'A scale drawing uses the scale 1 cm represents ' + k + ' ' + u + '.', calc: false, parts: [
         { q: 'A line on the drawing is ' + n(L) + ' cm long. Find its real length.', a: n(F.round(L * k, 2)) + ' ' + u, w: [n(L) + ' × ' + k + ' = ' + n(F.round(L * k, 2))] },
-        { q: 'A ' + thing + ' is a rectangle ' + dw * k + ' ' + u + ' by ' + dh * k + ' ' + u + '. Draw it to scale on the grid.', grid: 'grid', a: 'A rectangle ' + dw + ' cm by ' + dh + ' cm', w: [dw * k + ' ÷ ' + k + ' = ' + dw + ' cm,  ' + dh * k + ' ÷ ' + k + ' = ' + dh + ' cm', 'Draw the rectangle with a ruler (each small square is {1|2} cm)'] },
+        { q: 'A ' + thing + ' is a rectangle ' + dw * k + ' ' + u + ' by ' + dh * k + ' ' + u + '. Draw it to scale on the grid (each small square is {1|2} cm).', grid: 'grid', a: 'A rectangle ' + dw + ' cm by ' + dh + ' cm', w: [dw * k + ' ÷ ' + k + ' = ' + dw + ' cm,  ' + dh * k + ' ÷ ' + k + ' = ' + dh + ' cm', 'Draw the rectangle with a ruler (each small square is {1|2} cm)'] },
       ] };
     },
     core: (r) => {
@@ -105,11 +105,11 @@
       diagram: { w: 60, h: 40, draw: (d) => {
         const [x, y] = P; const s1 = Math.min(t1, 150), s2 = Math.min(a2, 150);
         // draw at a clamped angle so the picture stays in the box; values are labelled
-        const Bp = [x + 22 * Math.sin(s1 * RAD), y - 14 * Math.cos(s1 * RAD)], Cp = [x - 22 * Math.sin(s2 * RAD), y - 14 * Math.cos(s2 * RAD)];
+        const Bp = [x + 16 * Math.sin(s1 * RAD), y - 16 * Math.cos(s1 * RAD)], Cp = [x - 16 * Math.sin(s2 * RAD), y - 16 * Math.cos(s2 * RAD)];
         north(d, x, y, 14);
         d.line(x, y, Bp[0], Bp[1], { w: 0.4 }); d.line(x, y, Cp[0], Cp[1], { w: 0.4 });
-        // the arms are stretched sideways (22 across, 14 up), so end each arc at the angle the arm is really drawn at
-        const drawn = (s) => 90 - Math.atan2(14 * Math.cos(s * RAD), 22 * Math.sin(s * RAD)) / RAD, f1 = drawn(s1), f2 = drawn(s2);
+        // equal arms, so each arm is drawn at its true angle (up to 150°)
+        const f1 = s1, f2 = s2;
         d.arc(x, y, 5, 90 - f1, 90); d.arc(x, y, 7, 90, 90 + f2);
         d.text(t1 + '°', x + 7 * Math.sin((f1 / 2) * RAD) + 2, y - 7 * Math.cos((f1 / 2) * RAD), { size: 7, align: 'left' });
         d.text(a2 + '°', x - 9 * Math.sin((f2 / 2) * RAD) - 1, y - 9 * Math.cos((f2 / 2) * RAD), { size: 7, align: 'right' });
@@ -160,7 +160,7 @@
     support: (r) => {
       const g = accurate(r, 60, 40), k = r.pick([2, 5, 10]), m = r.dec(2.5, 9, 1);
       return { q: ACC, calc: false, parts: [
-        { q: 'Measure the bearing of B from A.', a: b3(g.t) + ' (allow ±2°)', w: [g.t > 180 ? 'Anticlockwise angle from North ≈ ' + (360 - g.t) + '°, so 360° − ' + (360 - g.t) + '° = ' + b3(g.t) : 'Clockwise from North at A: ' + b3(g.t)] },
+        { q: 'Measure the bearing of B from A.', a: b3(g.t) + ' (allow ±1°)', w: [g.t > 180 ? 'Anticlockwise angle from North ≈ ' + (360 - g.t) + '°, so 360° − ' + (360 - g.t) + '° = ' + b3(g.t) : 'Clockwise from North at A: ' + b3(g.t)] },
         { q: 'On a map with scale 1 cm to ' + k + ' km, a road is ' + n(m) + ' cm long. How long is the real road?', a: n(F.round(m * k, 2)) + ' km', w: [n(m) + ' × ' + k + ' = ' + n(F.round(m * k, 2)) + ' km'] },
       ],
       diagram: { w: 60, h: 40, draw: (d) => drawAB(d, g) } };
@@ -168,7 +168,7 @@
     core: (r) => {
       const g = accurate(r, 60, 40), k = r.pick([2, 5, 10, 20]);
       return { q: ACC + ' The scale is 1 cm to ' + k + ' km.\nFind the bearing of B from A and the real distance from A to B.', calc: false,
-        a: b3(g.t) + ' (±2°); ' + n(g.L / 10) + ' cm → ' + n(F.round((g.L / 10) * k, 2)) + ' km (±' + n(F.round(0.1 * k, 2)) + ' km)',
+        a: b3(g.t) + ' (±1°); ' + n(g.L / 10) + ' cm → ' + n(F.round((g.L / 10) * k, 2)) + ' km (±' + n(F.round(0.1 * k, 2)) + ' km)',
         w: ['North line at A, protractor at A: bearing ≈ ' + b3(g.t), 'AB measures ' + n(g.L / 10) + ' cm', n(g.L / 10) + ' × ' + k + ' = ' + n(F.round((g.L / 10) * k, 2)) + ' km'],
         diagram: { w: 60, h: 40, draw: (d) => drawAB(d, g) } };
     },
@@ -182,7 +182,7 @@
         const k = r.pick([1, 2, 5]), CA = Math.hypot(P[2][0], P[2][1]) / 10, bCA = brg(-P[2][0], -P[2][1]);
         const M = meas(CA, k);
         return { q: ACC + ' Scale 1 cm to ' + k + ' km. A boat sails from A to B, then from B to C. Measure the bearing of B from A and the bearing of C from B. How far is the boat from A at the end?', calc: false,
-          a: 'B from A ≈ ' + b3(t1) + ', C from B ≈ ' + b3(t2) + ' (±2°); CA ≈ ' + M.km + M.tol,
+          a: 'B from A ≈ ' + b3(t1) + ', C from B ≈ ' + b3(t2) + ' (±1°); CA ≈ ' + M.km + M.tol,
           w: ['B from A ≈ ' + b3(t1), 'Draw a new North line at B: C from B ≈ ' + b3(t2), 'CA measures ' + M.c + ' → × ' + k + ' = ' + M.km],
         diagram: { w: 64, h: 40, draw: (d) => {
           const [A, B, C] = S;
@@ -228,7 +228,7 @@
         if (BC < 2 || extent([[0, 0], B, C])[1] > 3) continue;
         const M = meas(BC, k);
         return { q: 'From A, B is ' + d1 * k + ' km on a bearing of ' + b3(t1) + ', and C is ' + d2 * k + ' km on a bearing of ' + b3(t2) + '. Use a scale of 1 cm to ' + k + ' km to plot A, B and C. Measure the distance BC and the bearing of C from B. Write down the bearing of A from C.', calc: false,
-          a: 'BC ≈ ' + M.km + M.tol + '; C from B ≈ ' + b3(bBC) + ' (±2°); A from C = ' + b3(rev(t2)),
+          a: 'BC ≈ ' + M.km + M.tol + '; C from B ≈ ' + b3(bBC) + ' (±1°); A from C = ' + b3(rev(t2)),
           w: ['AB = ' + d1 + ' cm at ' + b3(t1) + ', AC = ' + d2 + ' cm at ' + b3(t2), 'BC measures ≈ ' + M.c + ' → ' + M.km, 'North line at B, measure to C ≈ ' + b3(bBC), 'A from C: ' + revW(t2)] };
       }
     },
@@ -249,7 +249,7 @@
       const [a, b, c, dv] = r.pick([[3, 4, 5, 1], [4, 3, 5, 2], [6, 8, 10, 2], [8, 6, 10, 4], [5, 12, 13, 2], [9, 12, 15, 3], [6, 4.5, 7.5, 3]]), m = r.pick([1, 2]);
       const k = dv * m, t = brg(b, a);
       return { q: 'A hiker walks ' + n(a * m) + ' km due North, then ' + n(b * m) + ' km due East. Make a scale drawing using 1 cm to ' + n(k) + ' km. Find her distance and bearing from the start.', calc: false,
-        a: n(c * m) + ' km on a bearing of ≈ ' + b3(t) + ' (±2°)',
+        a: n(c * m) + ' km on a bearing of ≈ ' + b3(t) + ' (±1°)',
         w: ['Draw ' + n(a / dv) + ' cm North, then ' + n(b / dv) + ' cm East', 'Measure the line back to the start: ' + n(c / dv) + ' cm → ' + n(c * m) + ' km (check: ' + n(a * m) + '^2 + ' + n(b * m) + '^2 = ' + n(c * m) + '^2)', 'Bearing from the start ≈ ' + b3(t)] };
     },
     core: (r) => {
@@ -259,7 +259,7 @@
         if (D < 2.5 || extent([[0, 0], step([0, 0], t1, d1), P])[1] > 3.2) continue;
         const M = meas(D, k);
         return { q: 'A boat sails ' + d1 * k + ' km on a bearing of ' + b3(t1) + ', then ' + d2 * k + ' km on a bearing of ' + b3(t2) + '. Using a scale of 1 cm to ' + k + ' km, make a scale drawing. Find how far the boat is from its start and the bearing it must sail to get back.', calc: false,
-          a: '≈ ' + M.km + M.tol + '; bearing back ≈ ' + b3(back) + ' (±2°)',
+          a: '≈ ' + M.km + M.tol + '; bearing back ≈ ' + b3(back) + ' (±1°)',
           w: ['Leg 1: ' + d1 + ' cm at ' + b3(t1) + '. New North line, leg 2: ' + d2 + ' cm at ' + b3(t2), 'Distance back measures ≈ ' + M.c + ' → ' + M.km, 'Bearing of the start from the end ≈ ' + b3(back) + ' (the reverse of ' + b3(rev(back)) + ')'] };
       }
     },

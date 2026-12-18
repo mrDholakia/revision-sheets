@@ -41,7 +41,13 @@
     d.poly([[x + bx, y + by], [x + W - bx, y + by], [x + W - bx, y + H - by], [x + bx, y + H - by]], { fill: [255, 255, 255] });
     lab(d, outer[0], x + W / 2, y - 2.3); lab(d, outer[1], x + W + 1.2, y + H / 2, { align: 'left' });
     if (inner) { lab(d, inner[0], x + W / 2, y + by + 2.6); lab(d, inner[1], x + W - bx - 1.2, y + H / 2, { align: 'right' }); }
-    if (o.gap) { const gx = x + W / 2 + 10; d.line(gx, y + H - by, gx, y + H, { w: 0.25 }); lab(d, o.gap, gx + 1.2, y + H - by / 2, { align: 'left', size: 7 }); }
+    if (o.gap) { // the border width as a measurement: a line with arrow heads at both ends
+      const gx = x + W / 2 + 10, y0 = y + H - by, y1 = y + H, ah = Math.min(1, by / 3);
+      d.line(gx, y0, gx, y1, { w: 0.25 });
+      d.line(gx - 0.7, y0 + ah, gx, y0, { w: 0.25 }); d.line(gx + 0.7, y0 + ah, gx, y0, { w: 0.25 });
+      d.line(gx - 0.7, y1 - ah, gx, y1, { w: 0.25 }); d.line(gx + 0.7, y1 - ah, gx, y1, { w: 0.25 });
+      lab(d, o.gap, gx + 1.2, y0 + by / 2, { align: 'left', size: 7 });
+    }
   }
 
   topic('6.11.01', {
@@ -98,7 +104,7 @@
     ],
     example: {
       q: 'A triangle has an area of 36 cm^2 and a base of 9 cm. Find its perpendicular height, h.',
-      steps: ['{1|2} × 9h = 36', '× 2:  9h = 72', '÷ 9:  h = 8.   Check: {1|2} × 9 × 8 = 36 ✓'],
+      steps: ['{1|2} × 9h = 36', '× 2:  9h = 72', '÷ 9:  h = 8', 'Check: {1|2} × 9 × 8 = 36 ✓'],
       a: 'The height is 8 cm',
     },
     tips: ['For a triangle, **double** the area before you divide, or your answer will be half what it should be.', 'Check: put your answer back into the formula.'],
@@ -157,7 +163,7 @@
     },
     extend: (r) => {
       const W = r.int(10, 20), H = r.int(8, W), b = r.int(1, 3), w = W - 2 * b, h = H - 2 * b, k = r.int(2, 9), A = W * H - w * h;
-      return { q: 'A garden is ' + W + ' m by ' + H + ' m. A flower bed ' + b + ' m wide runs all round the inside edge. The rest is lawn.', diagram: { w: 60, h: 38, draw: (d) => border(d, [W + ' m', H + ' m'], null, { gap: b + ' m' }) }, calc: false, parts: [
+      return { q: 'A garden is ' + W + ' m by ' + H + ' m. A flower bed ' + b + ' m wide runs all round the inside edge. The rest is lawn.', diagram: { w: 60, h: 38, draw: (d) => { const s = Math.min(44 / W, 30 / H), bw = Math.max(3, b * s); border(d, [W + ' m', H + ' m'], null, { gap: b + ' m', W: W * s, H: H * s, bx: bw, by: bw }); } }, calc: false, parts: [
         { q: 'Find the area of the flower bed.', a: A + sq('m'), w: ['Garden: ' + W + ' × ' + H + ' = ' + W * H, 'Lawn: ' + W + ' − ' + 2 * b + ' = ' + w + ',  ' + H + ' − ' + 2 * b + ' = ' + h, W * H + ' − ' + w + ' × ' + h + ' = ' + W * H + ' − ' + w * h + ' = ' + A] },
         { q: 'Compost costs £' + k + ' for each m^2 of flower bed. Find the total cost.', a: '£' + A * k, w: [A + ' × £' + k + ' = £' + A * k] },
       ] };
@@ -265,7 +271,7 @@
     notes: [
       'Circumference: **C = π × d** (or C = 2 × π × r).',
       'Area: **A = π × r^2**, and r^2 means r × r.',
-      'Use π ≈ 3.14. Area is in cm^2; circumference is a length in cm.',
+      'Use the π the question gives (3.14, or the π button). Area is in cm^2; circumference in cm.',
       'If you are given the diameter, halve it to get the radius for the area.',
     ],
     example: {
@@ -273,7 +279,7 @@
       steps: ['C = 2 × 3.14 × 7 = 43.96 cm', 'r^2 = 7 × 7 = 49', 'A = 3.14 × 49 = 153.86'],
       a: 'C = 43.96 cm,  A = 153.86 cm^2',
     },
-    tips: ['A = πr^2 uses the radius, so halve a diameter first. C = πd uses the diameter, so double a radius first.', 'r^2 means r × r, **not** r × 2.'],
+    tips: ['A = πr^2 uses the radius, so halve a diameter first. C = πd uses the diameter, so double a radius first.', 'r^2 means r × r, **not** r × 2.', 'Semicircle: half the circle. For its perimeter, add the diameter (the straight edge).'],
     support: (r) => {
       const dd = r.pick([2, 3, 4, 5, 6, 10, 20]), rr = r.pick([1, 2, 3, 4, 5, 10]);
       return { q: 'Use π ≈ 3.14.', calc: false, parts: [
@@ -310,7 +316,7 @@
       steps: ['Carpet covers the floor, so find the area', '6 × 4 = 24 m^2', '24 × £12 = £288'],
       a: '£288',
     },
-    tips: ['Fencing or edging needs a perimeter (m); covering or painting needs an area (m^2).', 'If you can only buy whole rolls or packs, **round up**.'],
+    tips: ['Fencing or edging needs a perimeter (m); covering or painting needs an area (m^2).', 'If you can only buy whole rolls or packs, **round up**.', 'One turn of a wheel = its circumference (π × d). Diameter = circumference ÷ π.'],
     support: (r) => {
       const L = r.int(5, 15), W = r.int(3, L - 1);
       return { q: 'A rectangular garden is ' + L + ' m long and ' + W + ' m wide.', calc: false, parts: [

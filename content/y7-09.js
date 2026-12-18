@@ -32,12 +32,19 @@
     return { fa, fb: factors(b), both, onlyA, onlyB: fb };
   };
   const vennW = (a, b, V) => [a + ' = ' + prod(V.fa) + ',   ' + b + ' = ' + prod(V.fb), 'Overlap: ' + (prod(V.both) || 'none') + ';   only ' + a + ': ' + (V.onlyA.join(', ') || 'none') + ';   only ' + b + ': ' + (V.onlyB.join(', ') || 'none')];
+  /** Venn diagram working for two numbers in index form (exponent maps): the shared primes go in the overlap */
+  const vennIdx = (P, Q) => {
+    const both = {}, oP = {}, oQ = {}; for (const p of [2, 3, 5, 7]) { both[p] = Math.min(P[p], Q[p]); oP[p] = P[p] - both[p]; oQ[p] = Q[p] - both[p]; }
+    const s = (m) => idxM(m) || 'none';
+    return ['Overlap (shared by P and Q): ' + s(both) + ';   only P: ' + s(oP) + ';   only Q: ' + s(oQ)];
+  };
   /** a pair of numbers with a common factor of at least 2, neither a factor of the other */
   const pair = (r, lo, hi) => {
     for (;;) {
       const c = r.pick([2, 3, 4, 5, 6, 6, 8, 12]), ea = r.pick([2, 3, 4, 5, 7, 9]), eb = r.pick([2, 3, 4, 5, 7, 9]);
       const a = c * ea, b = c * eb;
-      if (ea !== eb && gcd(ea, eb) === 1 && a >= lo && b >= lo && a <= hi && b <= hi) return a < b ? [a, b] : [b, a];
+      // never 24 and 36: that pair is the worked example in 7.09.03 and 7.09.04
+      if (ea !== eb && gcd(ea, eb) === 1 && a >= lo && b >= lo && a <= hi && b <= hi && a * b !== 864) return a < b ? [a, b] : [b, a];
     }
   };
   /** draw a Venn diagram: two labelled circles with prime factors listed in each region */
@@ -80,7 +87,9 @@
       ] };
     },
     core: (r) => {
-      const v = gen(r, 100, 500, 4);
+      let v = gen(r, 100, 500, 4);
+      for (let t = 0; t < 50 && v === 180; t++) v = gen(r, 100, 500, 4); // 180 is the worked example
+      if (v === 180) v = 168;
       return { calc: false, q: 'Use a factor tree to write ' + v + ' as a product of its prime factors.', a: v + ' = ' + prod(factors(v)), w: treeW(v) };
     },
     extend: (r) => {
@@ -93,6 +102,9 @@
       ] };
     },
   });
+
+  /** every value Support part (b) of 7.09.02 can ask for */
+  const SUP_VALS = new Set(); for (const a of [4, 8]) for (const b of [3, 9]) for (const c of [1, 5, 7]) SUP_VALS.add(a * b * c);
 
   topic('7.09.02', {
     title: 'Prime factors in index form',
@@ -116,7 +128,10 @@
       ] };
     },
     core: (r) => {
-      const v = gen(r, 100, 600, 5), m = { 2: r.int(1, 3), 3: r.int(1, 2), 5: 0, 7: 0 }; m[r.pick([5, 7])] = 1;
+      let v = gen(r, 100, 600, 5);
+      for (let t = 0; t < 50 && SUP_VALS.has(v); t++) v = gen(r, 100, 600, 5); // not a value Support part (b) can give away
+      if (SUP_VALS.has(v)) v = 160;
+      const m = { 2: r.int(1, 3), 3: r.int(1, 2), 5: 0, 7: 0 }; m[r.pick([5, 7])] = 1;
       return { calc: false, parts: [
         { q: 'Write ' + v + ' as a product of its prime factors. Give your answer in index form.', a: v + ' = ' + idx(v), w: [v + ' = ' + prod(factors(v))].concat(['= ' + idx(v)]) },
         { q: 'n = ' + idxM(m) + '. Find n.', a: 'n = ' + valM(m), w: [Object.keys(m).filter((p) => m[p] > 0).map((p) => Number(p) ** m[p]).join(' × ') + ' = ' + valM(m)] },
@@ -147,11 +162,12 @@
     example: { q: 'Find the LCM of 24 and 36.', steps: ['24 = 2 × 2 × 2 × 3,   36 = 2 × 2 × 3 × 3', 'Shared 2, 2, 3 go in the overlap', 'LCM = 2 × 2 × 2 × 3 × 3'], a: 'LCM = 72', diagram: VENN_EX },
     tips: ['Write a shared prime **once**, in the overlap. The LCM is not 24 × 36 = 864.', 'Check: the LCM must divide by both numbers (72 ÷ 24 = 3, 72 ÷ 36 = 2).'],
     support: (r) => {
-      const [a, b] = pair(r, 4, 30); let c, d; do { [c, d] = pair(r, 6, 40); } while (c === a && d === b);
-      const L1 = lcm(a, b), L2 = lcm(c, d);
+      // small pair: listing multiples is fine; larger pair: the school's Venn diagram method
+      const [a, b] = pair(r, 4, 15); let c, d; do { [c, d] = pair(r, 16, 40); } while (c === a && d === b);
+      const L1 = lcm(a, b), L2 = lcm(c, d), V2 = venn(c, d);
       return { calc: false, q: 'Find the LCM of', parts: [
         { q: a + ' and ' + b, a: String(L1), w: ['Multiples of ' + b + ': ' + Array.from({ length: L1 / b }, (_, i) => b * (i + 1)).join(', '), L1 + ' is also in the ' + a + ' times table'] },
-        { q: c + ' and ' + d, a: String(L2), w: ['Multiples of ' + d + ': ' + Array.from({ length: L2 / d }, (_, i) => d * (i + 1)).join(', '), L2 + ' is also in the ' + c + ' times table'] },
+        { q: c + ' and ' + d, a: String(L2), w: vennW(c, d, V2).concat(['LCM = ' + prod(V2.onlyA.concat(V2.both, V2.onlyB)) + ' = ' + L2]) },
       ] };
     },
     core: (r) => {
@@ -169,7 +185,7 @@
       const Lm = {}; for (const p of [2, 3, 5, 7]) Lm[p] = Math.max(P[p], Q[p]);
       return { calc: false, parts: [
         { q: 'One bus leaves every ' + a + ' minutes and another every ' + b + ' minutes. They both leave at ' + h0 + ':00. When do they next leave at the same time?', a: time, w: vennW(a, b, venn(a, b)).concat(['LCM = ' + L + ' minutes after ' + h0 + ':00']) },
-        { q: 'P = ' + idxM(P) + ' and Q = ' + idxM(Q) + '. Find the LCM of P and Q. Leave it in index form.', a: idxM(Lm), w: ['Take the highest power of each prime'] },
+        { q: 'P = ' + idxM(P) + ' and Q = ' + idxM(Q) + '. Find the LCM of P and Q. Leave it in index form.', a: idxM(Lm), w: vennIdx(P, Q).concat(['LCM = multiply everything in the Venn diagram = ' + idxM(Lm)]) },
       ] };
     },
   });
@@ -206,14 +222,15 @@
       if (r.chance(0.5)) {
         return { calc: false, parts: [
           { q: 'Two ribbons are ' + a + ' cm and ' + b + ' cm long. Both are cut into pieces that are all the same length, with nothing left over. What is the longest the pieces can be?', a: H + ' cm', w: vennW(a, b, V).concat(['HCF = ' + prod(V.both) + ' = ' + H]) },
-          { q: 'Two numbers have an HCF of ' + h + ' and an LCM of ' + L + '. One of the numbers is ' + x + '. Find the other number.', a: String(y), w: ['HCF × LCM = the two numbers multiplied', h + ' × ' + L + ' = ' + h * L, h * L + ' ÷ ' + x + ' = ' + y] },
+          { q: 'Two numbers have an HCF of ' + h + ' and an LCM of ' + L + '. One of the numbers is ' + x + '. Find the other number.', a: String(y), w: ['Venn diagram: the overlap multiplies to the HCF, ' + h + '. LCM = ' + x + ' × (the part only in the other number)', 'So that part = ' + L + ' ÷ ' + x + ' = ' + k, 'Other number = overlap × its own part = ' + h + ' × ' + k + ' = ' + y] },
         ] };
       }
       const P = { 2: r.int(1, 4), 3: r.int(1, 3), 5: r.int(0, 2), 7: 0 }, Q = { 2: r.int(1, 4), 3: r.int(1, 2), 5: r.int(0, 1), 7: r.int(0, 1) };
       const Hm = {}; for (const p of [2, 3, 5, 7]) Hm[p] = Math.min(P[p], Q[p]);
+      const V10 = venn(a * 10, b * 10);
       return { calc: false, parts: [
-        { q: 'A floor is ' + a * 10 + ' cm by ' + b * 10 + ' cm. Find the largest square tile that covers it with no cutting.', a: H * 10 + ' cm by ' + H * 10 + ' cm', w: ['HCF of ' + a * 10 + ' and ' + b * 10 + ' = 10 × HCF of ' + a + ' and ' + b, 'HCF of ' + a + ' and ' + b + ' = ' + prod(V.both) + ' = ' + H, 'Tile side = ' + H * 10 + ' cm'] },
-        { q: 'P = ' + idxM(P) + ' and Q = ' + idxM(Q) + '. Find the HCF of P and Q. Leave it in index form.', a: idxM(Hm), w: ['Take the lowest power of each prime they share'] },
+        { q: 'A floor is ' + a * 10 + ' cm by ' + b * 10 + ' cm. Find the largest square tile that covers it with no cutting.', a: H * 10 + ' cm by ' + H * 10 + ' cm', w: vennW(a * 10, b * 10, V10).concat(['HCF = ' + prod(V10.both) + ' = ' + H * 10 + ', so the tile side is ' + H * 10 + ' cm']) },
+        { q: 'P = ' + idxM(P) + ' and Q = ' + idxM(Q) + '. Find the HCF of P and Q. Leave it in index form.', a: idxM(Hm), w: vennIdx(P, Q).concat(['HCF = multiply the overlap = ' + idxM(Hm)]) },
       ] };
     },
   });
@@ -245,15 +262,15 @@
       const odd = Object.entries(expsOf(M)).filter(([, e]) => e % 2).map(([p]) => p);
       return { calc: false, parts: [
         { q: 'Use prime factors to find √' + N + '.', a: String(s), w: [N + ' = ' + idx(N), 'Halve each index: ' + idx(s) + ' = ' + s] },
-        { q: 'Find the smallest whole number you can multiply ' + M + ' by to make a square number.', a: String(k), w: [M + ' = ' + idx(M), 'Odd index: ' + odd.join(', ') + ', so × ' + k, M + ' × ' + k + ' = ' + M * k + ' = ' + t * k + '^2'] },
+        { q: 'Find the smallest whole number you can multiply ' + M + ' by to make a square number.', a: String(k), w: [M + ' = ' + idx(M), 'Prime with an odd index: ' + odd.join(', ') + ', so × ' + k, M + ' × ' + k + ' = ' + M * k + ' = ' + t * k + '^2'] },
       ] };
     },
     extend: (r) => {
       let t, k, M; do { t = r.int(3, 15); k = r.pick([2, 3, 5, 6, 7, 10, 14, 15]); M = t * t * k; } while (M > 2000 || M < 150 || gcd(t, k) !== 1);
       let u, j, Q; do { u = r.int(2, 10); j = r.pick([6, 10, 15, 14, 21]); Q = u * u * j; } while (Q > 1500 || Q < 100 || gcd(u, j) !== 1);
       return { calc: false, parts: [
-        { q: 'What is the smallest whole number you can divide ' + M + ' by to make a square number?', a: String(k), w: [M + ' = ' + idx(M), (factors(k).length > 1 ? 'Odd indices: ' : 'Odd index: ') + factors(k).join(' and ') + ', so ÷ ' + k, M + ' ÷ ' + k + ' = ' + t * t + ' = ' + t + '^2'] },
-        { q: 'What is the smallest whole number you can multiply ' + Q + ' by to make a square number? Find the square root of the square number you make.', a: j + ';  √' + Q * j + ' = ' + u * j, w: [Q + ' = ' + idx(Q), 'Odd indices: ' + factors(j).join(' and ') + ', so × ' + j, Q + ' × ' + j + ' = ' + Q * j + ' = ' + idx(Q * j), 'Halve the indices: ' + idx(u * j) + ' = ' + u * j] },
+        { q: 'What is the smallest whole number you can divide ' + M + ' by to make a square number?', a: String(k), w: [M + ' = ' + idx(M), (factors(k).length > 1 ? 'Primes with odd indices: ' : 'Prime with an odd index: ') + factors(k).join(' and ') + ', so ÷ ' + k, M + ' ÷ ' + k + ' = ' + t * t + ' = ' + t + '^2'] },
+        { q: 'What is the smallest whole number you can multiply ' + Q + ' by to make a square number? Find the square root of the square number you make.', a: j + ';  √' + Q * j + ' = ' + u * j, w: [Q + ' = ' + idx(Q), 'Primes with odd indices: ' + factors(j).join(' and ') + ', so × ' + j, Q + ' × ' + j + ' = ' + Q * j + ' = ' + idx(Q * j), 'Halve the indices: ' + idx(u * j) + ' = ' + u * j] },
       ] };
     },
   });
