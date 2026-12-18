@@ -9,7 +9,7 @@
       'Adding a negative is the same as subtracting: 5 + (−3) = 5 − 3 = 2.',
       'Subtracting a negative is the same as adding: 4 − (−6) = 4 + 6 = 10.',
       '× or ÷: **same signs give +**, **different signs give −**.',
-      'Use a number line for + and −: move right to add, left to subtract.',
+      'On a number line, adding a **positive** number moves right and subtracting a **positive** number moves left.',
     ],
     example: { q: 'Work out (a) −8 + 3   (b) −4 × −7   (c) 20 ÷ −5', steps: ['(a) Start at −8, move 3 right: −5', '(b) Same signs → positive: 4 × 7 = 28', '(c) Different signs → negative: 20 ÷ 5 = 4'], a: '(a) −5   (b) 28   (c) −4' },
     tips: ['−3 − 5 is −8, not −2: you are moving further below zero.', 'Count the negative signs when multiplying several numbers: an even number of them gives +.'],

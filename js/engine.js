@@ -301,7 +301,7 @@
     '6.01.02': { core: G },
     '6.06.02': { extend: B }, '6.06.03': { extend: { a: G } },
     '6.07.03': ALL(B), '6.07.04': ALL(B),
-    '6.10.05': { core: G }, '6.12.02': { core: { b: G } },
+    '6.12.02': { core: { b: G } },
     '7.08.01': { core: G }, '7.08.06': { core: G, extend: G },
     '7.10.06': { extend: G }, '7.17.02': { support: G, core: G }, '7.17.03': { core: G, extend: G },
     '8.02.02': { core: G, extend: G }, '8.04.04': { core: { b: G }, extend: { a: G } },

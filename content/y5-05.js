@@ -49,7 +49,7 @@
   ];
   const SYM_WHY = {
     'square': 'vertical, horizontal and 2 diagonals', 'rectangle': 'vertical and horizontal only, not the diagonals', 'equilateral triangle': 'one from each corner to the middle of the opposite side',
-    'isosceles triangle': 'down the middle only', 'right-angled triangle': 'no fold makes the halves match', 'kite': 'the long diagonal only', 'rhombus': 'both diagonals',
+    'isosceles triangle': 'down the middle only', 'right-angled triangle': 'no fold makes the halves match', 'kite': 'through the two corners where equal sides meet', 'rhombus': 'both diagonals',
     'parallelogram': 'no fold makes the halves match', 'isosceles trapezium': 'down the middle only', 'regular pentagon': 'one through each corner', 'regular hexagon': '3 through opposite corners and 3 through opposite sides',
     'regular octagon': '4 through opposite corners and 4 through opposite sides', 'plus shape': 'vertical, horizontal and 2 diagonals', 'L shape': 'the diagonal through the corner only', 'S shape': 'no fold makes the halves match',
   };
@@ -137,7 +137,7 @@
       'A circle has infinitely many lines of symmetry.',
     ],
     example: { q: 'How many lines of symmetry does a regular hexagon have?', steps: ['A regular hexagon has 6 equal sides and 6 equal angles.', 'Lines joining opposite corners: 3', 'Lines joining the middles of opposite sides: 3', 'Total: 3 + 3 = 6'], a: '6 lines of symmetry' },
-    tips: ['Do not forget the diagonal lines, for example in a square.', 'A rectangle has only 2 lines: its diagonals are **not** lines of symmetry.'],
+    tips: ['Do not forget the diagonal lines, for example in a square.', 'A rectangle that is not a square has only 2 lines: its diagonals are **not** lines of symmetry.'],
     support: (r) => {
       const { picks, diagram } = threeShapes(r, (s) => s.lines <= 4);
       return { q: 'How many lines of symmetry does each shape have?', calc: false, diagram,
@@ -199,7 +199,7 @@
       const sideWord = vert ? 'to the right of' : 'below';
       return { q: 'The dashed line is a mirror line. Copy the pattern and shade squares to complete it.', calc: false,
         parts: [
-          { q: 'Square A is the ' + ord(dist(A)) + ' square from the line. Where is its reflection?', a: 'The ' + ord(dist(A)) + ' square ' + sideWord + ' of the line, in the same ' + (vert ? 'row' : 'column'), w: ['Count the same number of squares on the other side of the line.'] },
+          { q: 'Square A is the ' + ord(dist(A)) + ' square from the line. Where is its reflection?', a: 'The ' + ord(dist(A)) + ' square ' + sideWord + ' the line, in the same ' + (vert ? 'row' : 'column'), w: ['Count the same number of squares on the other side of the line.'] },
           { q: 'How many squares are shaded in the finished pattern?', a: String(2 * cells.length), w: [cells.length + ' squares now, and each one gets a reflection: ' + cells.length + ' × 2 = ' + 2 * cells.length] },
         ],
         diagram: { w: 60, h: H + 2, draw: (d) => {
@@ -264,7 +264,7 @@
       const k = r.pick([2, 3, 4, 5, 6, 8, 9, 10, 12]);
       const s = r.pick(SYM.filter((x) => !/regular|plus|L shape|S shape/.test(x.name)));
       return { calc: false, parts: [
-        { q: 'A shape looks exactly the same after every turn of ' + 360 / k + '°. What is its order of rotational symmetry?', a: 'Order ' + k, w: ['Order = 360° ÷ angle of each turn', '360 ÷ ' + 360 / k + ' = ' + k] },
+        { q: 'The smallest turn that makes a shape look exactly the same is ' + 360 / k + '°. What is its order of rotational symmetry?', a: 'Order ' + k, w: ['Order = 360° ÷ smallest turn', '360 ÷ ' + 360 / k + ' = ' + k] },
         { q: 'Write the number of lines of symmetry and the order of rotational symmetry of ' + (/^[aeiou]/.test(s.name) ? 'an ' : 'a ') + s.name + '.', a: s.lines + (s.lines === 1 ? ' line' : ' lines') + ', order ' + s.order, w: ['Lines: ' + SYM_WHY[s.name] + '.', s.order === 1 ? 'It only fits after a full turn: order 1.' : 'It fits ' + s.order + ' times in a full turn: order ' + s.order + '.'] },
       ] };
     },
@@ -273,7 +273,7 @@
       const PN = { 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon' };
       const ask = r.pick([
         { q: 'Name a quadrilateral with **no** lines of symmetry but rotational symmetry of order 2.', a: 'A parallelogram (not a rectangle or rhombus)', w: ['A half turn (180°) puts it back on itself.', 'No fold makes the halves match.'] },
-        { q: 'Name a quadrilateral with exactly 1 line of symmetry. What is its order of rotational symmetry?', a: 'A kite (or an isosceles trapezium); order 1', w: ['A kite folds along its long diagonal only.', 'It only fits after a full turn, so order 1.'] },
+        { q: 'Name a quadrilateral with exactly 1 line of symmetry. What is its order of rotational symmetry?', a: 'A kite (or an isosceles trapezium); order 1', w: ['A kite folds along the line through the two corners where its equal sides meet.', 'It only fits after a full turn, so order 1.'] },
         { q: 'Name a quadrilateral with 2 lines of symmetry and order 2. Give two answers.', a: 'A rectangle and a rhombus', w: ['Rectangle: vertical and horizontal lines, fits after a half turn.', 'Rhombus: both diagonals, fits after a half turn.'] },
       ]);
       return { calc: false, parts: [

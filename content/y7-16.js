@@ -78,7 +78,7 @@
       'Same base only: a^m × a^n = a^{m+n} and a^m ÷ a^n = a^{m−n}.',
       'Power of a power: **multiply** the indices: (a^m)^n = a^{mn}.',
       'A number in front is raised to the power too: (2x^3)^2 = 2^2 × x^6 = 4x^6.',
-      'Different bases cannot be combined: 2^5 × 3^4 cannot be written as one power.',
+      'If the bases **and** the powers are different, you cannot combine them: 2^5 × 3^4 cannot be written as one power.',
     ],
     example: { q: 'Simplify (3a^2b)^2 × 2ab ÷ 6a^3b^2', steps: ['(3a^2b)^2 = 9a^4b^2', '9a^4b^2 × 2ab = 18a^5b^3', '÷ 6a^3b^2:  18 ÷ 6 = 3,  a^{5 − 3} = a^2,  b^{3 − 2} = b'], a: '3a^2b' },
     tips: ['(2x^3)^2 is 4x^6, not 2x^6: square the 2 as well.', '(a^3)^4 = a^{12} (multiply) but a^3 × a^4 = a^7 (add).'],

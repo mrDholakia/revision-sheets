@@ -221,7 +221,7 @@
       'Add all the distances and all the times (including any stops).',
       '**Never** just find the mean of the speeds.',
     ],
-    example: { q: 'A car travels 40 km at 80 km/h, then 30 km at 60 km/h. Find its average speed.', steps: ['Part 1: 40 = 80 × T, T = 0.5 h', 'Part 2: 30 = 60 × T, T = 0.5 h', 'Average = {40 + 30|0.5 + 0.5} = {70|1}'], a: '70 km/h' },
+    example: { q: 'A car travels 120 km at 80 km/h, then 30 km at 60 km/h. Find its average speed.', steps: ['Part 1: 120 = 80 × T, T = 1.5 h', 'Part 2: 30 = 60 × T, T = 0.5 h', 'Average = {120 + 30|1.5 + 0.5} = {150|2}'], a: '75 km/h (not 70, the mean of 80 and 60)' },
     tips: ['Walk 6 km at 4 km/h and back at 6 km/h: average = 12 ÷ 2.5 = 4.8 km/h, not 5 km/h.', 'Change all times into hours before you divide.'],
     support: (r) => {
       let d1, t1, d2, t2, v; do { t1 = r.int(1, 3); t2 = r.pick([0.5, 1, 1.5]); v = r.int(4, 12) * 5; const D = v * (t1 + t2); d1 = r.int(2, 9) * 10; d2 = D - d1; } while (d2 <= 0 || !Number.isInteger(d2) || d1 / t1 === d2 / t2);
@@ -240,8 +240,8 @@
       ] };
     },
     extend: (r) => {
-      let s1, s2, t1, t2; do { s1 = r.int(4, 12) * 10; s2 = r.int(4, 12) * 10; t1 = r.pick([30, 45, 60, 90, 120]); t2 = r.pick([30, 45, 60, 90, 120]); } while (s1 === s2 || (s1 * t1) % 60 || (s2 * t2) % 60);
-      const d1 = (s1 * t1) / 60, d2 = (s2 * t2) / 60, stop = r.pick([0, 0, 15, 30]);
+      let s1, s2, t1, t2, stop; do { s1 = r.int(4, 12) * 10; s2 = r.int(4, 12) * 10; t1 = r.pick([30, 45, 60, 90, 120]); t2 = r.pick([30, 45, 60, 90, 120]); stop = r.pick([0, 0, 15, 30]); } while (s1 === s2 || t1 === t2 || (s1 * t1) % 60 || (s2 * t2) % 60 || 2 * (s1 * t1 + s2 * t2) === (s1 + s2) * (t1 + t2 + stop)); // part (b) needs the mean of the speeds to be wrong
+      const d1 = (s1 * t1) / 60, d2 = (s2 * t2) / 60;
       const T = t1 + t2 + stop, D = d1 + d2, avg = (D * 60) / T;
       return { calc: true, q: 'A driver travels ' + d1 + ' km at ' + s1 + ' km/h' + (stop ? ', stops for ' + stop + ' minutes,' : '') + ' then ' + d2 + ' km at ' + s2 + ' km/h.', parts: [
         { q: 'Work out the average speed for the whole journey.', a: nice(avg, ' km/h'), w: ['Part 1: T = ' + d1 + ' ÷ ' + s1 + ' = ' + hrs(t1) + ' h.  Part 2: T = ' + d2 + ' ÷ ' + s2 + ' = ' + hrs(t2) + ' h', 'Total: ' + D + ' km in ' + hrs(t1) + ' + ' + hrs(t2) + (stop ? ' + ' + hrs(stop) : '') + ' = ' + hrs(T) + ' h', D + ' ÷ ' + hrs(T) + ' = ' + nice(avg)] },

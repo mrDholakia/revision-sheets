@@ -53,7 +53,7 @@
     title: 'Adding and subtracting negative numbers',
     notes: [
       'Numbers below zero are **negative**. On a number line, further left is smaller: −8 < −3.',
-      'Adding a positive number: move **right**. Subtracting: move **left**, crossing zero if you need to.',
+      'Adding a positive number: move **right**. Subtracting a positive number: move **left**, crossing zero if you need to.',
       'Adding a negative is the same as subtracting: 6 + (−2) = 6 − 2 = 4.',
       'Subtracting a negative is the same as adding: 3 − (−5) = 3 + 5 = 8.',
     ],

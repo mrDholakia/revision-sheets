@@ -167,14 +167,14 @@
         diagram: table(rows, [30, 18], { boldCol: false, boldRow: true, rh: 5.2 }),
         parts: [
           { q: 'Write down the modal class.', a: cls(g.v, s + gm * w, w), w: ['Highest frequency is ' + gf[gm]] },
-          { q: 'Explain why you cannot find the exact range. What is the greatest it could be?', a: 'The table does not show the actual smallest and largest values. Greatest range: just under ' + top + ' − ' + s + ' = ' + (top - s) + ' ' + g.unit, w: ['Smallest value could be ' + s + ', largest just under ' + top] },
+          { q: 'Explain why you cannot find the exact range. What must the range be less than?', a: 'The table does not show the actual smallest and largest values. The range must be less than ' + (top - s) + ' ' + g.unit, w: ['The smallest value is at least ' + s + ' and the largest is less than ' + top, top + ' − ' + s + ' = ' + (top - s)] },
         ],
       };
     },
     extend: (r) => {
       const c = r.pick(DISC), xs = [0, 1, 2, 3, 4, 5].map((i) => c.lo + i), nm = r.name();
       let fs, mi;
-      do { fs = freqsUniqueMax(r, 6, 2, 9); fs[0] = 0; mi = fs.indexOf(Math.max(...fs)); } while (mi === 0 || fs[mi] === xs[mi]);
+      do { fs = freqsUniqueMax(r, 6, 2, 9); fs[0] = 0; mi = fs.indexOf(Math.max(...fs)); } while (mi !== fs.lastIndexOf(fs[mi]) || fs[mi] === xs[mi]);
       return {
         q: 'The table shows ' + c.intro(sum(fs)) + '.',
         diagram: hTable([[c.col].concat(xs), ['Frequency (f)'].concat(fs)]),
@@ -280,7 +280,7 @@
       steps: ['n = 25, so the median is the (25 + 1) ÷ 2 = 13th value', 'Running totals: 3, 9, 17, 22, 25', 'Values 10 to 17 are all 2 books, so the 13th is 2'],
       a: 'Median = 2 books',
     },
-    tips: ['The median is a **value** from the first row or column, not the middle frequency.', 'If n is even, the median is halfway between the two middle values.'],
+    tips: ['Work out the median from the **values**, not from the frequencies.', 'If n is even, the median is halfway between the two middle values.'],
     support: (r) => {
       const c = r.pick(DISC), xs = [0, 1, 2, 3, 4].map((i) => c.lo + i);
       let fs; do { fs = xs.map(() => r.int(1, 7)); } while (sum(fs) % 2 === 0);

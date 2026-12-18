@@ -58,7 +58,7 @@
   topic('7.06.01', {
     title: 'Probability with dice',
     notes: [
-      'P(event) = number of outcomes you want ÷ total number of outcomes.',
+      'If all outcomes are **equally likely**: P(event) = number of outcomes you want ÷ total number of outcomes.',
       'Write it as a fraction (simplest form), a decimal or a percentage: {1|4} = 0.25 = 25%.',
       'P(not A) = 1 − P(A). The probabilities of all the outcomes add up to 1.',
       'An ordinary dice has 6 equally likely outcomes: 1, 2, 3, 4, 5, 6.',
@@ -135,7 +135,7 @@
     title: 'Relative frequency',
     notes: [
       '**Relative frequency** = number of times it happened ÷ number of trials.',
-      'It is an **estimate** of the probability. **More trials** give a better estimate.',
+      'It is an **estimate** of the probability. **More trials** usually give a better estimate.',
       '**Expected number** = probability × number of trials.',
       'If results are very different from what you expect, the dice or spinner may be **biased**.',
     ],
@@ -172,7 +172,7 @@
     title: 'Sample space diagrams',
     notes: [
       'A **sample space diagram** lists every outcome of two events in a grid (two dice: 6 × 6 = 36 outcomes).',
-      'P(event) = number of cells you want ÷ total number of cells.',
+      'If all cells are **equally likely**: P(event) = number of cells you want ÷ total number of cells.',
       '(1, 2) and (2, 1) are **different** outcomes.',
     ],
     example: { q: 'Two spinners, each numbered 1 to 4, are spun and the scores multiplied. Find P(even product).', diagram: { h: 23, draw: (d) => grid(d, { c: 4.5, x0: 2, corner: '×', rows: [1, 2, 3, 4], cols: [1, 2, 3, 4], cell: (i, j) => (i + 1) * (j + 1), shade: (i, j) => ((i + 1) * (j + 1)) % 2 === 0 }) }, steps: ['4 × 4 grid: 16 outcomes', 'Shade the even products: 12 of them', 'P(even) = {12|16} = {3|4}'], a: '{3|4}' },
@@ -192,7 +192,7 @@
       const ct = all.filter((v) => v === t).length, cs = all.filter((v) => v > s).length;
       const show = (a, b) => '{' + a + '|' + b + '}' + (F.gcd(a, b) > 1 ? ' = ' + fr(a, b) : '');
       return { q: 'Spinner A is numbered 1 to ' + p + '. Spinner B is numbered 1 to ' + q + '. Both are spun and the scores are added.', diagram: { w: 7 * 5 + 2, h: 36, draw: (d) => grid(d, { c: 5, x0: 1, y0: 0.5, corner: '+', rows: [...Array(q).keys()].map((i) => i + 1), cols: [...Array(p).keys()].map((i) => i + 1), cell: (i, j) => (i === 0 || j === 0 ? i + j + 2 : '') }) }, calc: false, parts: [
-        { q: 'Complete the sample space diagram.', a: N + ' totals from 2 to ' + (p + q), w: ['Each cell = row number + column number'] },
+        { q: 'Complete the sample space diagram.', a: [...Array(q).keys()].map((i) => 'Row ' + (i + 1) + ': ' + [...Array(p).keys()].map((j) => i + j + 2).join(', ')).join(';  '), w: ['Each cell = row number + column number'] },
         { q: 'Find the probability of\n(i) a total of ' + t + '    (ii) a total greater than ' + s + '.', a: '(i) ' + show(ct, N) + '   (ii) ' + show(cs, N), w: ['(i) Count the ' + t + 's: ' + ct + ' out of ' + N, '(ii) Totals above ' + s + ': ' + cs + ' out of ' + N] },
       ] };
     },

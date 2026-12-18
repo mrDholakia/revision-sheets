@@ -226,7 +226,7 @@
       'Use an estimate to **check** a calculator answer is sensible.',
     ],
     example: { q: 'Estimate the value of {61.8 × 3.07|0.48}', steps: ['Round each number to 1 s.f.: {60 × 3|0.5}', '60 × 3 = 180', '180 ÷ 0.5 = 360'], a: 'About 360 (a calculator gives 395.26…)' },
-    tips: ['Round to 1 s.f. **first**. Do not work out the exact answer and then round it.', 'If every number is rounded up, the estimate is bigger than the true answer.'],
+    tips: ['Round to 1 s.f. **first**. Do not work out the exact answer and then round it.', 'When multiplying, if every number is rounded up the estimate is too big. When dividing, rounding up the number you divide by makes the estimate smaller.'],
     support: (r) => {
       const a = r.int(2, 9), b = r.int(2, 9), A = near(r, a, 1), B = near(r, b, 1);
       let c, d, q; do { c = r.int(2, 9); d = r.int(2, 9); q = (c * 100) / (d * 10); } while (!Number.isInteger(q) || q < 2);

@@ -37,7 +37,17 @@
     if (extra) extra(d, g);
   } });
   // points that follow a trend on the 0–10 by 0–50 grid
+  /** correlation coefficient of [[x, y], ...] */
+  const corr = (pts) => {
+    const k = pts.length, mx = sum(pts.map((p) => p[0])) / k, my = sum(pts.map((p) => p[1])) / k;
+    const S = (f) => sum(pts.map(f)), sxy = S((p) => (p[0] - mx) * (p[1] - my)), sxx = S((p) => (p[0] - mx) ** 2), syy = S((p) => (p[1] - my) ** 2);
+    return syy ? sxy / Math.sqrt(sxx * syy) : 0;
+  };
   function trendPts(r, type, k) {
+    if (type === 'none') { let pts; do { pts = rawPts(r, type, k); } while (Math.abs(corr(pts)) > 0.3); return pts; } // no accidental trend
+    return rawPts(r, type, k);
+  }
+  function rawPts(r, type, k) {
     const xs = sorted(r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, k));
     return xs.map((x) => {
       let y;
@@ -50,12 +60,14 @@
   const tableLines = (xn, xs, yn, ys) => xn + ':   ' + xs.map(n).join('    ') + '\n' + yn + ':   ' + ys.map(n).join('    ');
 
   /* conversion graph bank: pa units of A = pb units of B; graph runs to s·pa by s·pb */
+  // eq: '≈' where the conversion is only approximate
   const CONV = [
-    { A: (v) => v + ' miles', B: (v) => v + ' km', xl: 'Miles', yl: 'Kilometres', pa: 5, pb: 8, s: 5, gx: 1, gy: 4, lx: 5, ly: 8 },
+    { A: (v) => v + ' miles', B: (v) => v + ' km', eq: '≈', xl: 'Miles', yl: 'Kilometres', pa: 5, pb: 8, s: 5, gx: 1, gy: 4, lx: 5, ly: 8 },
     { A: (v) => '£' + v, B: (v) => '$' + v, xl: 'Pounds (£)', yl: 'Dollars ($)', pa: 4, pb: 5, s: 10, gx: 4, gy: 5, lx: 8, ly: 10, money: true, An: 'pounds', Bn: 'dollars', city: 'New York' },
     { A: (v) => '£' + v, B: (v) => '€' + v, xl: 'Pounds (£)', yl: 'Euros (€)', pa: 5, pb: 6, s: 10, gx: 5, gy: 6, lx: 10, ly: 12, money: true, An: 'pounds', Bn: 'euros', city: 'Paris' },
-    { A: (v) => v + ' inches', B: (v) => v + ' cm', xl: 'Inches', yl: 'Centimetres', pa: 2, pb: 5, s: 10, gx: 2, gy: 5, lx: 4, ly: 10 },
+    { A: (v) => v + ' inches', B: (v) => v + ' cm', eq: '≈', xl: 'Inches', yl: 'Centimetres', pa: 2, pb: 5, s: 10, gx: 2, gy: 5, lx: 4, ly: 10 },
   ];
+  const eq = (c) => ' ' + (c.eq || '=') + ' ';
   const convAxes = (c) => ({ x0: 0, x1: c.s * c.pa, y0: 0, y1: c.s * c.pb, gx: c.gx, gy: c.gy, lx: c.lx, ly: c.ly, xl: c.xl, yl: c.yl });
   const convDiagram = (c, withLine) => ({ w: 60, h: 40, draw: (d) => {
     const g = axes(d, Object.assign({}, QB, convAxes(c)));
@@ -312,6 +324,26 @@
         { q: 'Explain what negative correlation means here.', a: 'Pupils who spend more time on their phones tend to get lower scores' },
         { q: 'Kai says, "If I spend no time on my phone, I will get full marks." Comment on his statement.', a: 'Not true: the trend is only a tendency, not a rule, and it does not prove that phones cause low scores. Other things also affect scores' },
       ] },
+      { q: 'A café finds strong negative correlation between the outside temperature and the number of hot chocolates it sells.', parts: [
+        { q: 'Explain what negative correlation means here.', a: 'On colder days the café sells more hot chocolates: as temperature increases, sales decrease' },
+        { q: 'One warm day it sold many hot chocolates. Give a possible reason, and say whether this changes the correlation.', a: 'E.g. a large group visited or there was a special offer. One unusual day (an outlier) does not change the general trend' },
+      ] },
+      { q: 'In a primary school, there is strong positive correlation between pupils’ shoe sizes and their reading scores.', parts: [
+        { q: 'Explain what positive correlation means here.', a: 'Pupils with bigger feet tend to have higher reading scores' },
+        { q: 'Do bigger feet make pupils better readers? Explain what could cause the correlation.', a: 'No: both increase with age. Older pupils have bigger feet and have had more practice at reading' },
+      ] },
+      { q: 'Amara plots house number against maths score for the 30 pupils in her class. The points are scattered with no pattern.', parts: [
+        { q: 'What type of correlation is this? Explain what it means here.', a: 'No correlation: there is no link between house number and maths score' },
+        { q: 'Can Amara use a new pupil’s house number to predict their maths score? Explain.', a: 'No: there is no trend to follow, so a line of best fit would not be useful' },
+      ] },
+      { q: 'A taxi firm finds strong positive correlation between the distance of a journey and the fare.', parts: [
+        { q: 'Explain what positive correlation means here.', a: 'Longer journeys tend to cost more: as distance increases, the fare increases' },
+        { q: 'Two 5-mile journeys had different fares. Does this mean there is no correlation? Explain.', a: 'No: correlation describes the general trend, not an exact rule. Traffic or the time of day can also change the fare' },
+      ] },
+      { q: 'Over a year, a town finds positive correlation between the number of umbrellas sold and the number of car accidents each week.', parts: [
+        { q: 'Explain what positive correlation means here.', a: 'In weeks when more umbrellas are sold, there tend to be more car accidents' },
+        { q: 'Finn says, "Banning umbrellas would reduce accidents." Is he right? Explain.', a: 'No: correlation does not show that one causes the other. Wet weather could increase both' },
+      ] },
     ]),
   });
 
@@ -375,7 +407,7 @@
     notes: [
       'Use the **line of best fit**, not the nearest point, to estimate a value.',
       'Go up from the axis to the line, then across to the other axis. Use a ruler and draw dashed lines.',
-      'Estimates **inside** the range of the data are reliable. Predictions far outside the data are not.',
+      'Estimates **inside** the range of the data are more reliable than predictions far outside it.',
     ],
     example: { q: 'Use the line of best fit to estimate the score of a pupil who revised for 6 hours.', diagram: { h: 34, draw: (d) => { const g = axes(d, Object.assign({}, EB, SC, { xl: 'Hours of revision', yl: 'Score' })); for (const p of [[1, 17], [2, 16], [3, 26], [4, 24], [5, 32], [7, 36], [8, 43], [9, 44]]) cross(d, g.X(p[0]), g.Y(p[1])); d.line(g.X(0), g.Y(10), g.X(10), g.Y(45), { w: 0.45 }); d.line(g.X(6), g.Y(0), g.X(6), g.Y(31), { dash: true, w: 0.3 }); d.line(g.X(6), g.Y(31), g.X(0), g.Y(31), { dash: true, w: 0.3 }); } }, steps: ['Go up from 6 hours to the line of best fit', 'Go across to the score axis and read the value'], a: 'About 31 marks' },
     tips: ['Work out what one small square is worth before you read a value.', 'A value read from a graph is an estimate, so "about 31" is fine.'],
@@ -411,18 +443,18 @@
       'Plot the points and join them with **one ruled line**.',
       'A direct conversion goes through (0, 0). Some do not: 0 °C = 32 °F.',
     ],
-    example: { q: '5 kg = 11 lb. Draw a conversion graph from 0 to 20 kg.', steps: ['Table:  kg  0, 5, 10, 15, 20  →  lb  0, 11, 22, 33, 44', 'Plot (0, 0), (5, 11), (10, 22), (15, 33), (20, 44)', 'Join the points with a ruler', 'To convert, go across or up to the line, then read the other axis'], a: 'A straight line from (0, 0) to (20, 44)' },
+    example: { q: '5 kg ≈ 11 lb. Draw a conversion graph from 0 to 20 kg.', steps: ['Table:  kg  0, 5, 10, 15, 20  →  lb  0, 11, 22, 33, 44', 'Plot (0, 0), (5, 11), (10, 22), (15, 33), (20, 44)', 'Join the points with a ruler', 'To convert, go across or up to the line, then read the other axis'], a: 'A straight line from (0, 0) to (20, 44)' },
     tips: ['Choose scales that fit the largest value you need.', 'If your points are not in a straight line, check your table.'],
     support: (r) => {
       const c = r.pick(CONV), ks = [1, 2, 3, c.s];
-      return { q: c.A(c.pa) + ' = ' + c.B(c.pb) + '.', diagram: convDiagram(c, false), calc: false, parts: [
+      return { q: c.A(c.pa) + eq(c) + c.B(c.pb) + '.', diagram: convDiagram(c, false), calc: false, parts: [
         { q: 'Complete the table.\n' + c.xl + ':   0    ' + ks.map((k) => k * c.pa).join('    ') + '\n' + c.yl + ':   0    ' + c.pb + '    ☐    ☐    ☐', a: ks.slice(1).map((k) => k * c.pb).join(', '), w: ks.slice(1).map((k) => k + ' × ' + c.pb + ' = ' + k * c.pb) },
         { q: 'Draw the conversion graph on the grid.', a: 'A straight line from (0, 0) to (' + c.s * c.pa + ', ' + c.s * c.pb + ')' },
       ] };
     },
     core: (r) => {
       const c = r.pick(CONV), k0 = 2, ks = sorted([k0].concat(r.shuffle([1, 3, 4, 5].filter((k) => k <= c.s)).slice(0, 2))), kr = r.pick([1, 3, 4, 5, 6, 7, 8, 9].filter((k) => k <= c.s && !ks.includes(k)));
-      return { q: c.A(k0 * c.pa) + ' = ' + c.B(k0 * c.pb) + '.', diagram: convDiagram(c, false), calc: false, parts: [
+      return { q: c.A(k0 * c.pa) + eq(c) + c.B(k0 * c.pb) + '.', diagram: convDiagram(c, false), calc: false, parts: [
         { q: 'Complete the table, then draw the graph.\n' + c.xl + ':   0    ' + ks.map((k) => k * c.pa).join('    ') + '\n' + c.yl + ':   0    ' + ks.map((k) => (k === k0 ? k * c.pb : '☐')).join('    '), a: ks.filter((k) => k !== k0).map((k) => k * c.pb).join(', ') + '. A straight line through (0, 0) and (' + k0 * c.pa + ', ' + k0 * c.pb + ')', w: ks.filter((k) => k !== k0).map((k) => c.A(k * c.pa) + ': ' + k + ' × ' + c.pb + ' = ' + k * c.pb) },
         { q: 'Use your graph to change ' + c.B(kr * c.pb) + ' into ' + (c.An || c.xl.toLowerCase()) + '.', a: c.A(kr * c.pa), w: ['Across from ' + kr * c.pb + ' to the line, then down'] },
       ] };
@@ -441,7 +473,7 @@
     notes: [
       'Go from the value on one axis **to the line**, then across or down to the other axis.',
       'Work out what one small square is worth first.',
-      'For values off the graph, convert a smaller amount and multiply: £400 = 10 × £40.',
+      'For values off the graph, if the line starts at (0, 0), convert a smaller amount and multiply: £400 = 10 × £40.',
     ],
     example: { q: 'The graph shows £4 = $5. Change £400 into dollars.', steps: ['£400 is off the graph, so use £40', 'From £40 go up to the line, then across: $50', '£400 = 10 × £40, so 10 × $50'], a: '$500' },
     tips: ['Use a ruler and draw dashed lines on the graph to show your reading.', 'Check the answer is sensible: if £1 is more than $1, the dollar amount should be bigger.'],
@@ -457,7 +489,7 @@
       return { q: 'The graph converts between ' + c.xl.toLowerCase() + ' and ' + c.yl.toLowerCase() + '.', diagram: convDiagram(c, true), calc: false, parts: [
         { q: 'Change ' + c.A(k1 * c.pa) + ' into ' + (c.Bn || c.yl.toLowerCase()) + '.', a: c.B(k1 * c.pb), w: ['Up from ' + k1 * c.pa + ' to the line, then across'] },
         { q: 'Change ' + c.B(k2 * c.pb) + ' into ' + (c.An || c.xl.toLowerCase()) + '.', a: c.A(k2 * c.pa), w: ['Across from ' + k2 * c.pb + ' to the line, then down'] },
-        { q: 'Use the graph to change ' + c.A(10 * k3 * c.pa) + ' into ' + (c.Bn || c.yl.toLowerCase()) + '.', a: c.B(10 * k3 * c.pb), w: [c.A(k3 * c.pa) + ' = ' + c.B(k3 * c.pb) + ' from the graph', '× 10: ' + c.A(10 * k3 * c.pa) + ' = ' + c.B(10 * k3 * c.pb)] },
+        { q: 'Use the graph to change ' + c.A(10 * k3 * c.pa) + ' into ' + (c.Bn || c.yl.toLowerCase()) + '.', a: c.B(10 * k3 * c.pb), w: [c.A(k3 * c.pa) + eq(c) + c.B(k3 * c.pb) + ' from the graph', '× 10: ' + c.A(10 * k3 * c.pa) + eq(c) + c.B(10 * k3 * c.pb)] },
       ] };
     },
     extend: (r) => {

@@ -64,7 +64,7 @@
       steps: ['Square first, then double: x = −3 gives 2 × 9 = 18', 'Add down each column: 18 + (−5) = 13', 'x = 3 also gives 13: the table is symmetrical'],
       a: 'y = 13, 3, −3, −5, −3, 3, 13',
     },
-    tips: ['When x = −2, 2x^2 = 2 × 4 = 8, not (−4)^2 = 16.', 'Use the symmetry to check: the y-values should read the same from both ends.'],
+    tips: ['When x = −2, 2x^2 = 2 × 4 = 8, not (−4)^2 = 16.', 'For y = ax^2 + c, use symmetry to check: from −3 to 3, the y-values read the same from both ends.'],
     support: (r) => {
       const v = r.int(1, 3);
       let lab, f, w0;

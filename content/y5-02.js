@@ -71,10 +71,12 @@
     },
     core: (r) => {
       const a = r.int(15000, 59999), b = r.int(15000, 39999);
-      const x = r.int(4, 9) * 10000 + r.int(1, 9) * 10, y = r.int(11000, x - 5000 > 11000 ? x - 5000 : 11001) + (r.int(1, 9));
+      const x = r.int(4, 9) * 10000 + r.int(1, 9) * 10;
+      // the units and tens both need an exchange, so the 0s in the hundreds and thousands really do become 9s
+      let y; do { y = r.int(11000, x - 5000) + r.int(1, 9); } while (y % 10 === 0 || Math.floor(y / 10) % 10 < (x / 10) % 10);
       return { calc: false, parts: [
         { q: 'Work out ' + c(a) + ' + ' + c(b), a: c(a + b), w: ['Add from the units, carrying into the next column.', 'Check: ' + c(a + b) + ' − ' + c(b) + ' = ' + c(a)] },
-        { q: 'Work out ' + c(x) + ' − ' + c(y), a: c(x - y), w: ['Exchange across the zeros (the 0s become 9s).', 'Check: ' + c(x - y) + ' + ' + c(y) + ' = ' + c(x)] },
+        { q: 'Work out ' + c(x) + ' − ' + c(y), a: c(x - y), w: ['Exchange across the zeros: the 0s in the thousands and hundreds become 9s.', 'Check: ' + c(x - y) + ' + ' + c(y) + ' = ' + c(x)] },
       ] };
     },
     extend: (r) => {
@@ -132,7 +134,7 @@
       'Think about accuracy: a crowd can be rounded, but money in a shop must be exact.',
     ],
     example: { q: 'Without working it out exactly, is 289 × 41 closest to 10,000, 12,000 or 14,000?', steps: ['Round: 289 ≈ 300 and 41 ≈ 40', '300 × 40 = 12,000', 'Check: the exact answer 11,849 is close to 12,000'], a: '12,000' },
-    tips: ['Make your estimate **before** you calculate, so it is a real check.', 'If you round both numbers up, your estimate is bigger than the real answer.'],
+    tips: ['Make your estimate **before** you calculate, so it is a real check.', 'When you add or multiply, rounding both numbers up makes your estimate bigger than the real answer.'],
     support: (r) => {
       const a = r.int(1100, 8900), b = r.int(1100, 8900), p = r.int(21, 89), q = r.int(21, 89);
       return { calc: false, parts: [
@@ -427,7 +429,7 @@
         const cands = factors(N).filter((f) => f % m === 0 && f > m && f < N);
         if (!cands.length) { ok = false; continue; }
         x = r.pick(cands); a = x - r.int(1, 4); b = x + r.int(1, 4);
-        ok = cands.filter((f) => f >= a && f <= b).length === 1;
+        ok = factors(N).filter((f) => f % m === 0 && f >= a && f <= b).length === 1;
       } while (!ok);
       return { calc: false, parts: [
         { q: 'Which number from ' + lo + ' to ' + (lo + 10) + ' has the most factors?', a: win + ' (' + best + ' factors)', w: [win + ': ' + factors(win).join(', '), 'Numbers with a big T have lots of small factors: try the even ones first.'] },

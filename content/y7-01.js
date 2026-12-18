@@ -41,11 +41,11 @@
     title: 'Fractions, decimals and percentages',
     notes: [
       'Fraction → decimal: **divide the numerator by the denominator** (short division).',
-      'Decimal → percentage: **× 100**. Percentage → decimal: ÷ 100.',
+      'Decimal → percentage: **× 100%**. Percentage → decimal: ÷ 100.',
       'Decimal → fraction: use place value, then simplify: 0.45 = {45|100} = {9|20}.',
       'A **terminating** decimal ends ({3|8} = 0.375). A **recurring** decimal repeats forever ({2|3} = 0.666…).',
     ],
-    example: { q: 'Write {5|8} as a decimal and as a percentage.', steps: ['Divide: 5 ÷ 8 = 0.625 (short division of 5.000 by 8)', 'Multiply by 100: 0.625 × 100 = 62.5%'], a: '{5|8} = 0.625 = 62.5%' },
+    example: { q: 'Write {5|8} as a decimal and as a percentage.', steps: ['Divide: 5 ÷ 8 = 0.625 (short division of 5.000 by 8)', 'Multiply by 100%: 0.625 × 100% = 62.5%'], a: '{5|8} = 0.625 = 62.5%' },
     tips: ['0.3 is {3|10}, not {1|3}: the first digit after the point counts tenths.', 'To order fractions, decimals and percentages, change them all to the same form first.'],
     support: (r) => {
       const [p1, q1] = prop(r, [4, 5, 20, 25, 50]), h = p1 * 100 / q1;
@@ -54,7 +54,7 @@
       const dec = n(h / 100), place = h % 10 === 0 ? raw(h / 10, 10) : raw(h, 100);
       return { parts: [
         { q: 'Write ' + dec + ' as a fraction in its simplest form.', a: raw(p1, q1), w: [dec + ' = ' + place + ' = ' + raw(p1, q1)] },
-        { q: 'Write ' + raw(p2, q2) + ' as a percentage.', a: pct + '%', w: [p2 + ' ÷ ' + q2 + ' = ' + n(pct / 100), n(pct / 100) + ' × 100 = ' + pct + '%'] },
+        { q: 'Write ' + raw(p2, q2) + ' as a percentage.', a: pct + '%', w: [p2 + ' ÷ ' + q2 + ' = ' + n(pct / 100), n(pct / 100) + ' × 100% = ' + pct + '%'] },
         { q: 'Write ' + k + '% as a decimal.', a: n(k / 100), w: [k + ' ÷ 100 = ' + n(k / 100)] },
       ] };
     },
@@ -68,7 +68,7 @@
       const items = r.shuffle([{ v: fv, s: F.frac(fv, 100), w: F.frac(fv, 100) + ' = ' + fv + '%' }, { v: dv, s: n(dv / 100), w: n(dv / 100) + ' = ' + dv + '%' }, { v: pv, s: pv + '%' }]);
       const order = items.slice().sort((x, y) => x.v - y.v).map((x) => x.s).join(',  ');
       return { calc: false, parts: [
-        { q: 'Write ' + raw(p, 8) + ' as a decimal and as a percentage.', a: dec + ' = ' + pc + '%', w: ['Short division: ' + p + ' ÷ 8 = ' + dec, dec + ' × 100 = ' + pc + '%'] },
+        { q: 'Write ' + raw(p, 8) + ' as a decimal and as a percentage.', a: dec + ' = ' + pc + '%', w: ['Short division: ' + p + ' ÷ 8 = ' + dec, dec + ' × 100% = ' + pc + '%'] },
         { q: 'Write these in order, smallest first:   ' + items.map((x) => x.s).join(',   '), a: order, w: ['Change them all to percentages:'].concat(items.filter((x) => x.w).map((x) => x.w)) },
       ] };
     },
@@ -177,7 +177,7 @@
     title: 'Mixed numbers and improper fractions',
     notes: [
       'A **mixed number** has a whole number part and a fraction part: 3{2|5}.',
-      'An **improper fraction** has a numerator bigger than its denominator: {17|5}.',
+      'An **improper fraction** has a numerator at least as big as its denominator, e.g. {17|5}.',
       'Mixed → improper: **whole × denominator + numerator**: 3{2|5} = {3 × 5 + 2|5} = {17|5}.',
       'Improper → mixed: **divide**. 17 ÷ 5 = 3 r 2, so {17|5} = 3{2|5}.',
     ],

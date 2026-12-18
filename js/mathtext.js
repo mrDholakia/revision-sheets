@@ -1,4 +1,4 @@
-/* Maths text for jsPDF: superscripts (x^2, x^{10}), stacked fractions ({3|4}), **bold**,
+/* Maths text for jsPDF: superscripts (x^2, x^{10}), stacked fractions ({3|4}, {x^{10}|x^2}), **bold**,
  * word wrapping and explicit \n line breaks. Units are mm; sizes are pt. */
 (function () {
   const PT = 0.3528; // mm per pt
@@ -18,17 +18,21 @@
         flush();
         let s;
         if (str[i + 1] === '{') { const j = str.indexOf('}', i + 2); s = str.slice(i + 2, j < 0 ? str.length : j); i = j < 0 ? str.length : j; }
-        else { s = str[i + 1] || ''; i++; }
+        else { s = (/^\d+/.exec(str.slice(i + 1)) || [str[i + 1] || ''])[0]; i += s.length || 1; } // x^12 raises the whole 12
         atoms.push({ k: 'sup', s, b: bold });
         continue;
       }
       if (c === '{') {
-        const j = str.indexOf('}', i + 1);
-        const inner = j < 0 ? '' : str.slice(i + 1, j);
-        if (j > 0 && inner.includes('|')) {
+        // find the matching } and the | between top and bottom, skipping braces inside such as x^{10}
+        let j = -1, bar = -1;
+        for (let m = i + 1, depth = 0; m < str.length; m++) {
+          if (str[m] === '{') depth++;
+          else if (str[m] === '}') { if (depth === 0) { j = m; break; } depth--; }
+          else if (str[m] === '|' && depth === 0 && bar < 0) bar = m;
+        }
+        if (j > 0 && bar > 0) {
           flush();
-          const [n, d] = inner.split('|');
-          atoms.push({ k: 'fr', n, d, b: bold });
+          atoms.push({ k: 'fr', n: inner(str.slice(i + 1, bar), bold), d: inner(str.slice(bar + 1, j), bold), b: bold });
           i = j;
           continue;
         }
@@ -39,16 +43,29 @@
     return atoms;
   }
 
+  /** the top or bottom of a fraction: text and powers on one line */
+  function inner(str, bold) {
+    return parseLine(str).map((a) => (a.k === 'sp' ? { k: 't', s: ' '.repeat(a.n), b: bold } : Object.assign(a, { b: a.b || bold })));
+  }
+
   function setF(doc, bold, size) { doc.setFont('DejaVu', bold ? 'bold' : 'normal'); doc.setFontSize(size); }
 
   function atomWidth(doc, a, size) {
     if (a.k === 't') { setF(doc, a.b, size); return doc.getTextWidth(a.s); }
     if (a.k === 'sup') { setF(doc, a.b, size * SUP); return doc.getTextWidth(a.s) + 0.15; }
     if (a.k === 'fr') {
-      setF(doc, a.b, size * FR);
-      return Math.max(doc.getTextWidth(a.n), doc.getTextWidth(a.d)) + 1.0;
+      return Math.max(runWidth(doc, a.n, size * FR), runWidth(doc, a.d, size * FR)) + 1.0;
     }
     return 0;
+  }
+
+  const runWidth = (doc, atoms, size) => atoms.reduce((s, a) => s + atomWidth(doc, a, size), 0);
+  function drawRun(doc, atoms, x, y, size, bold) {
+    for (const a of atoms) {
+      if (a.k === 't') { setF(doc, a.b || bold, size); doc.text(a.s, x, y); }
+      else if (a.k === 'sup') { setF(doc, a.b || bold, size * SUP); doc.text(a.s, x + 0.1, y - 0.42 * size * PT); }
+      x += atomWidth(doc, a, size);
+    }
   }
 
   /** Lay out text into rows that fit maxW. Returns { rows, h, size }. */
@@ -103,13 +120,12 @@
         else if (a.k === 'sup') { setF(doc, a.b || opts.bold, size * SUP); doc.text(a.s, px + 0.1, base - 0.42 * sizeMm); }
         else if (a.k === 'fr') {
           const fs = size * FR;
-          setF(doc, a.b || opts.bold, fs);
-          const nw = doc.getTextWidth(a.n), dw = doc.getTextWidth(a.d);
+          const nw = runWidth(doc, a.n, fs), dw = runWidth(doc, a.d, fs);
           const barY = base - 0.3 * sizeMm;
           doc.setDrawColor(...color); doc.setLineWidth(0.25);
           doc.line(px + 0.3, barY, px + a.w - 0.3, barY);
-          doc.text(a.n, px + (a.w - nw) / 2, barY - 0.3 * sizeMm);
-          doc.text(a.d, px + (a.w - dw) / 2, barY + 0.97 * sizeMm);
+          drawRun(doc, a.n, px + (a.w - nw) / 2, barY - 0.3 * sizeMm, fs, opts.bold);
+          drawRun(doc, a.d, px + (a.w - dw) / 2, barY + 0.97 * sizeMm, fs, opts.bold);
         }
       }
       top += r.h;

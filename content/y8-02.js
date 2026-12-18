@@ -43,7 +43,7 @@
   topic('8.02.01', {
     title: 'Rearranging into y = mx + c',
     notes: [
-      'Any straight line can be written as **y = mx + c**, where m and c are numbers.',
+      'Any straight line that is not vertical can be written as **y = mx + c**, where m and c are numbers.',
       'To rearrange, make **y the subject**: get y on its own using inverse operations on both sides.',
       'First move the x term and the number to the other side, then divide by the number in front of y.',
       'Divide **every** term by that number, e.g. 3y = 12 − 6x gives y = 4 − 2x, so y = −2x + 4.',
@@ -195,22 +195,32 @@
   });
 
   /* ---------- graph types ---------- */
+  // eq(r) gives { e: the equation, f: its function, X, Y: how far the sketch goes each way, so the key features show }
   const TYPES = {
-    linear: { name: 'Linear', shape: 'a straight line', f: (x) => 0.8 * x, eq: (r) => r.pick([() => yeq(r.nz(-4, 5), r.nz(-6, 6)), () => 'y = ' + r.int(2, 9) + ' − x', () => 'y = ' + r.int(2, 6) + 'x'])() },
-    quadratic: { name: 'Quadratic', shape: 'a U shape (or upside-down U)', f: (x) => x * x / 1.3 - 1.6, eq: (r) => r.pick([() => 'y = ' + ex([[1, 'x^2'], [r.nz(-6, 6), '']]), () => 'y = ' + r.int(2, 5) + 'x^2', () => 'y = ' + r.int(1, 9) + ' − x^2'])() },
-    cubic: { name: 'Cubic', shape: 'an S shape', f: (x) => x * x * x / 3.5, eq: (r) => r.pick([() => 'y = x^3', () => 'y = ' + ex([[1, 'x^3'], [r.nz(-5, 5), '']]), () => 'y = ' + r.int(2, 4) + 'x^3'])() },
-    reciprocal: { name: 'Reciprocal', shape: 'two separate curves', f: (x) => 1.2 / x, eq: (r) => 'y = {' + r.int(1, 9) + '|x}' },
+    linear: { name: 'Linear', shape: 'a straight line', eq: (r) => {
+      const [m, c, e] = r.pick([() => { const m = r.nz(-4, 5), c = r.nz(-6, 6); return [m, c, yeq(m, c)]; }, () => { const c = r.int(2, 9); return [-1, c, 'y = ' + c + ' − x']; }, () => { const m = r.int(2, 6); return [m, 0, 'y = ' + m + 'x']; }])();
+      return { e, f: (x) => m * x + c, X: Math.max(4, 1.5 * Math.abs(c / m)), Y: Math.max(1.8 * Math.abs(c), 2.5 * Math.abs(m)), look: 'a straight line going ' + (m > 0 ? 'up' : 'down') + ' from left to right' };
+    } },
+    quadratic: { name: 'Quadratic', shape: 'a U shape (or upside-down U)', eq: (r) => {
+      const [a, c, e] = r.pick([() => { const c = r.nz(-6, 6); return [1, c, 'y = ' + ex([[1, 'x^2'], [c, '']])]; }, () => { const a = r.int(2, 5); return [a, 0, 'y = ' + a + 'x^2']; }, () => { const c = r.int(1, 9); return [-1, c, 'y = ' + c + ' − x^2']; }])();
+      return { e, f: (x) => a * x * x + c, X: Math.max(4, 1.5 * Math.sqrt(Math.abs(c))), Y: Math.max(1.8 * Math.abs(c), 6 * Math.abs(a)), look: a > 0 ? 'a U shape' : 'an upside-down U shape' };
+    } },
+    cubic: { name: 'Cubic', shape: 'an S shape', eq: (r) => {
+      const [k, c, e] = r.pick([() => [1, 0, 'y = x^3'], () => { const c = r.nz(-5, 5); return [1, c, 'y = ' + ex([[1, 'x^3'], [c, '']])]; }, () => { const k = r.int(2, 4); return [k, 0, 'y = ' + k + 'x^3']; }])();
+      return { e, f: (x) => k * x * x * x + c, X: 2.8, Y: Math.max(2 * Math.abs(c), 8 * k), look: 'an S shape' };
+    } },
+    reciprocal: { name: 'Reciprocal', shape: 'two separate curves', eq: (r) => { const k = r.int(1, 9), L = 3.5 * Math.sqrt(k); return { e: 'y = {' + k + '|x}', f: (x) => k / x, X: L, Y: L, look: 'two separate curves' }; } },
   };
-  function sketch(d, x0, y0, s, f) {
+  function sketch(d, x0, y0, s, g) {
     d.line(x0, y0 + s / 2, x0 + s, y0 + s / 2, { w: 0.25 });
     d.line(x0 + s / 2, y0, x0 + s / 2, y0 + s, { w: 0.25 });
-    const k = s / 6; // 3 units each way
+    const kx = s / 2 / g.X, ky = s / 2 / g.Y;
     let seg = [];
     const flush = () => { if (seg.length > 1) d.poly(seg, { open: true, w: 0.5 }); seg = []; };
-    for (let i = 0; i <= 120; i++) {
-      const x = -3 + 6 * i / 120, y = f(x);
-      if (!isFinite(y) || Math.abs(y) > 2.9 || Math.abs(x) < 0.02) { flush(); continue; }
-      seg.push([x0 + s / 2 + x * k, y0 + s / 2 - y * k]);
+    for (let i = 0; i <= 400; i++) {
+      const x = g.X * (i / 200 - 1), y = g.f(x);
+      if (!isFinite(y) || Math.abs(y) > 0.97 * g.Y) { flush(); continue; }
+      seg.push([x0 + s / 2 + x * kx, y0 + s / 2 - y * ky]);
     }
     flush();
   }
@@ -228,18 +238,18 @@
     support: (r) => {
       const keys = r.shuffle(Object.keys(TYPES)).slice(0, 3);
       const why = { linear: 'x has no power', quadratic: 'the highest power is x^2', cubic: 'the highest power is x^3', reciprocal: 'x is on the bottom of a fraction' };
-      const eqs = keys.map((k) => TYPES[k].eq(r)), L = ['(a)', '(b)', '(c)'];
+      const eqs = keys.map((k) => TYPES[k].eq(r).e), L = ['(a)', '(b)', '(c)'];
       return { q: 'Name the type of each graph and describe its shape.\n' + eqs.map((e, i) => L[i] + '  ' + e).join('        '), a: keys.map((k, i) => L[i] + ' ' + TYPES[k].name.toLowerCase()).join('   '), w: keys.map((k, i) => L[i] + ' ' + TYPES[k].name + ' (' + why[k] + '): ' + TYPES[k].shape) };
     },
     core: (r) => {
       const keys = Object.keys(TYPES), order = r.shuffle(keys), eqOrder = r.shuffle(keys);
       const letters = ['A', 'B', 'C', 'D'];
-      const eqs = eqOrder.map((k) => ({ k, e: TYPES[k].eq(r) }));
+      const eqs = eqOrder.map((k) => Object.assign({ k }, TYPES[k].eq(r)));
       return {
-        q: 'Match each equation to its graph A, B, C or D.\n' + eqs.map((x) => x.e).join('        '),
+        q: 'Match each equation to its graph A, B, C or D. The sketches are not to scale.\n' + eqs.map((x) => x.e).join('        '),
         a: eqs.map((x) => x.e + ': ' + letters[order.indexOf(x.k)]).join(';  '),
-        w: eqs.map((x) => x.e + ' is ' + TYPES[x.k].name.toLowerCase() + ', so ' + TYPES[x.k].shape),
-        diagram: { w: 68, h: 22, draw: (d) => order.forEach((k, i) => { sketch(d, 1 + i * 17, 1, 15, TYPES[k].f); d.text(letters[i], 1 + i * 17 + 7.5, 19.5, { size: 8, bold: true }); }) },
+        w: eqs.map((x) => x.e + ' is ' + TYPES[x.k].name.toLowerCase() + ', so ' + x.look),
+        diagram: { w: 68, h: 22, draw: (d) => order.forEach((k, i) => { sketch(d, 1 + i * 17, 1, 15, eqs.find((x) => x.k === k)); d.text(letters[i], 1 + i * 17 + 7.5, 19.5, { size: 8, bold: true }); }) },
       };
     },
     extend: (r) => {

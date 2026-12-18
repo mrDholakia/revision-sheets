@@ -289,7 +289,7 @@
       PAR_NOTES,
       '**Interior** angles (also called **allied** or **co-interior** angles) are **inside** the parallel lines, on the **same side** of the transversal.',
       'They make a **C or U shape**.',
-      'Interior angles **add up to 180°**. They are not equal!',
+      'Interior angles **add up to 180°**. They are not equal, unless both are 90°.',
     ],
     example: {
       q: 'Find angle x. Give a reason.',

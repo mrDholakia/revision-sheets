@@ -142,7 +142,7 @@
     notes: [
       'The **range** shows how spread out the data are.',
       'Range = **largest** value − **smallest** value. It is one number.',
-      '**Zero counts** as a value. If 0 is in the data, it is the smallest.',
+      '**Zero counts** as a value. It is the smallest value unless there are negative numbers.',
       'A smaller range means the data are more **consistent** (more alike).',
     ],
     example: { q: 'Eight pupils have this many brothers and sisters: 2, 0, 3, 1, 5, 2, 0, 4. Find the range.', steps: ['Largest value: 5', 'Smallest value: 0 (zero counts)', '5 − 0 = 5'], a: '5' },

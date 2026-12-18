@@ -93,10 +93,10 @@
       let X, a, b;
       for (;;) {
         a = r.int(2, 8); b = r.int(a + 1, 9); X = a * a + b * b;
-        let ways = 0; for (let i = 1; i <= 10; i++) for (let j = i; j <= 10; j++) if (i * i + j * j === X) ways++;
+        let ways = 0; for (let i = 1; i * i < X; i++) for (let j = i; j * j < X; j++) if (i * i + j * j === X) ways++;
         if (ways === 1) break;
       }
-      const sqs = Array.from({ length: 9 }, (_, i) => (i + 1) ** 2).filter((v) => v < X);
+      const sqs = Array.from({ length: 12 }, (_, i) => (i + 1) ** 2).filter((v) => v < X);
       return { calc: false, parts: [
         { q: 'The ' + F.ord(k) + ' triangular number is ' + A + ' and the ' + F.ord(k + 1) + ' is ' + B + '. Work out ' + A + ' + ' + B + '. What type of number is the answer?', a: (A + B) + ', a square number (' + (k + 1) + ' × ' + (k + 1) + ')', w: [A + ' + ' + B + ' = ' + (A + B), (A + B) + ' = ' + (k + 1) + ' × ' + (k + 1) + ', so it is a square number'] },
         { q: 'Find two different square numbers that add up to ' + X + '.', a: a * a + ' + ' + b * b, w: ['Square numbers less than ' + X + ': ' + sqs.join(', '), 'Try ' + X + ' − each one: ' + X + ' − ' + b * b + ' = ' + a * a + ', which is ' + a + ' × ' + a] },
@@ -378,7 +378,7 @@
       '**LCM** = multiply **all** the primes in the diagram.',
     ],
     example: { q: 'Use a Venn diagram to find the HCF and LCM of 30 and 45.', steps: ['30 = 2 × 3 × 5,   45 = 3 × 3 × 5', 'Shared 3 and 5 in the overlap; 2 and 3 outside', 'HCF = 3 × 5.   LCM = 2 × 3 × 5 × 3'], a: 'HCF = 15 and LCM = 90', diagram: VENN_EX },
-    tips: ['A shared prime goes **only** in the overlap, not in the outer parts as well, or your LCM will be too big.'],
+    tips: ['Put each matched pair of primes in the overlap **once**. Any left over stay outside: 45 has a second 3, so it goes on the 45 side.'],
     support: (r) => {
       const [a, b] = pair(r, 12, 60), V = venn(a, b);
       return { calc: false, q: 'The Venn diagram shows the prime factors of ' + a + ' and ' + b + '.', diagram: { w: 60, h: 34, draw: (d) => drawVenn(d, String(a), String(b), V.onlyA, V.both, V.onlyB) }, parts: [

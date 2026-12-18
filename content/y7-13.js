@@ -231,7 +231,7 @@
     extend: (r) => {
       const A = r.pick([20, 30, 36, 40, 44, 50, 70, 80, 100, 110]), base = (180 - A) / 2;
       const u = r.int(35, 75), v = r.int(35, 140 - u), w3 = 180 - u - v, same = r.chance(0.5);
-      const w2 = same ? w3 : w3 + r.pick([-10, 10, 15]);
+      const w2 = same ? w3 : w3 + r.pick([-10, 10, 15].filter((e) => w3 + e !== v)); // w2 = v would make the triangles match
       const nm = r.name();
       return { calc: false, parts: [
         { q: 'Triangle ABC is isosceles with AB = AC and angle A = ' + A + '°. Triangle PQR is similar to ABC, with P matching A. Find angle Q.', a: n(base) + '°', w: ['Base angles of ABC: (180° − ' + A + '°) ÷ 2 = ' + n(base) + '°', 'Q matches B, so Q = ' + n(base) + '°'] },
@@ -282,8 +282,10 @@
         } } };
     },
     extend: (r) => {
-      const ad = r.int(2, 6), db = r.int(2, 6), m = r.int(1, 2), t = r.int(1, 3);
-      const DE = ad * m, ab = ad + db, BC = ab * m, ec = db * t, ae = ad * t;
+      // AD, DE and AE must make a real triangle, and every length must be a whole number of cm
+      let ad, db, DE, ae;
+      do { ad = r.int(2, 8); db = r.int(2, 8); DE = r.int(3, 10); ae = r.int(3, 10); } while ((DE * db) % ad || (ae * db) % ad || DE === ae || ad + DE <= ae + 1 || ad + ae <= DE + 1 || DE + ae <= ad + 1);
+      const ab = ad + db, BC = (DE * ab) / ad, ec = (ae * db) / ad;
       return { q: 'In triangle ABC, D is on AB and E is on AC. DE is parallel to BC, so triangles ADE and ABC are similar.\nAD = ' + ad + ' cm, DB = ' + db + ' cm and DE = ' + DE + ' cm.', calc: false, parts: [
         { q: 'Work out the length of BC.', a: n(BC) + ' cm', w: ['AB = ' + ad + ' + ' + db + ' = ' + ab + ' cm', 'Scale factor = ' + ab + ' ÷ ' + ad + ' = ' + F.frac(ab, ad), 'BC = ' + DE + ' × ' + F.frac(ab, ad) + ' = ' + n(BC) + ' cm'] },
         { q: 'EC = ' + ec + ' cm. Work out the length of AE.', a: 'AE = ' + ae + ' cm', w: ['AE : AC = AD : AB = ' + ad + ' : ' + ab, 'So AE : EC = AD : DB = ' + ad + ' : ' + db, 'AE = ' + ec + ' × ' + F.frac(ad, db) + ' = ' + ae + ' cm'] },
@@ -564,7 +566,7 @@
       const m = vert ? { t: 'x', v } : { t: 'y', v };
       let P; do { P = [[r.int(-4, 5), r.int(-4, 5)]]; P.push(add(P[0], [r.nz(-3, 3), 0]), add(P[0], [0, r.nz(-3, 3)])); } while (!side(P, m) || P.some((p) => (vert ? p[0] === v : p[1] === v)));
       const Q = P.map((p) => refl(p, m));
-      const s = [r.int(-5, 5), r.int(-5, 5)]; while (s[0] === s[1]) s[0]++;
+      let s; do { s = [r.nz(-5, 5), r.int(-5, 5)]; } while (s[0] === s[1]); // 0 has no sign to change
       const nm = r.name();
       return { calc: false, parts: [
         { q: 'Triangle P has vertices ' + coList(P) + '. Triangle Q has vertices ' + coList(Q) + '. Describe fully the transformation that maps P onto Q.', a: 'Reflection in ' + mirrorName(m),

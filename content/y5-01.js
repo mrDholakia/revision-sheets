@@ -52,7 +52,7 @@
       'To compare, line up the digits and start with the **biggest column**.',
     ],
     example: { q: 'Write 4,060,305 in words. What is the value of the digit 6?', steps: ['Split into groups of three: 4 | 060 | 305', 'Read each group: four million, sixty thousand, three hundred and five', 'The 6 is in the ten thousands column'], a: 'four million, sixty thousand, three hundred and five; the 6 is worth 60,000' },
-    tips: ['Do not forget placeholder zeros: two million and nine is 2,000,009, not 29.', 'More digits does not always mean bigger. Line the numbers up by place value first.'],
+    tips: ['Do not forget placeholder zeros: two million and nine is 2,000,009, not 29.', 'A whole number with more digits is always bigger. If they have the same number of digits, compare column by column from the left.'],
     support: (r) => {
       const N = distinct(r, r.pick([6, 7])), nd = String(N).length;
       let p; do { p = r.int(1, nd - 1); } while (digitAt(N, p) === 0);

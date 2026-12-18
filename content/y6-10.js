@@ -270,7 +270,7 @@
     title: 'Enlargement and similar shapes',
     notes: [
       'To **enlarge** a shape by a **scale factor**, multiply **every length** by the scale factor.',
-      'The angles stay the same. The shape stays the same shape; it just gets bigger.',
+      'The angles stay the same. The shape stays the same shape; only its size changes.',
       'Shapes that are enlargements of each other are **similar**.',
       'Scale factor = new length ÷ old length (use a pair of matching sides).',
     ],
@@ -290,12 +290,13 @@
     core: (r) => {
       const sh = r.pick(GSHAPES);
       const W = Math.max(...sh.pts.map((p) => p[0])), Hh = Math.max(...sh.pts.map((p) => p[1])), k = Hh * 3 <= 6 ? r.pick([2, 3]) : 2;
+      const cols = W + W * k + 3, rows = Hh * k + 2, s = Math.min(5, 58 / cols);
       const st = straight(sh.pts), sd = sides(sh.pts).filter((_, i) => st[i]);
-      return { q: 'Enlarge this ' + sh.name + ' by scale factor ' + k + '. Draw it on the squared grid. Write down the width and height of your new shape.', calc: false,
-        diagram: { w: 34, h: 26, draw: (d) => {
-          const s = 5, x0 = (34 - (W + 2) * s) / 2, y0 = 2;
-          d.grid(x0, y0, (W + 2) * s, (Hh + 2) * s, s);
-          d.poly(sh.pts.map(([x, y]) => [x0 + (x + 1) * s, y0 + (Hh + 1 - y) * s]), { fill: FILL, w: 0.45 });
+      return { q: 'Enlarge this ' + sh.name + ' by scale factor ' + k + '. Draw it on the grid next to the shape. Write down the width and height of your new shape.', calc: false,
+        diagram: { w: cols * s + 2, h: rows * s + 2, draw: (d) => { // room for the shape and its enlargement side by side
+          const x0 = 1, y0 = 1;
+          d.grid(x0, y0, cols * s, rows * s, s);
+          d.poly(sh.pts.map(([x, y]) => [x0 + (x + 1) * s, y0 + (rows - 1 - y) * s]), { fill: FILL, w: 0.45 });
         } },
         a: 'Width ' + W * k + ' squares, height ' + Hh * k + ' squares',
         w: ['Multiply every length by ' + k + '.', 'Width: ' + W + ' × ' + k + ' = ' + W * k + ' squares; height: ' + Hh + ' × ' + k + ' = ' + Hh * k + ' squares', 'The straight sides ' + sd.join(', ') + ' become ' + sd.map((v) => v * k).join(', ') + ' squares long.'] };

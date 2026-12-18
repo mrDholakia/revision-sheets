@@ -28,7 +28,7 @@
     notes: [
       'am is from midnight to midday. pm is from midday to midnight.',
       'The 24-hour clock always uses **four digits** and no am or pm: 07:30.',
-      'pm to 24-hour: **add 12** to the hours. 3:15 pm = 15:15.',
+      'pm to 24-hour: **add 12** to the hours: 3:15 pm = 15:15. But 12 pm stays as 12: 12:30 pm = 12:30.',
       '24-hour to 12-hour: for hours 13 to 23, **take away 12** and write pm.',
       'Midnight is 00:00 (12:00 am). Midday is 12:00 (12:00 pm).',
     ],

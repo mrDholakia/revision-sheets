@@ -205,7 +205,7 @@
       'If you cannot calculate a probability, estimate it with an **experiment** or **survey**.',
       'Record results in a frequency table. One go is called a **trial**.',
       '**Relative frequency** = number of successes ÷ number of trials.',
-      '**Expected number** = probability × number of trials.  More trials give a better estimate.',
+      '**Expected number** = probability × number of trials.  More trials usually give a better estimate.',
     ],
     example: { q: 'A drawing pin is dropped 50 times and lands point up 36 times. Estimate P(point up). How many times would you expect point up in 200 drops?', steps: ['Relative frequency = {36|50} = {18|25}', 'Expected: {18|25} × 200', '200 ÷ 25 = 8, and 8 × 18 = 144'], a: '{18|25};  about 144 times' },
     tips: ['A few trials rarely match the theory: 3 heads in 4 tosses does not mean the coin is biased.', 'Expected numbers are estimates. Say "about 144", not "exactly 144".'],
@@ -230,7 +230,7 @@
       const t1 = r.pick([10, 20]), x1 = r.int(Math.round(t1 * 0.3), Math.round(t1 * 0.9)), t2 = r.pick([200, 250]), x2 = (r.pick([56, 60, 64, 68, 72]) * t2) / 100, D = t2 * r.pick([2, 4, 5]);
       return { calc: false, parts: [
         { q: nm + ' rolls a dice ' + R + ' times and gets ' + s + ' sixes. ' + nm + ' says the dice must be biased. Is ' + nm + ' right? Explain.', a: 'Not necessarily: you would expect about ' + R / 6 + ' sixes, but ' + R + ' rolls is too few to be sure', w: ['{1|6} × ' + R + ' = ' + R / 6] },
-        { q: 'Ben drops a pin ' + t1 + ' times: point up ' + x1 + ' times. Mia drops it ' + t2 + ' times: point up ' + x2 + ' times. Whose estimate is better? Use it to estimate point up in ' + D + ' drops.', a: 'Mia’s (more trials);  about ' + (x2 / t2) * D, w: ['Mia: ' + show(x2, t2), D + ' ÷ ' + t2 + ' = ' + D / t2 + ', and ' + D / t2 + ' × ' + x2 + ' = ' + (x2 * D) / t2] },
+        { q: 'Ben drops a pin ' + t1 + ' times: point up ' + x1 + ' times. Mia drops it ' + t2 + ' times: point up ' + x2 + ' times. Whose estimate is better? Use it to estimate point up in ' + D + ' drops.', a: 'Mia’s (more trials);  about ' + (x2 * D) / t2, w: ['Mia: ' + show(x2, t2), D + ' ÷ ' + t2 + ' = ' + D / t2 + ', and ' + D / t2 + ' × ' + x2 + ' = ' + (x2 * D) / t2] },
       ] };
     },
   });

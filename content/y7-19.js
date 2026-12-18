@@ -19,7 +19,7 @@
     notes: [
       'Per cent means **out of 100**: 35% = {35|100}.',
       '% → fraction: write it over 100 and simplify.  % → decimal: **÷ 100**.',
-      'Decimal → %: **× 100**.  Fraction → %: make the denominator 100, or divide and × 100.',
+      'Decimal → %: **× 100%**.  Fraction → %: make the denominator 100, or divide and × 100%.',
       'Percentages can be less than 1% or more than 100%: 140% = 1.4.',
     ],
     example: { q: 'Write 0.4% and 140% as decimals and as fractions in their simplest form.', steps: ['0.4% = {0.4|100} = {4|1000} = {1|250} = 0.004', '140% = {140|100} = {7|5} = 1{2|5} = 1.4'], a: '{1|250} = 0.004 and 1{2|5} = 1.4' },
@@ -37,9 +37,9 @@
       const p = r.pick([12, 15, 35, 45, 55, 65, 85, 24, 36, 48, 64, 95]);
       const d = r.int(101, 299) / 100;
       return { calc: false, parts: [
-        { q: 'Write {' + a + '|' + b + '} as a decimal and as a percentage.', a: t(dec) + ' = ' + pc(dec * 100), w: [a + ' ÷ ' + b + ' = ' + t(dec), t(dec) + ' × 100 = ' + pc(dec * 100)] },
+        { q: 'Write {' + a + '|' + b + '} as a decimal and as a percentage.', a: t(dec) + ' = ' + pc(dec * 100), w: [a + ' ÷ ' + b + ' = ' + t(dec), t(dec) + ' × 100% = ' + pc(dec * 100)] },
         { q: 'Write ' + p + '% as a fraction in its simplest form.', a: F.frac(p, 100), w: ['{' + p + '|100} = ' + F.frac(p, 100)] },
-        { q: 'Write ' + t(d) + ' as a percentage.', a: pc(d * 100), w: [t(d) + ' × 100 = ' + pc(d * 100)] },
+        { q: 'Write ' + t(d) + ' as a percentage.', a: pc(d * 100), w: [t(d) + ' × 100% = ' + pc(d * 100)] },
       ] };
     },
     extend: (r) => {
@@ -102,11 +102,11 @@
     title: 'One number as a percentage of another',
     notes: [
       'Write the first amount as a **fraction** of the second (the whole, or original).',
-      'FOM: Original × Multiplier = Final, so **M = F ÷ O**. Then × 100 for the percentage.',
+      'FOM: Original × Multiplier = Final, so **M = F ÷ O**. Then × 100% for the percentage.',
       'Put both amounts in the **same units** first.',
       'To compare scores, change each one into a percentage.',
     ],
-    example: { q: 'Write 45p as a percentage of £3.60.', steps: ['Same units: £3.60 = 360p', 'M = F ÷ O = {45|360} = {1|8} = 0.125', '0.125 × 100 = 12.5%'], a: '12.5%' },
+    example: { q: 'Write 45p as a percentage of £3.60.', steps: ['Same units: £3.60 = 360p', 'M = F ÷ O = {45|360} = {1|8} = 0.125', '0.125 × 100% = 12.5%'], a: '12.5%' },
     tips: ['Divide by the whole: M = F ÷ O, **not** O ÷ F.', '300 g of 2 kg: change 2 kg into 2000 g first.'],
     support: (r) => {
       const b = r.pick([10, 20, 25, 50]), a = r.int(1, b - 1), b2 = r.pick([20, 25, 50]), a2 = r.int(1, b2 - 1);
@@ -120,9 +120,9 @@
       const pounds = r.pick([2, 4, 5]), pen = r.int(1, 19) * 5;
       const kg = r.pick([2, 4, 5]), gr = r.int(1, 19) * 50;
       return { calc: false, parts: [
-        { q: 'Write ' + a + ' out of ' + b + ' as a percentage.', a: pc((a * 100) / b), w: ['M = {' + a + '|' + b + '} = ' + F.frac(a, b) + ' = ' + t(a / b), t(a / b) + ' × 100 = ' + pc((a * 100) / b)] },
+        { q: 'Write ' + a + ' out of ' + b + ' as a percentage.', a: pc((a * 100) / b), w: ['M = {' + a + '|' + b + '} = ' + F.frac(a, b) + ' = ' + t(a / b), t(a / b) + ' × 100% = ' + pc((a * 100) / b)] },
         { q: 'Write ' + pen + 'p as a fraction of £' + pounds + '. Give your answer in its simplest form.', a: F.frac(pen, pounds * 100), w: ['£' + pounds + ' = ' + pounds * 100 + 'p', '{' + pen + '|' + pounds * 100 + '} = ' + F.frac(pen, pounds * 100)] },
-        { q: 'Write ' + gr + ' g as a percentage of ' + kg + ' kg.', a: pc((gr * 100) / (kg * 1000)), w: [kg + ' kg = ' + kg * 1000 + ' g', 'M = ' + gr + ' ÷ ' + kg * 1000 + ' = ' + t(gr / (kg * 1000)) + ', × 100 = ' + pc((gr * 100) / (kg * 1000))] },
+        { q: 'Write ' + gr + ' g as a percentage of ' + kg + ' kg.', a: pc((gr * 100) / (kg * 1000)), w: [kg + ' kg = ' + kg * 1000 + ' g', 'M = ' + gr + ' ÷ ' + kg * 1000 + ' = ' + t(gr / (kg * 1000)) + ', × 100% = ' + pc((gr * 100) / (kg * 1000))] },
       ] };
     },
     extend: (r) => {
@@ -130,8 +130,8 @@
       const [n1, n2] = r.shuffle(['Maths', 'Science', 'French', 'History']).slice(0, 2);
       const cls = r.int(24, 32), girls = r.int(10, cls - 10), boys = cls - girls;
       return { calc: true, parts: [
-        { q: r.name() + ' scores ' + a1 + ' out of ' + b1 + ' in ' + n1 + ' and ' + a2 + ' out of ' + b2 + ' in ' + n2 + '. Which is the better result? Show your working.', a: (p1 > p2 ? n1 : n2) + ' (' + F.round(Math.max(p1, p2), 1).toFixed(1) + '% against ' + F.round(Math.min(p1, p2), 1).toFixed(1) + '%)', w: [n1 + ': ' + a1 + ' ÷ ' + b1 + ' × 100 = ' + r1(p1, '%'), n2 + ': ' + a2 + ' ÷ ' + b2 + ' × 100 = ' + r1(p2, '%')] },
-        { q: 'A class has ' + cls + ' pupils. ' + girls + ' are girls. What percentage of the class are boys?', a: r1((boys * 100) / cls, '%'), w: ['Boys: ' + cls + ' − ' + girls + ' = ' + boys, boys + ' ÷ ' + cls + ' × 100 = ' + r1((boys * 100) / cls, '%')] },
+        { q: r.name() + ' scores ' + a1 + ' out of ' + b1 + ' in ' + n1 + ' and ' + a2 + ' out of ' + b2 + ' in ' + n2 + '. Which is the better result? Show your working.', a: (p1 > p2 ? n1 : n2) + ' (' + F.round(Math.max(p1, p2), 1).toFixed(1) + '% against ' + F.round(Math.min(p1, p2), 1).toFixed(1) + '%)', w: [n1 + ': ' + a1 + ' ÷ ' + b1 + ' × 100% = ' + r1(p1, '%'), n2 + ': ' + a2 + ' ÷ ' + b2 + ' × 100% = ' + r1(p2, '%')] },
+        { q: 'A class has ' + cls + ' pupils. ' + girls + ' are girls. What percentage of the class are boys?', a: r1((boys * 100) / cls, '%'), w: ['Boys: ' + cls + ' − ' + girls + ' = ' + boys, boys + ' ÷ ' + cls + ' × 100% = ' + r1((boys * 100) / cls, '%')] },
       ] };
     },
   });
@@ -142,7 +142,7 @@
     notes: [
       'Increase: find the percentage and **add it on**. Decrease: **take it away**.',
       'Multiplier: increase by 15% → 115% → **× 1.15**.  Decrease by 25% → 75% → **× 0.75**.',
-      'Percentage change = {change|original} × 100.',
+      'Percentage change = {change|original} × 100%.',
       'Fractions work the same way: increase by {2|5} → find {2|5} and add it on.',
     ],
     example: { q: 'Increase £240 by 15%.', steps: ['No calculator: 10% = £24, 5% = £12, so 15% = £36', '£240 + £36 = £276', 'Calculator: 100% + 15% = 115%, so £240 × 1.15 = £276'], a: '£276' },
@@ -162,7 +162,7 @@
       return { calc: true, parts: [
         { q: 'Increase £' + A + ' by ' + p + '%.', a: gbp(res), w: ['100% + ' + p + '% = ' + (100 + p) + '% → × ' + mult(p), '£' + A + ' × ' + mult(p) + ' = ' + gbp(res)] },
         { q: 'Decrease ' + B + ' kg by {' + nn + '|' + den + '}.', a: B - (B / den) * nn + ' kg', w: ['{' + nn + '|' + den + '} of ' + B + ' = ' + B + ' ÷ ' + den + (nn > 1 ? ' × ' + nn : '') + ' = ' + (B / den) * nn, B + ' − ' + (B / den) * nn + ' = ' + (B - (B / den) * nn)] },
-        { q: 'A price changes from £' + O + ' to £' + t(N) + '. Work out the percentage ' + (sgn > 0 ? 'increase.' : 'decrease.'), a: c + '%', w: ['Change = £' + t(Math.abs(N - O)), '{' + t(Math.abs(N - O)) + '|' + O + '} × 100 = ' + c + '%'] },
+        { q: 'A price changes from £' + O + ' to £' + t(N) + '. Work out the percentage ' + (sgn > 0 ? 'increase.' : 'decrease.'), a: c + '%', w: ['Change = £' + t(Math.abs(N - O)), '{' + t(Math.abs(N - O)) + '|' + O + '} × 100% = ' + c + '%'] },
       ] };
     },
     extend: (r) => {
@@ -170,7 +170,7 @@
       const N = O + (O * c) / 100;
       const P = r.int(4, 40) * 10, x = r.pick([10, 20, 25, 50]), up = P * (1 + x / 100), fin = up * (1 - x / 100);
       return { calc: true, parts: [
-        { q: 'The number of people in a town changes from ' + O + ' to ' + N + '. Work out the percentage increase.', a: c + '%', w: ['Increase = ' + N + ' − ' + O + ' = ' + (N - O), '{' + (N - O) + '|' + O + '} × 100 = ' + c + '%'] },
+        { q: 'The number of people in a town changes from ' + O + ' to ' + N + '. Work out the percentage increase.', a: c + '%', w: ['Increase = ' + N + ' − ' + O + ' = ' + (N - O), '{' + (N - O) + '|' + O + '} × 100% = ' + c + '%'] },
         { q: 'A £' + P + ' bike goes up by ' + x + '%, then the new price goes down by ' + x + '%. ' + r.name() + ' says it is back to £' + P + '. Is this right? Show your working.', a: 'No: it is now ' + gbp(fin * 100), w: ['£' + P + ' × ' + mult(x) + ' = ' + gbp(up * 100), gbp(up * 100) + ' × ' + mult(-x) + ' = ' + gbp(fin * 100), 'The decrease is ' + x + '% of a bigger amount'] },
       ] };
     },
@@ -241,7 +241,7 @@
       const P = r.int(4, 30) * 100, rate = r.int(2, 8), y = r.int(2, 6), I = (P * rate * y) / 100;
       const P2 = r.int(5, 40) * 100, rate2 = r.int(2, 6), one2 = (P2 * rate2) / 100, y2 = r.int(3, 9);
       return { calc: true, parts: [
-        { q: '£' + P + ' earns £' + t(I) + ' simple interest in ' + y + ' years. What is the rate of interest?', a: rate + '% per year', w: ['£' + t(I) + ' ÷ ' + y + ' = £' + t(I / y) + ' a year', '{' + t(I / y) + '|' + P + '} × 100 = ' + rate + '%'] },
+        { q: '£' + P + ' earns £' + t(I) + ' simple interest in ' + y + ' years. What is the rate of interest?', a: rate + '% per year', w: ['£' + t(I) + ' ÷ ' + y + ' = £' + t(I / y) + ' a year', '{' + t(I / y) + '|' + P + '} × 100% = ' + rate + '%'] },
         { q: '£' + P2 + ' is saved at ' + rate2 + '% simple interest. How many years until the interest reaches £' + t(one2 * y2) + '?', a: y2 + ' years', w: ["One year's interest = " + rate2 + '% of £' + P2 + ' = £' + t(one2), '£' + t(one2 * y2) + ' ÷ £' + t(one2) + ' = ' + y2] },
       ] };
     },
@@ -252,10 +252,10 @@
     title: 'Profit and loss',
     notes: [
       'Profit = selling price − cost price. If the answer is negative, it is a **loss**.',
-      'Percentage profit (or loss) = {profit|cost price} × 100.',
+      'Percentage profit (or loss) = {profit|cost price} × 100%.',
       'Always divide by the **cost price**: what the seller paid.',
     ],
-    example: { q: 'A shop buys a lamp for £40 and sells it for £52. Find the profit and the percentage profit.', steps: ['Profit = £52 − £40 = £12', 'Percentage profit = {12|40} × 100 = 30%'], a: '£12 profit; 30%' },
+    example: { q: 'A shop buys a lamp for £40 and sells it for £52. Find the profit and the percentage profit.', steps: ['Profit = £52 − £40 = £12', 'Percentage profit = {12|40} × 100% = 30%'], a: '£12 profit; 30%' },
     tips: ['Divide by the cost price, **not** the selling price.', 'For a loss, write "a loss of 20%", not "−20%".'],
     support: (r) => {
       const c1 = r.int(5, 60), s1 = c1 + r.int(2, 25), c2 = r.int(20, 90), s2 = c2 - r.int(2, 15);
@@ -269,8 +269,8 @@
       let C, q; do { C = r.int(20, 120) * 100; q = r.int(5, 40); } while (((C * q) / 100) % 1);
       const s = c + (c * p) / 100, S = C - (C * q) / 100;
       return { calc: true, parts: [
-        { q: 'A shop buys a jacket for £' + c + ' and sells it for £' + t(s) + '. Work out the percentage profit.', a: p + '%', w: ['Profit = £' + t(s) + ' − £' + c + ' = £' + t(s - c), '{' + t(s - c) + '|' + c + '} × 100 = ' + p + '%'] },
-        { q: 'A car is bought for £' + C + ' and sold for £' + S + '. Work out the percentage loss.', a: q + '% loss', w: ['Loss = £' + C + ' − £' + S + ' = £' + (C - S), '{' + (C - S) + '|' + C + '} × 100 = ' + q + '%'] },
+        { q: 'A shop buys a jacket for £' + c + ' and sells it for £' + t(s) + '. Work out the percentage profit.', a: p + '%', w: ['Profit = £' + t(s) + ' − £' + c + ' = £' + t(s - c), '{' + t(s - c) + '|' + c + '} × 100% = ' + p + '%'] },
+        { q: 'A car is bought for £' + C + ' and sold for £' + S + '. Work out the percentage loss.', a: q + '% loss', w: ['Loss = £' + C + ' − £' + S + ' = £' + (C - S), '{' + (C - S) + '|' + C + '} × 100% = ' + q + '%'] },
       ] };
     },
     extend: (r) => {
@@ -279,7 +279,7 @@
       const takings = sold * sp + (k - sold) * rp, profit = takings - cost;
       return { calc: true, parts: [
         { q: 'A bag costs a shop £' + c + '. The shop wants to make a ' + p + '% profit. What should the selling price be?', a: gbp(s * 100), w: [p + '% of £' + c + ' = ' + gbp(c * p), '£' + c + ' + ' + gbp(c * p) + ' = ' + gbp(s * 100)] },
-        { q: r.name() + ' buys ' + k + ' T-shirts for ' + gbp(cost) + ' altogether. ' + sold + ' are sold for ' + gbp(sp) + ' each and the rest for ' + gbp(rp) + ' each. Find the percentage ' + (profit >= 0 ? 'profit.' : 'loss.'), a: r1((Math.abs(profit) * 100) / cost, '% ' + (profit >= 0 ? 'profit' : 'loss')), w: ['Takings: ' + sold + ' × ' + gbp(sp) + ' + ' + (k - sold) + ' × ' + gbp(rp) + ' = ' + gbp(takings), (profit >= 0 ? 'Profit' : 'Loss') + ' = ' + gbp(Math.abs(profit)), '{' + t(Math.abs(profit) / 100) + '|' + t(cost / 100) + '} × 100 = ' + r1((Math.abs(profit) * 100) / cost, '%')] },
+        { q: r.name() + ' buys ' + k + ' T-shirts for ' + gbp(cost) + ' altogether. ' + sold + ' are sold for ' + gbp(sp) + ' each and the rest for ' + gbp(rp) + ' each. Find the percentage ' + (profit >= 0 ? 'profit.' : 'loss.'), a: r1((Math.abs(profit) * 100) / cost, '% ' + (profit >= 0 ? 'profit' : 'loss')), w: ['Takings: ' + sold + ' × ' + gbp(sp) + ' + ' + (k - sold) + ' × ' + gbp(rp) + ' = ' + gbp(takings), (profit >= 0 ? 'Profit' : 'Loss') + ' = ' + gbp(Math.abs(profit)), '{' + t(Math.abs(profit) / 100) + '|' + t(cost / 100) + '} × 100% = ' + r1((Math.abs(profit) * 100) / cost, '%')] },
       ] };
     },
   });

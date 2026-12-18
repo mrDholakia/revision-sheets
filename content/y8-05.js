@@ -118,7 +118,7 @@
         w: ['Arcs of ' + n(s) + ' cm from A and B cross at P', 'With centre P, an arc cuts AB twice; equal arcs from those points cross below AB', 'Join P to the crossing point', 'Distance ≈ ' + cm(h) + ' (check: √(' + n(s) + '^2 − ' + n(L / 2) + '^2))'] };
     },
     core: (r) => {
-      const t = smallTri(r), area = 0.5 * t.c * F.round(t.h, 1);
+      const t = smallTri(r), area = Math.round((t.c * Math.round(t.h * 10)) / 2) / 10; // ½ × base × height to 1 d.p., in whole numbers so 11.55 rounds up
       return { q: 'Construct triangle ABC with AB = ' + n(t.c) + ' cm, AC = ' + n(t.b) + ' cm and BC = ' + n(t.a) + ' cm. Construct the perpendicular from C to AB. Measure it and use it to work out the area of the triangle.' + SPACE,
         a: 'Height ≈ ' + cm(t.h) + TOL_L + '; area ≈ ' + n(F.round(area, 1)) + ' cm^2',
         w: ['Construct the triangle with arcs (SSS)', 'Arc from C cuts AB twice; equal arcs below AB cross; join C to the crossing', 'Height ≈ ' + cm(t.h), 'Area = {1|2} × ' + n(t.c) + ' × ' + n(F.round(t.h, 1)) + ' ≈ ' + n(F.round(area, 1)) + ' cm^2'] };

@@ -58,7 +58,7 @@
       return { calc: false, parts: [
         { q: 'Work out ' + x + ' × ' + y, a: n(x * y), w: [x + ' × ' + Math.floor(y / 10) * 10 + ' = ' + x * Math.floor(y / 10) * 10 + ',   ' + x + ' × ' + (y % 10) + ' = ' + x * (y % 10), x * Math.floor(y / 10) * 10 + ' + ' + x * (y % 10) + ' = ' + x * y] },
         { q: 'Work out ' + h(q * d) + ' ÷ ' + d, a: h(q), w: ['Short division, keeping the point in line: ' + h(q * d) + ' ÷ ' + d + ' = ' + h(q), 'Check: ' + h(q) + ' × ' + d + ' = ' + h(q * d) + ' ✓'] },
-        { q: 'Work out ' + M + t(A) + ' + ' + t(C), a: n(-(A - C) / 10), w: ['Different signs: ' + t(A) + ' − ' + t(C) + ' = ' + t(A - C) + ', and the negative number is bigger', 'Answer is negative: ' + n(-(A - C) / 10)] },
+        { q: 'Work out ' + M + t(A) + ' + ' + t(C), a: n(-(A - C) / 10), w: ['Different signs: ' + t(A) + ' − ' + t(C) + ' = ' + t(A - C) + ', and ' + M + t(A) + ' is further from zero than ' + t(C), 'So the answer is negative: ' + n(-(A - C) / 10)] },
       ] };
     },
     extend: (r) => {
@@ -163,7 +163,7 @@
       'Always recalculate the whole thing using BIDMAS to check.',
     ],
     example: { q: 'Insert one pair of brackets to make this true:\n4 + 8 × 5 − 3 = 20', steps: ['No brackets: 4 + 40 − 3 = 41, too big', 'Try (4 + 8) × 5 − 3 = 57 ✗', 'Try 4 + 8 × (5 − 3) = 4 + 16 = 20 ✓'], a: '4 + 8 × (5 − 3) = 20' },
-    tips: ['After placing the brackets, work out the **whole** calculation again with BIDMAS.', 'A bracket round two numbers that are multiplied anyway changes nothing.'],
+    tips: ['After placing the brackets, work out the **whole** calculation again with BIDMAS.', 'A bracket round two numbers that are multiplied anyway changes nothing, unless there is a ÷ just before it: 12 ÷ (2 × 3) is not 12 ÷ 2 × 3.'],
     support: (r) => {
       const p1 = puzzle(r, 3, false); let p2; do { p2 = puzzle(r, 3, false); } while (p2.T === p1.T);
       return { calc: false, q: 'Put one pair of brackets into each calculation to make it correct.', parts: [bq(p1), bq(p2)] };
@@ -449,7 +449,7 @@
       ] };
     },
     extend: (r) => {
-      const A = mk(sig(r, 2), 7), B = mk(sig(r, 2), 6), C = mk(sig(r, 2), 6);
+      let A, B, C; do { A = mk(sig(r, 2), 7); B = mk(sig(r, 2), 6); C = mk(sig(r, 2), 6); } while (val(A) <= val(B) + val(C)); // so "how many more" makes sense
       const names = r.shuffle(['Country P', 'Country Q', 'Country R']);
       const tot = add(add(A, B), C), diff = sub(A, add(B, C));
       return { calc: true, q: 'The populations of three countries are\n' + names[0] + ': ' + sf(A) + '     ' + names[1] + ': ' + sf(B) + '     ' + names[2] + ': ' + sf(C), parts: [

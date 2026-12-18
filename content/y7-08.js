@@ -135,7 +135,7 @@
       return {
         q: 'Sketch a net of a cuboid ' + l + ' cm long, ' + w + ' cm wide and ' + h + ' cm high. Label the length of every edge on your net. Then work out the total area of the net.', calc: false,
         a: 'a net of 6 rectangles; area ' + S + ' cm^2',
-        w: ['Net: four side faces in a row (' + l + ' × ' + h + ', ' + w + ' × ' + h + ', ' + l + ' × ' + h + ', ' + w + ' × ' + h + '), with the ' + l + ' × ' + w + ' top and bottom on the long edges of one ' + l + ' × ' + h + ' face', 'Area = 2 × (' + l * w + ' + ' + l * h + ' + ' + w * h + ') = ' + S],
+        w: ['Net: four side faces in a row (' + l + ' × ' + h + ', ' + w + ' × ' + h + ', ' + l + ' × ' + h + ', ' + w + ' × ' + h + '), with the ' + l + ' × ' + w + ' top and bottom on the two ' + l + ' cm edges of one ' + l + ' × ' + h + ' face', 'Area = 2 × (' + l * w + ' + ' + l * h + ' + ' + w * h + ') = ' + S],
       };
     },
     extend: (r) => {

@@ -43,7 +43,7 @@
   const TG = { x0: 8, x1: 16, y0: 0, y1: 30, gx: 1, gy: 2, lx: 2, ly: 10, xf: hr, xl: 'Time', yl: 'Temperature (°C)' };
   const tempGraph = (T) => graph(TG, T.hours.map((h, i) => [h, T.v[i]]), true);
   /* plant height each week (even cm), always rising */
-  function plant(r) { const v = [r.int(1, 3) * 2]; for (let i = 1; i < 6; i++) v.push(v[i - 1] + r.int(1, 3) * 2); return v; }
+  function plant(r) { let v; do { v = [r.int(1, 3) * 2]; for (let i = 1; i < 6; i++) v.push(v[i - 1] + r.int(1, 3) * 2); } while (v[5] > 30); return v; } // the axis stops at 30 cm
   const PG = { x0: 0, x1: 5, y0: 0, y1: 30, gx: 1, gy: 2, lx: 1, ly: 10, xl: 'Week', yl: 'Height (cm)' };
 
   topic('5.12.01', {
@@ -137,12 +137,14 @@
   });
 
   /* ---------- conversion graphs: pa units of A = pb units of B; graph runs to s·pa by s·pb ---------- */
+  // eq: '≈' where the conversion is only approximate (miles and km, inches and cm)
   const CONV = [
-    { A: (v) => v + ' miles', B: (v) => v + ' km', xl: 'Miles', yl: 'Kilometres', pa: 5, pb: 8, s: 10, lx: 10, ly: 16, a: 'miles', b: 'kilometres' },
+    { A: (v) => v + ' miles', B: (v) => v + ' km', eq: '≈', xl: 'Miles', yl: 'Kilometres', pa: 5, pb: 8, s: 10, lx: 10, ly: 16, a: 'miles', b: 'kilometres' },
     { A: (v) => '£' + v, B: (v) => '€' + v, xl: 'Pounds (£)', yl: 'Euros (€)', pa: 5, pb: 6, s: 10, lx: 10, ly: 12, a: 'pounds', b: 'euros', money: true },
     { A: (v) => '£' + v, B: (v) => '$' + v, xl: 'Pounds (£)', yl: 'Dollars ($)', pa: 4, pb: 5, s: 10, lx: 8, ly: 10, a: 'pounds', b: 'dollars', money: true },
-    { A: (v) => v + ' inches', B: (v) => v + ' cm', xl: 'Inches', yl: 'Centimetres', pa: 2, pb: 5, s: 10, lx: 4, ly: 10, a: 'inches', b: 'centimetres' },
+    { A: (v) => v + ' inches', B: (v) => v + ' cm', eq: '≈', xl: 'Inches', yl: 'Centimetres', pa: 2, pb: 5, s: 10, lx: 4, ly: 10, a: 'inches', b: 'centimetres' },
   ];
+  const eq = (c) => ' ' + (c.eq || '=') + ' ';
   const convAxes = (c) => ({ x0: 0, x1: c.s * c.pa, y0: 0, y1: c.s * c.pb, gx: c.pa, gy: c.pb, lx: c.lx, ly: c.ly, xl: c.xl, yl: c.yl });
   const convGraph = (c, withLine) => graph(convAxes(c), withLine ? [[0, 0], [c.s * c.pa, c.s * c.pb]] : null);
 
@@ -152,7 +154,7 @@
       'A conversion graph is a **straight line** that changes one unit into another.',
       'Go from your value on one axis **to the line**, then across (or down) to the other axis.',
       'Draw dashed lines with a ruler to show your reading.',
-      'If a value is off the graph, convert a smaller amount and multiply: 200 miles = 4 × 50 miles.',
+      'If a value is off the graph and the line starts at (0, 0), convert a smaller amount and multiply: 200 miles = 4 × 50 miles.',
     ],
     example: { q: 'The graph shows £50 = €60. Convert £40 into euros and €90 into pounds.', steps: ['Up from £40 to the line, then across: €48', 'Across from €90 to the line, then down: £75'], a: '£40 = €48,  €90 = £75' },
     tips: ['Check the scale on **both** axes. They are often different.', 'Check your answer makes sense: 1 mile is longer than 1 km, so there are more km than miles.'],
@@ -168,7 +170,7 @@
       return { q: 'The graph converts between ' + c.a + ' and ' + c.b + '.', diagram: convGraph(c, true), calc: false, parts: [
         { q: 'Change ' + c.A(k1 * c.pa) + ' into ' + c.b + '.', a: c.B(k1 * c.pb), w: ['Up from ' + k1 * c.pa + ' to the line, then across'] },
         { q: 'Change ' + c.B(k2 * c.pb) + ' into ' + c.a + '.', a: c.A(k2 * c.pa), w: ['Across from ' + k2 * c.pb + ' to the line, then down'] },
-        { q: 'Use the graph to change ' + c.A(m * k3 * c.pa) + ' into ' + c.b + '.', a: c.B(m * k3 * c.pb), w: [c.A(m * k3 * c.pa) + ' = ' + m + ' × ' + c.A(k3 * c.pa), c.A(k3 * c.pa) + ' = ' + c.B(k3 * c.pb) + ', so ' + m + ' × ' + k3 * c.pb + ' = ' + m * k3 * c.pb] },
+        { q: 'Use the graph to change ' + c.A(m * k3 * c.pa) + ' into ' + c.b + '.', a: c.B(m * k3 * c.pb), w: [c.A(m * k3 * c.pa) + ' = ' + m + ' × ' + c.A(k3 * c.pa), c.A(k3 * c.pa) + eq(c) + c.B(k3 * c.pb) + ', so ' + m + ' × ' + k3 * c.pb + ' = ' + m * k3 * c.pb] },
       ] };
     },
     extend: (r) => {
@@ -176,8 +178,8 @@
         const c = CONV[0], k = r.int(2, 8), miles = k * 5, km = k * 8 + r.pick([-4, 4, -8, 8]), nm = r.name(), nm2 = r.name();
         const longer = km > k * 8;
         return { q: 'The graph converts between miles and kilometres.', diagram: convGraph(c, true), calc: false, parts: [
-          { q: nm + ' runs ' + miles + ' miles. ' + (nm2 === nm ? 'A friend' : nm2) + ' runs ' + km + ' km. Who runs further? Show how you know.', a: (longer ? (nm2 === nm ? 'The friend' : nm2) : nm) + ': ' + miles + ' miles = ' + k * 8 + ' km', w: ['Up from ' + miles + ' miles to the line, then across: ' + k * 8 + ' km', k * 8 + ' km ' + (longer ? '<' : '>') + ' ' + km + ' km'] },
-          { q: 'Change 200 miles into kilometres.', a: '320 km', w: ['200 miles = 4 × 50 miles', '50 miles = 80 km, so 4 × 80 = 320 km'] },
+          { q: nm + ' runs ' + miles + ' miles. ' + (nm2 === nm ? 'A friend' : nm2) + ' runs ' + km + ' km. Who runs further? Show how you know.', a: (longer ? (nm2 === nm ? 'The friend' : nm2) : nm) + ': ' + miles + ' miles ≈ ' + k * 8 + ' km', w: ['Up from ' + miles + ' miles to the line, then across: ' + k * 8 + ' km', k * 8 + ' km ' + (longer ? '<' : '>') + ' ' + km + ' km'] },
+          { q: 'Change 200 miles into kilometres.', a: 'About 320 km', w: ['200 miles = 4 × 50 miles', '50 miles ≈ 80 km, so 4 × 80 = 320 km'] },
         ] };
       }
       const c = r.pick(CONV.filter((x) => x.money)), kP = r.int(3, 9); let kQ; do { kQ = r.int(3, 9); } while (kQ === kP);
@@ -192,7 +194,7 @@
   topic('5.12.04', {
     title: 'Drawing conversion graphs',
     notes: [
-      'Make a **table** of at least three pairs of values. 0 always matches 0.',
+      'Make a **table** of at least three pairs of values. 0 matches 0 unless there is a fixed charge.',
       'Choose a friendly scale for each axis: equal steps of 1, 2, 5 or 10.',
       'Plot the points and join them with **one ruled straight line**.',
       'A **fixed charge** means the line starts above (0, 0): cost = fixed charge + cost per unit × units.',
@@ -201,14 +203,14 @@
     tips: ['If a point is not on the line, check your table. Do not bend the line.', 'Label each axis and give the graph a title.'],
     support: (r) => {
       const c = r.pick(CONV), ks = [2, 4, 6, 10];
-      return { q: c.A(c.pa) + ' = ' + c.B(c.pb) + '.', diagram: convGraph(c, false), calc: false, parts: [
+      return { q: c.A(c.pa) + eq(c) + c.B(c.pb) + '.', diagram: convGraph(c, false), calc: false, parts: [
         { q: 'Complete the table.\n' + c.xl + ':   0    ' + c.pa + '    ' + ks.map((k) => k * c.pa).join('    ') + '\n' + c.yl + ':   0    ' + c.pb + '    ☐    ☐    ☐    ☐', a: ks.map((k) => k * c.pb).join(', '), w: ks.map((k) => k + ' × ' + c.pb + ' = ' + k * c.pb) },
         { q: 'Draw the conversion graph on the grid.', a: 'A straight line from (0, 0) to (' + c.s * c.pa + ', ' + c.s * c.pb + ')', w: ['Plot the points from the table and join them with a ruler'] },
       ] };
     },
     core: (r) => {
       const c = r.pick(CONV), k0 = r.pick([2, 5]), ks = [k0, 2 * k0, 10].filter((v, i, a) => a.indexOf(v) === i), kr = r.pick([3, 7, 9]);
-      return { q: c.A(k0 * c.pa) + ' = ' + c.B(k0 * c.pb) + '.', diagram: convGraph(c, false), calc: false, parts: [
+      return { q: c.A(k0 * c.pa) + eq(c) + c.B(k0 * c.pb) + '.', diagram: convGraph(c, false), calc: false, parts: [
         { q: 'Complete the table, then draw the graph.\n' + c.xl + ':   0    ' + ks.map((k) => k * c.pa).join('    ') + '\n' + c.yl + ':   0    ' + ks.map((k) => (k === k0 ? k * c.pb : '☐')).join('    '), a: ks.filter((k) => k !== k0).map((k) => k * c.pb).join(', ') + '. A straight line through (0, 0) and (' + 10 * c.pa + ', ' + 10 * c.pb + ')', w: ks.filter((k) => k !== k0).map((k) => c.A(k * c.pa) + ': ' + k / k0 + ' × ' + k0 * c.pb + ' = ' + k * c.pb) },
         { q: 'Use your graph to change ' + c.B(kr * c.pb) + ' into ' + c.a + '.', a: c.A(kr * c.pa), w: ['Across from ' + kr * c.pb + ' to the line, then down'] },
       ] };

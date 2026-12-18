@@ -418,7 +418,8 @@
       ] };
     },
     extend: (r) => {
-      const a = r.int(11, 99), kg = r.int(1001, 9999), ml = r.int(11, 999), nm = r.name(), x = r.int(11, 99);
+      const a = r.int(11, 99), kg = r.int(1001, 9999), ml = r.int(11, 999), nm = r.name();
+      let x; do { x = r.int(11, 99); } while (x % 10 === 0); // must be a decimal, not 8.0
       return { calc: false, parts: [
         { q: 'Start with ' + val(a, 1) + '. Multiply by 100, then divide by 1000. What is the answer?', a: val(a, 2), w: [val(a, 1) + ' × 100 = ' + a * 10, a * 10 + ' ÷ 1000 = ' + val(a, 2)] },
         { q: 'Write ' + val(kg, 3) + ' kg in grams, and ' + ml + ' ml in litres.', a: kg + ' g;   ' + val(ml, 3) + ' litres', w: ['1 kg = 1000 g: ' + val(kg, 3) + ' × 1000 = ' + kg, '1 litre = 1000 ml: ' + ml + ' ÷ 1000 = ' + val(ml, 3)] },
@@ -451,7 +452,7 @@
       let red, blue; do { red = r.int(10, 45); blue = r.int(10, 45); } while (red === blue);
       const white = 100 - red - blue;
       return { calc: false, parts: [
-        both({ q: 'Write ' + p + '% as a fraction and as a decimal.', a: raw(p, 100) + ' and ' + th(p * 10), w: [p + '% = ' + raw(p, 100) + ' = ' + th(p * 10)] }, { q: 'Write ' + th(s * 10) + ' as a percentage.', a: s + '%', w: [th(s * 10) + ' × 100 = ' + s + '%'] }),
+        both({ q: 'Write ' + p + '% as a fraction and as a decimal.', a: raw(p, 100) + ' and ' + th(p * 10), w: [p + '% = ' + raw(p, 100) + ' = ' + th(p * 10)] }, { q: 'Write ' + th(s * 10) + ' as a percentage.', a: s + '%', w: [th(s * 10) + ' = ' + raw(s, 100) + ' = ' + s + '%'] }),
         { q: 'On a hundred square, ' + red + ' squares are red, ' + blue + ' are blue and the rest are white. What percentage is white? Write it as a decimal too.', a: white + '% = ' + th(white * 10), w: ['100 − ' + red + ' − ' + blue + ' = ' + white, white + ' out of 100 = ' + white + '%'] },
       ] };
     },

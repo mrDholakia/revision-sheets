@@ -184,7 +184,7 @@
       const items = fr.map(([x, y]) => ({ s: raw(x, y), v: x * L / y }));
       const sorted = items.slice().sort((u, v) => u.v - v.v);
       return { calc: false, parts: [
-        { q: nm + ' simplifies ' + raw(p * k, q * k) + ' and gets ' + raw(p * k / 2, q * k / 2) + '. ' + nm + ' says this is in its simplest form. Is ' + nm + ' right? Explain.', a: 'No. ' + p * k / 2 + ' and ' + q * k / 2 + ' can both be divided by ' + k / 2 + '. Simplest form is ' + raw(p, q) + '.', w: ['Check again: ' + raw(p * k / 2, q * k / 2) + ' ÷ ' + k / 2 + ' = ' + raw(p, q), 'Or divide ' + raw(p * k, q * k) + ' by the HCF, ' + k + ', in one step.'] },
+        { q: nm + ' simplifies ' + raw(p * k, q * k) + ' and gets ' + raw(p * k / 2, q * k / 2) + '. ' + nm + ' says this is in its simplest form. Is ' + nm + ' right? Explain.', a: 'No. ' + p * k / 2 + ' and ' + q * k / 2 + ' can both be divided by ' + k / 2 + '. Simplest form is ' + raw(p, q) + '.', w: ['Check again: ' + raw(p * k / 2, q * k / 2) + ' = ' + raw(p, q) + ' (÷ ' + k / 2 + ' on the top and bottom)', 'Or divide ' + raw(p * k, q * k) + ' by the HCF, ' + k + ', in one step.'] },
         { q: 'Write ' + items.map((x) => x.s).join(', ') + ' with the lowest common denominator. Then put them in order, smallest first.', a: items.map((x) => raw(x.v, L)).join(', ') + ';  order: ' + sorted.map((x) => x.s).join(', '), w: ['The LCM of ' + ds.join(', ') + ' is ' + L + '.', items.map((x) => x.s + ' = ' + raw(x.v, L)).join(',  ')] },
       ] };
     },

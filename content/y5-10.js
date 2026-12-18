@@ -182,7 +182,7 @@
   topic('5.10.05', {
     title: 'Dividing a fraction by a whole number',
     notes: [
-      'Dividing by a whole number **shares** the fraction, so the answer is **smaller**.',
+      'Dividing by a whole number bigger than 1 **shares** the fraction, so the answer is **smaller**.',
       'Write the whole number as a fraction: 2 = {2|1}.',
       '**Keep, Change, Flip**: keep the first fraction, change ÷ to ×, flip the second fraction.',
       'Then multiply and simplify.',
@@ -258,6 +258,8 @@
 
   /** integer value v with dp decimal places shown as a decimal */
   const D = (v, dp) => n(v / 10 ** dp);
+  /** the same with every decimal place shown first: 3.90 = 3.9 */
+  const Dw = (v, dp) => { const full = (v / 10 ** dp).toFixed(dp), short = D(v, dp); return full === short ? short : full + ' = ' + short; };
   const est = (v, dp) => Math.max(1, Math.round(v / 10 ** dp));
   /** working for (A with da dp) × (B with db dp) */
   const mulDW = (A, da, B, db) => {
@@ -279,7 +281,7 @@
     support: (r) => {
       const a = r.int(2, 9), k = r.int(3, 9), b = r.int(11, 49), m = r.int(3, 9);
       return { calc: false, parts: [
-        { q: 'Work out 0.' + a + ' × ' + k + '.', a: D(a * k, 1), w: [a + ' × ' + k + ' = ' + a * k + ', with 1 decimal place: ' + D(a * k, 1)] },
+        { q: 'Work out 0.' + a + ' × ' + k + '.', a: D(a * k, 1), w: [a + ' × ' + k + ' = ' + a * k + ', with 1 decimal place: ' + Dw(a * k, 1)] },
         { q: 'Work out ' + D(b, 1) + ' × ' + m + '.', a: D(b * m, 1), w: mulDW(b, 1, m, 0) },
       ] };
     },
@@ -298,7 +300,7 @@
       const P = p * q, second = r.chance(0.5);
       return { calc: false, parts: [
         { q: 'One ' + thing + ' is ' + D(w, 1) + ' ' + unit + '. What is the total for ' + k + ' of them?', a: D(w * k, 1) + ' ' + unit, w: mulDW(w, 1, k, 0) },
-        { q: p + ' × ' + q + ' = ' + P + '. Use this to write down the answers to\n' + D(p, 1) + ' × ' + D(q, 1) + '        ' + (second ? D(p, 2) + ' × ' + D(q, 1) : D(p, 1) + ' × ' + q), a: D(P, 2) + '  and  ' + D(P, second ? 3 : 1), w: ['1 + 1 = 2 d.p.: ' + D(P, 2), second ? '2 + 1 = 3 d.p.: ' + D(P, 3) : '1 + 0 = 1 d.p.: ' + D(P, 1)] },
+        { q: p + ' × ' + q + ' = ' + P + '. Use this to write down the answers to\n' + D(p, 1) + ' × ' + D(q, 1) + '        ' + (second ? D(p, 2) + ' × ' + D(q, 1) : D(p, 1) + ' × ' + q), a: D(P, 2) + '  and  ' + D(P, second ? 3 : 1), w: ['1 + 1 = 2 d.p.: ' + Dw(P, 2), second ? '2 + 1 = 3 d.p.: ' + Dw(P, 3) : '1 + 0 = 1 d.p.: ' + Dw(P, 1)] },
       ] };
     },
   });

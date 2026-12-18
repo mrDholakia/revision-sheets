@@ -117,7 +117,7 @@
       const p1 = top
         ? { q: 'An isosceles triangle has a top angle of ' + D(A) + ' between its two equal sides. Work out its other two angles.', a: D((180 - A) / 2) + ' and ' + D((180 - A) / 2), w: ['The base angles are equal', '(180° − ' + D(A) + ') ÷ 2 = ' + D((180 - A) / 2)] }
         : { q: 'An isosceles triangle has two equal base angles of ' + D(A) + '. Work out the third angle.', a: D(180 - 2 * A), w: ['Angles in a triangle add up to 180°', '180° − 2 × ' + D(A) + ' = ' + D(180 - 2 * A)] };
-      return { calc: false, parts: [p1, { q: 'How many lines of symmetry does a ' + shape + ' have?', a: String(sym), w: sym ? [] : ['Folding along any line does not make the halves match'] }] };
+      return { calc: false, parts: [p1, { q: 'How many lines of symmetry does ' + (/^[aeiou]/.test(shape) ? 'an ' : 'a ') + shape + ' have?', a: String(sym), w: sym ? [] : ['Folding along any line does not make the halves match'] }] };
     },
     extend: (r) => {
       let A; do { A = 2 * r.int(10, 44); } while (A === 60);
@@ -257,8 +257,9 @@
     P.forEach((p, i) => d.line(O[0], O[1], p[0], p[1], i < 2 ? {} : { w: 0.2, dash: true, color: [150, 160, 175] }));
     d.poly([O, P[0], P[1]], { fill: FILL2 });
     d.circle(O[0], O[1], 0.5, { fill: [20, 24, 33] });
-    if (aLab) markAngle(d, O, P[0], P[1], aLab, { r: 2.6 });
-    if (bLab) markAngle(d, P[0], P[1], O, bLab, { r: 2.6 });
+    // keep each label inside its own angle: a near the centre, b near the bottom edge
+    if (aLab) markAngle(d, O, P[0], P[1], aLab, { r: 2.6, dist: clamp(2 / Math.sin(rad(180 / k)), 5, 7.5) });
+    if (bLab) markAngle(d, P[0], P[1], O, bLab, { r: 2.4, dist: 4.4, size: 7.5 });
   }
   topic('7.11.04', {
     title: 'The angle at the centre of a regular polygon',
@@ -270,7 +271,7 @@
     ],
     example: {
       q: 'Find the angle at the centre of a regular pentagon, and the base angles of each triangle.',
-      diagram: { h: 24, draw: (d) => centreDiagram(d, 5, 40, 24, 'a', 'b') },
+      diagram: { h: 32, draw: (d) => centreDiagram(d, 5, 40, 32, 'a', 'b') },
       steps: ['a = 360° ÷ 5 = 72°', 'b = (180° − 72°) ÷ 2 = 54°'],
       a: 'a = 72°, b = 54°',
     },
