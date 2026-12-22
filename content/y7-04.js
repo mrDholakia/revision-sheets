@@ -240,14 +240,14 @@
       'Plot each point with a small, neat cross. **Do not join** the points.',
       'Label both axes and give the graph a title.',
     ],
-    example: { q: 'Plot the data on a scatter graph.\nHours:  2,  4,  5,  7     Score:  20,  28,  30,  38', diagram: { h: 34, draw: (d) => { const g = axes(d, Object.assign({}, EB, SC, { xl: 'Hours of revision', yl: 'Score' })); for (const p of [[2, 20], [4, 28], [5, 30], [7, 38]]) cross(d, g.X(p[0]), g.Y(p[1])); } }, steps: ['One small square: 1 hour across, 5 marks up', '(2, 20): across to 2, then up to 20'], a: 'Four crosses rising from left to right' },
+    example: { q: 'Plot the data on a scatter graph.\nHours:  2,  4,  5,  7     Score:  20,  28,  30,  38', diagram: { h: 34, draw: (d) => { const g = axes(d, Object.assign({}, EB, SC, { xl: 'Hours of practice', yl: 'Score' })); for (const p of [[2, 20], [4, 28], [5, 30], [7, 38]]) cross(d, g.X(p[0]), g.Y(p[1])); } }, steps: ['One small square: 1 hour across, 5 marks up', '(2, 20): across to 2, then up to 20'], a: 'Four crosses rising from left to right' },
     tips: ['(3, 21) means 3 across and 21 up. It is not the same as (21, 3).', 'For a value between grid lines, such as 28, judge its position carefully.'],
     support: (r) => {
       const pts = trendPts(r, 'positive', 4).map(([x, y]) => [x, 5 * Math.round(y / 5)]);
       const [A, B] = r.shuffle(pts.slice(0, 3));
       const used = pts.map((p) => p[0]); let nx; do { nx = r.int(1, 9); } while (used.includes(nx));
       const ny = 5 * r.int(2, 9);
-      return { q: 'The graph shows some pupils\u2019 revision and test scores.', diagram: scatterDiagram(pts.slice(0, 3), 'Hours of revision', 'Test score', (d, g) => { d.text('A', g.X(A[0]) + 1.2, g.Y(A[1]) - 2, { size: 6.5, bold: true }); d.text('B', g.X(B[0]) + 1.2, g.Y(B[1]) - 2, { size: 6.5, bold: true }); }), parts: [
+      return { q: 'The graph shows some pupils\u2019 practice and test scores.', diagram: scatterDiagram(pts.slice(0, 3), 'Hours of practice', 'Test score', (d, g) => { d.text('A', g.X(A[0]) + 1.2, g.Y(A[1]) - 2, { size: 6.5, bold: true }); d.text('B', g.X(B[0]) + 1.2, g.Y(B[1]) - 2, { size: 6.5, bold: true }); }), parts: [
         { q: 'Write down the coordinates of points A and B.', a: 'A (' + A[0] + ', ' + A[1] + '),  B (' + B[0] + ', ' + B[1] + ')', w: ['Across first, then up'] },
         { q: 'Plot the point (' + nx + ', ' + ny + ') for another pupil.', a: 'A cross at (' + nx + ', ' + ny + ')', w: ['Across to ' + nx + ', then up to ' + ny] },
       ] };
@@ -256,7 +256,7 @@
       const pts = trendPts(r, 'positive', 7).map(([x, y]) => [x, y >= 27 && y <= 33 ? (y < 30 ? 26 : 34) : y]);   // every cross is clearly above or below 30
       const idx = r.shuffle([0, 1, 2, 3, 4, 5, 6]), shown = idx.slice(0, 4).map((i) => pts[i]), add = sorted(idx.slice(4)).map((i) => pts[i]);
       const above = pts.filter((p) => p[1] > 30).length;
-      return { q: 'The graph shows 4 pupils\u2019 revision and scores.', diagram: scatterDiagram(shown, 'Hours of revision', 'Test score'), calc: false, parts: [
+      return { q: 'The graph shows 4 pupils\u2019 practice and scores.', diagram: scatterDiagram(shown, 'Hours of practice', 'Test score'), calc: false, parts: [
         { q: 'Plot these 3 pupils on the graph.\n' + tableLines('Hours', add.map((p) => p[0]), 'Score', add.map((p) => p[1])), a: 'Crosses at ' + add.map((p) => '(' + p[0] + ', ' + p[1] + ')').join(', '), w: ['Across for hours, then up for the score'] },
         { q: 'How many of the 7 pupils scored over 30?', a: n(above), w: ['Count the crosses above the 30 line'] },
       ] };
@@ -268,16 +268,16 @@
       const others = pts.filter((p) => Math.abs(p[0] - xo) > 0).slice(0, 5);
       const data = others.slice(0, k).concat([[xo, yo]], others.slice(k));
       const L = ['A', 'B', 'C', 'D', 'E', 'F'], who = L[k];
-      return { q: 'Pupils\u2019 (hours of revision, test score):\n' + data.map((p, i) => L[i] + ' (' + p[0] + ', ' + p[1] + ')').slice(0, 3).join('     ') + '\n' + data.map((p, i) => L[i] + ' (' + p[0] + ', ' + p[1] + ')').slice(3).join('     '), diagram: scatterDiagram([], 'Hours of revision', 'Test score'), calc: false, parts: [
+      return { q: 'Pupils\u2019 (hours of practice, test score):\n' + data.map((p, i) => L[i] + ' (' + p[0] + ', ' + p[1] + ')').slice(0, 3).join('     ') + '\n' + data.map((p, i) => L[i] + ' (' + p[0] + ', ' + p[1] + ')').slice(3).join('     '), diagram: scatterDiagram([], 'Hours of practice', 'Test score'), calc: false, parts: [
         { q: 'Plot the six points on the scatter graph.', a: 'Crosses at ' + data.map((p) => '(' + p[0] + ', ' + p[1] + ')').join(', ') },
-        { q: 'Which pupil does not follow the pattern? Explain.', a: 'Pupil ' + who + ': revised for ' + xo + (xo === 1 ? ' hour' : ' hours') + ' and scored ' + yo + ', which is much ' + (hi ? 'higher' : 'lower') + ' than the trend (more revision usually gives a higher score)' },
+        { q: 'Which pupil does not follow the pattern? Explain.', a: 'Pupil ' + who + ': practised for ' + xo + (xo === 1 ? ' hour' : ' hours') + ' and scored ' + yo + ', which is much ' + (hi ? 'higher' : 'lower') + ' than the trend (more revision usually gives a higher score)' },
       ] };
     },
   });
 
   const CORR = {
     positive: [
-      { xl: 'Hours of revision', yl: 'Test score', means: 'the more hours of revision, the higher the test score' },
+      { xl: 'Hours of practice', yl: 'Test score', means: 'the more hours of practice, the higher the test score' },
       { xl: 'Hours of sunshine', yl: 'Ice creams sold', means: 'the more hours of sunshine, the more ice creams are sold' },
       { xl: 'Weeks of training', yl: 'Press-ups', means: 'the more weeks of training, the more press-ups people can do' },
     ],
@@ -418,7 +418,7 @@
   function lbf(r) {
     const L = r.pick(LBF), f = (x) => L.c + L.m * x;
     const ctx = L.m > 0
-      ? { xl: 'Hours of revision', yl: 'Test score', yq: (x) => 'the score for ' + x + ' hours', xq: (y) => 'the hours for a score of ' + y, ya: (v) => 'About ' + n(v) + ' marks', xa: (v) => 'About ' + v + ' hours', per: 'hour', far: (x) => x + ' hours' }
+      ? { xl: 'Hours of practice', yl: 'Test score', yq: (x) => 'the score for ' + x + ' hours', xq: (y) => 'the hours for a score of ' + y, ya: (v) => 'About ' + n(v) + ' marks', xa: (v) => 'About ' + v + ' hours', per: 'hour', far: (x) => x + ' hours' }
       : { xl: 'Age of car (years)', yl: 'Value (£1000s)', yq: (x) => 'the value of ' + (x === 8 ? 'an ' : 'a ') + x + '-year-old car', xq: (y) => 'the age of a car worth £' + n(y) + ' 000', ya: (v) => 'About £' + n(v * 1000, { sep: true }), xa: (v) => 'About ' + v + ' years', per: 'year', far: (x) => 'a ' + x + '-year-old car' };
     // a fair line: about as many crosses above it as below, and no side clearly further away
     // (checked for the whole set and for each end, so the line does not drift off the crosses at one side)
@@ -442,7 +442,7 @@
       'Go up from the axis to the line, then across to the other axis. Use a ruler and draw dashed lines.',
       'Estimates **inside** the range of the data are more reliable than predictions far outside it.',
     ],
-    example: { q: 'Use the line of best fit to estimate the score of a pupil who revised for 6 hours.', diagram: { h: 34, draw: (d) => { const g = axes(d, Object.assign({}, EB, SC, { xl: 'Hours of revision', yl: 'Score' })); for (const p of [[1, 15], [2, 15], [3, 23], [4, 22], [5, 29], [7, 33], [8, 40], [9, 39]]) cross(d, g.X(p[0]), g.Y(p[1])); d.line(g.X(0), g.Y(10), g.X(10), g.Y(45), { w: 0.45 }); d.line(g.X(6), g.Y(0), g.X(6), g.Y(31), { dash: true, w: 0.3 }); d.line(g.X(6), g.Y(31), g.X(0), g.Y(31), { dash: true, w: 0.3 }); } }, steps: ['Go up from 6 hours to the line of best fit', 'Go across to the score axis and read the value'], a: 'About 31 marks' },
+    example: { q: 'Use the line of best fit to estimate the score of a pupil who practised for 6 hours.', diagram: { h: 34, draw: (d) => { const g = axes(d, Object.assign({}, EB, SC, { xl: 'Hours of practice', yl: 'Score' })); for (const p of [[1, 15], [2, 15], [3, 23], [4, 22], [5, 29], [7, 33], [8, 40], [9, 39]]) cross(d, g.X(p[0]), g.Y(p[1])); d.line(g.X(0), g.Y(10), g.X(10), g.Y(45), { w: 0.45 }); d.line(g.X(6), g.Y(0), g.X(6), g.Y(31), { dash: true, w: 0.3 }); d.line(g.X(6), g.Y(31), g.X(0), g.Y(31), { dash: true, w: 0.3 }); } }, steps: ['Go up from 6 hours to the line of best fit', 'Go across to the score axis and read the value'], a: 'About 31 marks' },
     tips: ['Work out what one small square is worth before you read a value.', 'A value read from a graph is an estimate, so "about 31" is fine.'],
     support: (r) => {
       const { f, ctx, diag } = lbf(r), [xa, xb] = r.shuffle([2, 4, 6, 8]);

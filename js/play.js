@@ -26,6 +26,11 @@
  *   sometimes appears, so the mistake is not always in the same place.
  *   got = the pupil's final answer, a = the right one. why = what the mistake is. fix = the correct working.
  *
+ * Diagram (either game): diagram: { w, h, draw: (d) => {...}, alt } in mm, at most about 90 wide and 70 high. d has the
+ *   same commands as the sheets (js/figure.js): line, poly, circle, text, arc, rightAngle, grid. alt says in words what is shown
+ *   without giving the answer away. Picture answers (Quick test): pics: [for a, for x[0], for x[1]], each a diagram about
+ *   40 wide; a and x still need short text ("graph through (0, 2)"), which is recorded and read out but not shown.
+ *
  * Add calc: true to a question that needs a calculator (either game): the pupil is told before starting it.
  * Pupils have paper, so written methods are fine, but keep numbers friendly (denominators up to about 24).
  * If two options come out equal, the question is rolled again with the next number.
@@ -34,7 +39,20 @@
   const RS = window.RS;
   RS.plays = {};
   RS.play = (code, def) => { if (RS.plays[code]) console.warn('Duplicate play topic', code); RS.plays[code] = def; };
-  RS.canPlay = (code, mode) => !!(RS.plays[code] && RS.plays[code][mode] && Object.keys(RS.plays[code][mode]).length);
+  /* play/index.js lists which games each topic has, so a unit's questions are only fetched when a game is opened */
+  RS.PLAY_INDEX = {};
+  const V = (/\?.*$/.exec((document.currentScript && document.currentScript.src) || '') || [''])[0];
+  const loading = {};
+  const load = (code) => {
+    if (RS.plays[code]) return Promise.resolve();
+    const file = `play/y${code[0]}-${code.slice(2, 4)}.js`;
+    return (loading[file] = loading[file] || new Promise((yes, no) => {
+      const el = document.createElement('script');
+      el.src = file + V; el.onload = yes; el.onerror = () => { delete loading[file]; no(new Error('could not load ' + file)); };
+      document.head.appendChild(el);
+    }));
+  };
+  RS.canPlay = (code, mode) => (RS.PLAY_INDEX[code] || '').includes(mode[0]);
   /** lights in a round: one question of each kind, at least 3 and at most 7 */
   RS.roundLength = (code, mode) => Math.max(3, Math.min(7, Object.keys(RS.plays[code][mode]).length));
   RS.maybe = (r, line) => (r.chance(0.5) ? line : null);
@@ -64,7 +82,8 @@
       if (mode === 'quick') {
         const t = [q.a, q.x[0][1], q.x[1][1]];
         if (same(t[0], t[1], q.form) || same(t[0], t[2], q.form) || same(t[1], t[2], q.form)) continue;
-        const options = r.shuffle([{ tag: 'right', text: q.a, ok: true }, ...q.x.map(([tag, text, note]) => ({ tag, text, note, ok: false }))]);
+        const pic = (i) => (q.pics ? q.pics[i] : null);
+        const options = r.shuffle([{ tag: 'right', text: q.a, ok: true, pic: pic(0) }, ...q.x.map(([tag, text, note], i) => ({ tag, text, note, ok: false, pic: pic(i + 1) }))]);
         return Object.assign({ code, mode, id, seed, options }, q);
       }
       if (same(q.got, q.a, q.form)) continue;
@@ -132,8 +151,31 @@
     return '\ufeff' + [COLS, ...RS.playLog().map((e) => COLS.map((c) => e[c]))].map((r) => r.map(cell).join(',')).join('\r\n');
   };
 
+  /* ---------- ready to recall ----------
+     When to bring each topic back, kept only on this device: { code: { step, due, last } } with days as day numbers.
+     A good round (at least 80% right) moves the topic on to a longer gap; any other round brings it back tomorrow. A good
+     round played early changes nothing, because the gap is what helps. Nobody knows the best gaps, so these are kept simple. */
+  const GAPS = [2, 7, 21, 60], RKEY = 'rs-recall';
+  const dayNow = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+  RS.recall = {
+    all: () => read(RKEY, {}),
+    put: (data) => write(RKEY, data),
+    played(code, share) {
+      const data = read(RKEY, {}), today = dayNow(), was = data[code], good = share >= 0.8;
+      if (good && was && today < was.due) { was.last = today; } else {
+        const step = good ? Math.min(GAPS.length - 1, was ? was.step + 1 : 0) : -1;
+        data[code] = { step, due: today + (good ? GAPS[step] : 1), last: today };
+      }
+      write(RKEY, data);
+      return data[code].due - today;
+    },
+    /** topics whose day has come, longest overdue first */
+    due() { const data = read(RKEY, {}), today = dayNow(); return Object.keys(data).filter((c) => data[c].due <= today && RS.canPlay(c, 'quick')).sort((a, b) => data[a].due - data[b].due).map((code) => ({ code, ago: today - data[code].last })); },
+  };
+  const inDays = (n) => (n === 1 ? 'tomorrow' : n < 7 ? `in ${n} days` : n === 7 ? 'in a week' : n < 60 ? `in about ${Math.round(n / 7)} weeks` : 'in about 2 months');
+
   /* ---------- the player ---------- */
-  const NAMES = { quick: 'Quick test', spot: 'Spot the mistake' };
+  const NAMES = { quick: 'Quick test', spot: 'Spot the mistake', mix: 'Mixed quiz', random: 'Randomiser' };
   let box, st;
   function setup() {
     box = document.createElement('dialog');
@@ -144,17 +186,22 @@
       if (b.dataset.close != null) box.close();
       else if (b.dataset.opt != null) answerQuick(+b.dataset.opt);
       else if (b.dataset.line != null) answerSpot(+b.dataset.line);
-      else if (b.dataset.dk != null) (st.mode === 'quick' ? answerQuick : answerSpot)(-1);
+      else if (b.dataset.dk != null) (st.rand ? reveal : st.mode === 'quick' ? answerQuick : answerSpot)(-1);
+      else if (b.dataset.show != null) reveal(false);
+      else if (b.dataset.self) markSelf(b.dataset.self);
+      else if (b.dataset.again != null) RS.startRandom(st.pick);
+      else if (b.dataset.pdf != null) RS.makeSheetFor(st.missed, st.pick.tier, b, box.querySelector('.presult'));
       else if (b.dataset.next != null) next();
-      else if (b.dataset.play) start(st.code, b.dataset.play);
+      else if (b.dataset.play) start(b.dataset.topic || st.code, b.dataset.play);
+      else if (b.dataset.mix != null) startMix(st.codes);
       else if (b.dataset.csv != null) saveCsv();
     });
     box.addEventListener('close', () => { if (box.open) return; box.innerHTML = ''; document.body.style.overflow = ''; if (st && st.from && st.from.isConnected) st.from.focus(); });
   }
   const titleOf = (code) => (RS.topics[code] && RS.topics[code].title) || RS.catalogueByCode[code].title;
   function frame(body) {
-    box.style.setProperty('--ycol', `var(--y${st.code[0]})`);
-    box.innerHTML = `<div class="phead"><div><small>${NAMES[st.mode]} · ${st.code}</small><h2 id="playTitle">${esc(titleOf(st.code))}</h2></div>
+    box.style.setProperty('--ycol', st.mix || st.rand ? 'var(--accent)' : `var(--y${st.code[0]})`);
+    box.innerHTML = `<div class="phead"><div><small>${st.rand ? esc(st.pick.label) : st.mix ? `${st.codes.length} topics` : `${NAMES[st.mode]} · ${st.code}`}</small><h2 id="playTitle">${st.rand ? NAMES.random : st.mix ? NAMES.mix : esc(titleOf(st.code))}</h2></div>
       <button type="button" class="pclose" data-close aria-label="Close">✕</button></div><div class="pbody">${body}</div>`;
     box.scrollTop = 0;
   }
@@ -171,11 +218,17 @@
   }
   function light(r) { st.results.push(r); box.querySelector('.pbars').outerHTML = bars(); }
   const tools = (q) => `<p class="ppaper">Have paper or a whiteboard ready for your working out.${q.calc ? ' <span class="pcalc">You need a calculator</span>' : ''}</p>`;
+  const fig = (q) => (q.diagram ? `<div class="pfig">${RS.svg(q.diagram)}</div>` : '');
   const DONTKNOW = '<button type="button" class="pdk" data-dk>I don’t know</button>';
   const HONEST = '<p class="pdkmsg">Thanks for being honest. It’s better to say you don’t know than to guess, because now you can see what to learn next.</p>';
 
-  function start(code, mode, from) {
+  async function start(code, mode, from) {
     if (!box) setup();
+    if (!RS.plays[code]) {
+      if (from) from.disabled = true;
+      try { await load(code); } catch (e) { alert('Sorry, the questions did not load. Check your internet and try again.'); return; } finally { if (from) from.disabled = false; }
+      if (box.open) return; // another game was opened while this one loaded
+    }
     const ids = Object.keys(RS.plays[code][mode]);
     st = { code, mode, len: RS.roundLength(code, mode), from: from || (st && st.from), n: 0, results: [], seen: new Set(), queue: [], ids, r: RS.rng(rid()) };
     record({ game: mode, event: 'start', topic: code });
@@ -184,21 +237,122 @@
   }
   RS.startPlay = start;
 
+  /** Mixed quiz: Quick test questions from several topics, shuffled so the same topic never comes twice running.
+      The topic is only named after the answer, because choosing the method is part of the practice. */
+  async function startMix(codes, from) {
+    if (!box) setup();
+    codes = codes.filter((c) => RS.canPlay(c, 'quick'));
+    if (codes.length < 2) return;
+    if (from) from.disabled = true;
+    try { await Promise.all(codes.map(load)); } catch (e) { alert('Sorry, the questions did not load. Check your internet and try again.'); return; } finally { if (from) from.disabled = false; }
+    const r = RS.rng(rid()), n = codes.length, len = n < 4 ? 6 : n === 4 ? 8 : Math.min(10, n), order = [];
+    while (order.length < len) { const lot = r.shuffle(codes); if (lot[0] === order[order.length - 1]) lot.push(lot.shift()); order.push(...lot); }
+    st = { mix: true, codes, order: order.slice(0, len), code: order[0], mode: 'quick', len, from: from || (st && st.from), n: 0, results: [], seen: new Set(), used: {}, r };
+    record({ game: 'mix', event: 'start', topic: codes.join(' ') });
+    if (!box.open) { box.showModal(); document.body.style.overflow = 'hidden'; }
+    next();
+  }
+  RS.startMix = startMix;
+  /** next question kind for a topic in a mixed quiz: every kind once before any comes again */
+  function mixKind(code) {
+    if (!st.used[code] || !st.used[code].length) st.used[code] = st.r.shuffle(Object.keys(RS.plays[code].quick));
+    return st.used[code].shift();
+  }
+
+  /* ---------- the randomiser ----------
+     Ten questions from a run of units at one level. They are the practice sheets' own questions, so pupils work them out
+     on paper, look at the answer and mark themselves. Each topic they miss can then have a page in a practice PDF. */
+  const LEVELS = { S: 'support', C: 'core', E: 'extend' };
+  const ONPAPER = /\b(draw|plot|shade|complete|fill in|measure|mark (each|it)|label the image)\b/i;
+  /** a sheet question that can be done without the printed sheet, or null */
+  RS.screenQuestion = (code, tier, seed) => {
+    const lvl = LEVELS[tier];
+    for (let k = 0; k < 8; k++) {
+      let q; try { q = RS.applySpace(code, lvl, RS.topics[code][lvl](RS.rng(`${seed}|${code}|${lvl}|${k}`))); } catch (e) { console.error(e); continue; }
+      const parts = q.parts || [];
+      if (q.grid != null || parts.some((p) => p.grid != null)) continue;
+      if (q.diagram && ONPAPER.test([q.q || '', ...parts.map((p) => p.q)].join(' '))) continue;
+      return Object.assign({ level: lvl }, q);
+    }
+    return null;
+  };
+  /** pick: { codes, tier, label }. Spread across the run: it is cut into ten equal stretches and one topic is taken from each. */
+  RS.startRandom = (pick, from) => {
+    if (!box) setup();
+    const seed = rid(), r = RS.rng(seed), can = pick.codes.filter((c) => RS.screenQuestion(c, pick.tier, 'look')), N = 10;
+    if (!can.length) return false;
+    let list = [];
+    if (can.length >= N) for (let i = 0; i < N; i++) { const a = Math.floor((i * can.length) / N), b = Math.floor(((i + 1) * can.length) / N) - 1; list.push(can[r.int(a, b)]); }
+    else while (list.length < N) { const lot = r.shuffle(can); if (lot.length > 1 && lot[0] === list[list.length - 1]) lot.push(lot.shift()); list.push(...lot); }
+    list = can.length >= N ? r.shuffle(list) : list.slice(0, N);
+    st = { rand: true, pick, order: list, code: list[0], mode: 'random', len: N, from: from || (st && st.from), n: 0, results: [], seen: new Set(), seed };
+    record({ game: 'random', event: 'start', topic: list.join(' ') });
+    if (!box.open) { box.showModal(); document.body.style.overflow = 'hidden'; }
+    next();
+    return true;
+  };
+  function nextRandom() {
+    st.code = st.order[st.n];
+    let q;
+    for (let k = 0; k < 8; k++) { q = RS.screenQuestion(st.code, st.pick.tier, `${st.seed}|${st.n}|${k}`) || q; if (q && !st.seen.has(JSON.stringify([q.q, q.parts]))) break; }
+    q = q || RS.screenQuestion(st.code, st.pick.tier, 'look');
+    st.seen.add(JSON.stringify([q.q, q.parts])); st.q = q; st.n++; st.t0 = Date.now(); st.done = false;
+    const calc = q.calc === true ? ' <span class="pcalc">You can use a calculator</span>' : q.calc === false || +st.code[0] <= 6 ? ' <span class="pcalc no">No calculator</span>' : '';
+    const parts = (q.parts || []).map((p, i) => `<li><b>(${'abcdef'[i]})</b><div>${RS.html(p.q)}<div class="pans" hidden></div></div></li>`).join('');
+    frame(`${bars()}<p class="ppaper">Work it out on paper or a whiteboard.${calc}</p>
+      <div class="pq" tabindex="-1">${q.q ? RS.html(q.q) : 'Answer each part.'}</div>${q.diagram ? `<div class="pfig">${RS.svg(Object.assign({ alt: 'Diagram for this question' }, q.diagram))}</div>` : ''}
+      ${parts ? `<ol class="pparts">${parts}</ol>` : '<div class="pans" hidden></div>'}
+      <div class="pshow"><button type="button" class="primary" data-show>Show the answer</button>${DONTKNOW}</div><div class="pfeed" role="status"></div>`);
+    box.querySelector('.pq').focus({ preventScroll: true });
+  }
+  function reveal(dk) {
+    if (st.done) return; st.done = true;
+    const q = st.q, list = q.parts || [q];
+    box.querySelectorAll('.pans').forEach((el, i) => { const p = list[i]; el.hidden = false; el.innerHTML = `${(p.w || []).map((l) => `<div>${RS.html(l)}</div>`).join('')}<strong>Answer: ${RS.html(p.a)}</strong>`; });
+    box.querySelector('.pshow').remove();
+    const topic = `<p class="ptopic">Topic: ${st.code} ${esc(titleOf(st.code))}</p>`;
+    if (dk) { settle('dk'); feedback(HONEST + topic, `<button type="button" class="primary" data-next>${st.n >= st.len ? 'Finish' : 'Next question'}</button>`); return; }
+    feedback(`<p class="pyes">How did you do?</p><p>${q.parts ? 'Only count it as right if every part is right.' : 'Check your working as well as your answer.'}</p>${topic}`,
+      '<button type="button" class="self yes" data-self="yes">✓ I got it right</button><button type="button" class="self no" data-self="no">✗ I made a mistake</button>');
+  }
+  function settle(r) {
+    record({ game: 'random', event: 'answer', topic: st.code, question: st.q.level, text: [st.q.q || '', ...(st.q.parts || []).map((p) => p.q)].join(' '), chosen: r === 'dk' ? 'dont-know' : 'self-marked ' + (r === 'yes' ? 'right' : 'wrong'), correct: r === 'yes' ? 1 : 0, seconds: Math.round((Date.now() - st.t0) / 100) / 10 });
+    light(r);
+  }
+  function markSelf(r) { settle(r); next(); }
+  function finishRandom() {
+    const by = {};
+    st.results.forEach((x, i) => (by[st.order[i]] = by[st.order[i]] || []).push(x));
+    const codes = Object.keys(by).sort();
+    codes.forEach((c) => RS.recall.played(c, share(by[c])));
+    st.missed = codes.filter((c) => share(by[c]) < 1);
+    const rows = codes.map((c) => `<li><span class="mlights">${by[c].map((x) => `<span class="${x}" role="img" aria-label="${LIGHT[x][1]}">${LIGHT[x][0]}</span>`).join('')}</span><span class="mname">${c} ${esc(titleOf(c))}</span></li>`).join('');
+    const n = st.missed.length;
+    frame(`${bars()}<div class="pend"><h3 tabindex="-1">That’s all 10 questions.</h3><p>${n ? `You found ${n} topic${n > 1 ? 's' : ''} to work on. Make a practice PDF with ${n > 1 ? 'a page for each one' : 'a page for it'}: notes, a worked example and 2 questions.` : 'You got every one right. Try a wider choice of units, or the next level up.'}</p>
+      ${n ? '<div class="presult result" role="status"></div>' : ''}<div class="pnext">${n ? `<button type="button" class="primary" data-pdf>Make my practice PDF</button>` : ''}<button type="button"${n ? '' : ' class="primary"'} data-again>10 new questions</button><button type="button" data-close>Back to topics</button></div>
+      <ul class="mlist">${rows}</ul></div>`);
+    box.querySelector('h3').focus({ preventScroll: true });
+    document.dispatchEvent(new Event('rs-played'));
+  }
+
   function next() {
     if (st.n >= st.len) return finish();
+    if (st.rand) return nextRandom();
     let q = null;
-    for (let k = 0; k < 12; k++) { // try for a question not yet seen in this game
+    if (st.mix) st.code = st.order[st.n];
+    for (let k = 0; st.mix && k < 12; k++) { q = RS.makePlay(st.code, 'quick', mixKind(st.code), rid().slice(0, 6)); if (q && !st.seen.has(q.q)) break; }
+    for (let k = 0; !st.mix && k < 12; k++) { // try for a question not yet seen in this game
       if (!st.queue.length) { st.queue = st.r.shuffle(st.ids); if (st.queue.length > 1 && st.q && st.queue[0] === st.q.id) st.queue.push(st.queue.shift()); }
       q = RS.makePlay(st.code, st.mode, st.queue.shift(), rid().slice(0, 6));
       if (q && !st.seen.has(q.q)) break;
     }
     st.q = q; st.n++; st.seen.add(q.q); st.t0 = Date.now(); st.done = false;
     if (st.mode === 'quick') {
-      frame(`${bars()}${tools(q)}<div class="pq" tabindex="-1">${RS.html(q.q)}</div>
-        <div class="popts">${q.options.map((o, i) => `<button type="button" class="popt" data-opt="${i}"><span class="pl">${'ABC'[i]}</span><span class="pt">${RS.html(o.text)}</span></button>`).join('')}</div>
+      frame(`${bars()}${tools(q)}<div class="pq" tabindex="-1">${RS.html(q.q)}</div>${fig(q)}
+        <div class="popts${q.pics ? ' pics' : ''}">${q.options.map((o, i) => `<button type="button" class="popt" data-opt="${i}"><span class="pl">${'ABC'[i]}</span><span class="pt">${o.pic ? RS.svg(Object.assign({ alt: o.text }, o.pic)) : RS.html(o.text)}</span></button>`).join('')}</div>
         ${DONTKNOW}<div class="pfeed" role="status"></div>`);
     } else {
-      frame(`${bars()}${tools(q)}<div class="pq" tabindex="-1">${RS.html(q.q)}</div>
+      frame(`${bars()}${tools(q)}<div class="pq" tabindex="-1">${RS.html(q.q)}</div>${fig(q)}
         <p class="pstep">${esc(q.name)}’s working has one mistake. Tap the first line that is wrong.</p>
         <div class="paper">${q.lines.map((l, i) => `<button type="button" class="pline" data-line="${i}"><span class="pt">${RS.html(l)}</span></button>`).join('')}</div>
         ${DONTKNOW}<div class="pfeed" role="status"></div>`);
@@ -207,7 +361,7 @@
   }
 
   const log = (chosen, chosenText, correct, right) => record({
-    game: st.mode, event: 'answer', topic: st.code, question: st.q.id, seed: st.q.seed, text: st.q.q,
+    game: st.mix ? 'mix' : st.mode, event: 'answer', topic: st.code, question: st.q.id, seed: st.q.seed, text: st.q.q,
     options: st.mode === 'quick' ? st.q.options.map((o) => o.text).join('  /  ') : st.q.lines.join('  /  '),
     right, chosen, chosenText, correct: correct ? 1 : 0, seconds: Math.round((Date.now() - st.t0) / 100) / 10,
   });
@@ -232,7 +386,7 @@
       if (q.options[k].ok) mark(b, 'good', '✓ Right answer');
       else if (k === i) mark(b, 'bad', '✗ Your answer');
     });
-    feedback(`${i < 0 ? HONEST : o.ok ? '<p class="pyes">Yes, that’s right.</p>' : `<p class="pno">Not this time. ${RS.html(o.note)}</p>`}<p>${RS.html(q.why)}</p>`,
+    feedback(`${i < 0 ? HONEST : o.ok ? '<p class="pyes">Yes, that’s right.</p>' : `<p class="pno">Not this time. ${RS.html(o.note)}</p>`}<p>${RS.html(q.why)}</p>${st.mix ? `<p class="ptopic">Topic: ${st.code} ${esc(titleOf(st.code))}</p>` : ''}`,
       `<button type="button" class="primary" data-next>${st.n >= st.len ? 'Finish' : 'Next question'}</button>`);
   }
 
@@ -252,10 +406,30 @@
       `<button type="button" class="primary" data-next>${st.n >= st.len ? 'Finish' : 'Next question'}</button>`);
   }
 
+  const share = (list) => list.filter((x) => x === 'yes').length / list.length;
+  function finishMix() {
+    const by = {};
+    st.results.forEach((x, i) => (by[st.order[i]] = by[st.order[i]] || []).push(x));
+    const rows = Object.keys(by).sort().map((c) => {
+      RS.recall.played(c, share(by[c]));
+      const lights = by[c].map((x) => `<span class="${x}" role="img" aria-label="${LIGHT[x][1]}">${LIGHT[x][0]}</span>`).join('');
+      return `<li><span class="mlights">${lights}</span><span class="mname">${c} ${esc(titleOf(c))}</span>${share(by[c]) < 1 ? `<button type="button" data-play="quick" data-topic="${c}" aria-label="Quick test: ${esc(titleOf(c))}">Quick test</button>` : ''}</li>`;
+    }).join('');
+    const all = st.results.every((x) => x === 'yes');
+    frame(`${bars()}<div class="pend"><h3 tabindex="-1">That’s the end of the mixed quiz.</h3><p>${all ? 'You got every one, even with the topics mixed up.' : 'Now you know which topics to work on.'} Each topic will come back in Ready to recall when it is time to try it again.</p>
+      <ul class="mlist">${rows}</ul><div class="pnext"><button type="button" class="primary" data-mix>Play again</button><button type="button" data-close>Back to topics</button></div></div>`);
+    box.querySelector('h3').focus({ preventScroll: true });
+    document.dispatchEvent(new Event('rs-played'));
+  }
+
   function finish() {
+    if (st.rand) return finishRandom();
+    if (st.mix) return finishMix();
+    const back = RS.recall.played(st.code, share(st.results));
+    document.dispatchEvent(new Event('rs-played'));
     const alt = st.mode === 'quick' ? 'spot' : 'quick';
     const other = RS.canPlay(st.code, alt) ? `<button type="button" data-play="${alt}">${NAMES[alt]}</button>` : '';
-    frame(`${bars()}<div class="pend"><h3 tabindex="-1">That’s the end of this round.</h3><p>Want more practice? Play again for new questions, or tick this topic to make a revision sheet.</p>
+    frame(`${bars()}<div class="pend"><h3 tabindex="-1">That’s the end of this round.</h3><p>${st.results.every((x) => x === 'yes') ? 'You got every one.' : 'Now you know what to work on. Tick this topic to make a practice sheet and read its notes.'}${RS.canPlay(st.code, 'quick') ? ` It will be ready to recall ${inDays(back)}.` : ''}</p>
       <div class="pnext"><button type="button" class="primary" data-play="${st.mode}">Play again</button>${other}<button type="button" data-close>Back to topics</button></div></div>`);
     box.querySelector('h3').focus({ preventScroll: true });
   }

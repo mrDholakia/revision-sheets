@@ -58,7 +58,7 @@
       const s = r.pick([90, 180, 360, 720, 900, 1440]);
       const pay = r.int(3, 7) * 4, wh = r.int(1, 3), wm = r.pick([15, 30, 45]), wages = pay * (60 * wh + wm) / 60;
       return { calc: true, parts: [
-        { q: nm + ' revises for ' + hrs(t1) + ' hours on Monday, ' + hm(t2) + ' on Tuesday and ' + t3 + ' minutes on Wednesday. Find the total time in hours and minutes.', a: hm(tot), w: [hrs(t1) + ' h = ' + hm(t1), hm(t1) + ' + ' + hm(t2) + ' + ' + t3 + ' min = ' + tot + ' min', tot + ' min = ' + hm(tot)] },
+        { q: nm + ' practises for ' + hrs(t1) + ' hours on Monday, ' + hm(t2) + ' on Tuesday and ' + t3 + ' minutes on Wednesday. Find the total time in hours and minutes.', a: hm(tot), w: [hrs(t1) + ' h = ' + hm(t1), hm(t1) + ' + ' + hm(t2) + ' + ' + t3 + ' min = ' + tot + ' min', tot + ' min = ' + hm(tot)] },
         { q: 'Write ' + s + ' seconds as a fraction of an hour, in its simplest form.', a: F.frac(s, 3600) + ' hour', w: ['1 hour = 60 × 60 = 3600 seconds', '{' + s + '|3600} = ' + F.frac(s, 3600)] },
         { q: 'A gardener is paid £' + pay + ' per hour. How much is she paid for ' + hm(60 * wh + wm) + '?', a: F.money(wages).replace('.00', ''), w: [hm(60 * wh + wm) + ' = ' + hrs(60 * wh + wm) + ' h', pay + ' × ' + hrs(60 * wh + wm) + ' = ' + n(wages)] },
       ] };

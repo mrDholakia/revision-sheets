@@ -32,7 +32,7 @@
       'fraction-to-percentage': (r) => {
         const [p, q] = r.pick(HUND), k = 100 / q;
         return { q: `Write ${raw(p, q)} as a percentage.`, a: `${p * k}%`,
-          x: [['numerator-as-percentage', `${p}%`, `${p}% means ${raw(p, 100)}, but this fraction is out of ${q}.`], ['added-to-make-100', `${p + 100 - q}%`, `The denominator goes from ${q} to 100 by multiplying, not by adding.`]],
+          x: [['numerator-as-percentage', `${p}%`, `${p}% means ${raw(p, 100)}, but this fraction is out of ${q}.`], r.chance(0.45) ? ['gave-the-decimal', `${F.n(p / q)}%`, `${F.n(p / q)} is the decimal. Multiply it by 100 to get the percentage.`] : ['added-to-make-100', `${p + 100 - q}%`, `The denominator goes from ${q} to 100 by multiplying, not by adding.`]],
           why: `${q} × ${k} = 100, so ${raw(p, q)} = ${raw(p * k, 100)} = ${p * k}%.` };
       },
       'percentage-to-fraction': (r) => {
@@ -44,13 +44,13 @@
       'decimal-to-percentage': (r) => {
         const n = r.int(11, 95); if (n % 10 === 0) return null; // 0.045
         return { q: `Write ${F.n(n / 1000)} as a percentage.`, a: `${F.n(n / 10)}%`,
-          x: [['ignored-zero', `${n}%`, `${n}% is 0.${n}. The zero after the point has been missed.`], ['multiplied-by-10', `${F.n(n / 100)}%`, 'This multiplies by 10. Multiply by 100 to get a percentage.']],
+          x: [r.chance(0.45) ? ['only-added-the-sign', `${F.n(n / 1000)}%`, 'This only adds a % sign. Multiply by 100 to get a percentage.'] : ['ignored-zero', `${n}%`, `${n}% is 0.${n}. The zero after the point has been missed.`], ['multiplied-by-10', `${F.n(n / 100)}%`, 'This multiplies by 10. Multiply by 100 to get a percentage.']],
           why: `Multiply by 100%: ${F.n(n / 1000)} × 100% = ${F.n(n / 10)}%.` };
       },
       'percentage-to-decimal': (r) => {
         const d = r.int(1, 9), e = r.pick([0, 0, 5]), v = d + e / 10; // 4% or 4.5%
         return { q: `Write ${F.n(v)}% as a decimal.`, a: F.n(v / 100),
-          x: [['divided-by-10', F.n(v / 10), `${F.n(v / 10)} is ${F.n(v * 10)}%. Divide by 100, not by 10.`], ['divided-by-1000', F.n(v / 1000), 'There is one zero too many. Divide by 100, not by 1000.']],
+          x: [['divided-by-10', F.n(v / 10), `${F.n(v / 10)} is ${F.n(v * 10)}%. Divide by 100, not by 10.`], r.chance(0.45) ? ['only-removed-the-sign', F.n(v), `${F.n(v)} is ${F.n(v * 100)}%. Divide by 100 to change a percentage to a decimal.`] : ['divided-by-1000', F.n(v / 1000), 'There is one zero too many. Divide by 100, not by 1000.']],
           why: `Per cent means out of 100: ${F.n(v)} ÷ 100 = ${F.n(v / 100)}.` };
       },
       'recurring': (r) => {
@@ -469,7 +469,7 @@
       'order-of-operations': (r) => {
         const q = r.pick([2, 3, 4, 5]), t = r.int(2, 4), n = three(r, q, [1, 4], [1, 2], [1, 1]); if (!n) return null; const [A, B] = n, k = mk(wholes(B, q), B % q, q);
         return { q: `Work out ${mx(A, q)} + ${mx(B, q)} × ${t}.`, a: mx(A + B * t, q),
-          x: [['left-to-right', mx((A + B) * t, q), 'This adds first. Multiplication comes before addition.'], ['only-whole-part', mx(A + k.w * t * q + k.p, q), `Only the ${k.w} was multiplied by ${t}. The ${raw(k.p, q)} needs multiplying too.`]],
+          x: [r.chance(0.45) ? ['forgot-to-multiply', mx(A + B, q), `This only adds. The ${mx(B, q)} needs multiplying by ${t} first.`] : ['left-to-right', mx((A + B) * t, q), 'This adds first. Multiplication comes before addition.'], ['only-whole-part', mx(A + k.w * t * q + k.p, q), `Only the ${k.w} was multiplied by ${t}. The ${raw(k.p, q)} needs multiplying too.`]],
           why: `Multiply first: ${raw(B, q)} × ${t} = ${raw(B * t, q)}. Then ${raw(A, q)} + ${raw(B * t, q)} = ${via(A + B * t, q)}.` };
       },
       'what-comes-first': (r) => {
@@ -489,7 +489,7 @@
         const [a, b, c] = r.pick([[2, 3, 4], [2, 4, 5], [2, 5, 6], [3, 4, 6], [4, 6, 8], [2, 6, 8], [3, 5, 6], [2, 6, 9], [3, 4, 8], [2, 3, 8]]), L = lcm(lcm(a, b), c); if (L === c || L === a * b * c) return null;
         const o = r.shuffle([a, b, c]);
         return { q: `What is the **lowest** common denominator for ${raw(1, o[0])}, ${raw(1, o[1])} and ${raw(1, o[2])}?`, a: String(L),
-          x: [['multiplied-all', String(a * b * c), `${a * b * c} works, but it is not the lowest.`], ['used-two-only', String(lcm(a, b) === L ? lcm(b, c) === L ? lcm(a, c) : lcm(b, c) : lcm(a, b)), 'This works for two of the denominators, but not for all three.']],
+          x: [r.chance(0.45) ? ['added-the-denominators', String(a + b + c), `This adds the denominators. You need a number that ${a}, ${b} and ${c} all divide into.`] : ['multiplied-all', String(a * b * c), `${a * b * c} works, but it is not the lowest.`], ['used-two-only', String(lcm(a, b) === L ? lcm(b, c) === L ? lcm(a, c) : lcm(b, c) : lcm(a, b)), 'This works for two of the denominators, but not for all three.']],
           why: `${L} is the lowest number that ${a}, ${b} and ${c} all divide into.` };
       },
       'expand-the-bracket': (r) => {

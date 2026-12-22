@@ -1,4 +1,4 @@
-/* Revision sheet engine: topic registry, seeded randomness and maths formatting.
+/* Unstuck engine: topic registry, seeded randomness and maths formatting.
  *
  * CONTENT AUTHORING GUIDE (read this before writing a content/*.js file)
  * --------------------------------------------------------------------

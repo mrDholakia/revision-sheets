@@ -7,7 +7,7 @@ Live: https://mrdholakia.github.io/revision-sheets/
 Pupils tick up to 8 lesson objectives (or paste codes from a test), choose
 **Support + Core** or **Core + Extend**, and download two PDFs:
 
-- **Revision sheet**: one A4 page per objective. The top half has key notes, a worked example
+- **Practice sheet**: one A4 page per objective. The top half has key notes, a worked example
   and "watch out" tips. The bottom half has two questions with working space.
 - **Answers**: a separate PDF with full working, matched by the sheet code (e.g. `VKJB-P38M`).
 
@@ -16,7 +16,7 @@ anywhere, and it costs nothing to run. Questions use seeded random numbers, so e
 fresh.
 
 **Sheet codes carry the whole sheet.** The code printed on a sheet (e.g. `K7QM-2RZD`) holds its topics,
-pages, level, notes setting and a random number, plus a check character. Typing it into "Got a sheet code?"
+pages, level, notes setting and a random number, plus a check character. Typing it into the search box
 rebuilds exactly the same sheet and answers on any device. Codes grow with the sheet, but topics close
 together cost little: 7 characters for one topic, about 9 for eight topics from one unit. There is no page limit. `js/codebook.js` is the fixed topic list the codes refer to: **append only**.
 
@@ -35,8 +35,15 @@ Nothing is sent anywhere unless `RS.PLAY_LOG_URL` in `js/play.js` is filled in.
 - `catalogue.js`: all 342 objectives, generated from `criteria.json` by `tools/build_catalogue.py`
 - `content/*.js`: one file per unit. All four years are complete: 342 objectives in 56 files (Y5 100, Y6 63, Y7 143, Y8 36).
   New unit files must also be added to `index.html`. `tools/CONTENT_BRIEF.md` is the brief for writing a unit.
+- **Mixed quiz** (`startMix` in `js/play.js`): Quick test questions from 2 or more ticked topics, shuffled, 6 to 10 questions.
+- **Randomiser** (`RS.startRandom` in `js/play.js`, form in `js/app.js`): 10 sheet questions from a run of units at one level. Pupils mark themselves, and each missed topic gets a page in a practice PDF. Questions that need a printed grid are left out (`RS.screenQuestion`).
+- **Ready to recall** (`RS.recall` in `js/play.js`, card in `js/app.js`): brings a topic back 2, 7, 21 then 60 days after good rounds (80% or more), or the next day after a weaker one. Kept only in the browser (`rs-recall`).
+- `cognitive-load.html`, `scaffolding.html`: how the design fits cognitive load theory and scaffolding. The arch picture was drawn for this page.
+- `learn.html`, `parents.html`, `learn.css`: how to learn (for pupils) and the research behind the app (for parents), based on learningscientists.org.
 - `js/play.js`: the two games and the record of answers. **The guide to writing their questions is at the top.**
-- `play/*.js`: the games' questions, one file per unit (so far 7.01 and 7.02). New files must also be added to `index.html`.
+- `play/*.js`: the games' questions, one file per unit, loaded only when a game is opened. After adding or changing one, run
+  `node tools/checkplay.js .`, which checks everything and rewrites `play/index.js` (the list of which topics have which game).
+- `js/figure.js`: draws the sheets' diagrams on screen for the games.
 - `links.js`: links to the games and resources on mistakes.cool, shown at the top of a unit.
 - `fonts/`: DejaVu Sans (free licence, see `fonts/FONT-LICENSE.txt`), which has all the maths symbols
 - `lib/jspdf.umd.min.js`: jsPDF 2.5.1

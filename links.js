@@ -15,6 +15,8 @@
     slicePractice: { name: 'Slice Rush Practice', about: 'The fraction questions with no timer', url: PAGE('slice-rush-practice') },
     fractionWalls: { name: 'Fraction Walls', about: 'Shade and line up equivalent fractions', url: PAGE('fraction-walls') },
     frogJump: { name: 'Frog Jump Time', about: 'Find the time between two clocks', url: PAGE('frog-jump-time') },
+    stringArt: { name: 'String Art', about: 'Join points on a circle to make patterns', url: PAGE('string-art') },
+    desmos: { name: 'Desmos graphs by pupils', about: 'Pictures made from lines and curves', url: PAGE('desmos') },
   };
   const UNITS = {
     '5.01': ['romanRumble'],
@@ -22,10 +24,12 @@
     '5.03': ['handsOn', 'frogJump'],
     '5.04': ['sliceRush', 'slicePractice', 'fractionWalls'],
     '5.05': ['rotational'],
-    '5.08': ['factorFrenzy', 'splitSecond'],
+    '5.08': ['factorFrenzy', 'splitSecond', 'stringArt'],
     '5.10': ['fractionWalls'],
-    '7.09': ['splitSecond'],
+    '7.09': ['factorFrenzy', 'splitSecond'],
+    '8.02': ['desmos'],
     '8.03': ['pileUp'],
+    '8.08': ['desmos'],
   };
   window.UNIT_LINKS = Object.fromEntries(Object.entries(UNITS).map(([u, keys]) => [u, keys.map((k) => LIST[k])]));
 })();

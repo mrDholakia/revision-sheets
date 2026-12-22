@@ -5,48 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unstuck: find it, practise it, fix it yourself</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Lexend:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f5f6f8; --card: #ffffff; --ink: #141821; --muted: #5f6673; --line: #e2e5ea;
-    --accent: #1d4ed8; --accent-soft: #e8eefc; --ok: #168759; --warn: #be4614;
+    --bg: #eef2f3; --card: #ffffff; --ink: #14262e; --muted: #55666e; --line: #d8e0e3;
+    --slate: #22363f; --amber: #f5b13d; --accent: #1b5a70; --accent-soft: #e6eff2; --ok: #168759; --warn: #be4614;
     --y5: #0f766e; --y6: #6d28d9; --y7: #1d4ed8; --y8: #b91c1c;
-    --radius: 14px;
+    --radius: 14px; --bar: 72px;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Lexend, system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 120px; }
-  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
-  .sub { color: var(--muted); margin: 0; max-width: 640px; }
-  .popout { font-size: 13px; color: var(--accent); text-decoration: none; border: 1px solid var(--accent); padding: 6px 10px; border-radius: 999px; display: none; }
-  .grid { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: start; }
-  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
-  .card h2 { font-size: 16px; margin: 0 0 10px; }
-  .codes { display: flex; gap: 8px; flex-wrap: wrap; }
-  .codes input { flex: 1 1 220px; }
-  input[type=text], input[type=search] { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-width: 0; }
-  input:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
-  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 10px 14px; color: var(--ink); }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
-  button.primary:disabled { opacity: .45; cursor: not-allowed; }
-  .msg { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 1em; }
-  .tabs { display: flex; gap: 6px; margin: 16px 0 10px; flex-wrap: wrap; }
-  .tab { border-radius: 999px; padding: 8px 16px; font-weight: 600; }
-  .tab[aria-selected=true] { color: #fff; border-color: transparent; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+  .hero { background: var(--slate); color: #fff; }
+  .hero .wrap { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 18px; padding-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand svg { flex: none; width: 92px; height: 58px; }
+  h1 { font-family: Fredoka, Lexend, sans-serif; font-weight: 600; font-size: 40px; line-height: 1; margin: 0 0 6px; }
+  .tagline { margin: 0; font-size: 17px; font-weight: 500; }
+  .popout { flex: none; font-size: 14px; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.55); padding: 9px 14px; border-radius: 10px; display: none; }
+  .about { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-left: auto; font-weight: 500; white-space: nowrap; } .about a { color: #fff; text-underline-offset: 4px; }
+  .intro { color: var(--muted); margin: 18px 0 0; max-width: 66ch; }
+
+  /* year and search: stay at the top while the topics scroll */
+  .bar { position: sticky; top: 0; z-index: 4; background: var(--bg); padding: 14px 0 12px; }
+  .bar .wrap { display: flex; align-items: center; gap: 12px; }
+  .bar.stuck { box-shadow: 0 1px 0 var(--line), 0 6px 14px rgba(20,38,46,.07); }
+  .tabs { display: flex; gap: 4px; flex: none; }
+  .tab { padding: 10px 15px; font-weight: 600; border-color: transparent; background: transparent; white-space: nowrap; }
+  .tab:hover { background: #fff; }
+  .tab[aria-selected=true] { color: #fff; }
   .tab[data-y="5"][aria-selected=true] { background: var(--y5); } .tab[data-y="6"][aria-selected=true] { background: var(--y6); }
   .tab[data-y="7"][aria-selected=true] { background: var(--y7); } .tab[data-y="8"][aria-selected=true] { background: var(--y8); }
-  .search { width: 100%; margin-bottom: 10px; }
-  details.unit { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
-  details.unit > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .search { flex: 1; min-width: 0; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; padding-bottom: 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  input[type=text], input[type=search] { font: inherit; padding: 11px 14px; border: 1px solid #b9c6cb; border-radius: 10px; background: #fff; color: var(--ink); min-width: 0; }
+  input:focus-visible, button:focus-visible, summary:focus-visible, .popout:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 2px; }
+  .hero a:focus-visible { outline-color: var(--amber); }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 10px 14px; color: var(--ink); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button.go { background: var(--amber); border-color: var(--amber); color: var(--ink); font-weight: 600; }
+  button.go:hover:not(:disabled) { background: #ffc152; }
+  button.go:disabled { background: #e3e9eb; border-color: #e3e9eb; color: #63747b; cursor: not-allowed; }
+  button.link { border: 0; background: none; padding: 6px 8px; color: var(--accent); font-weight: 600; font-size: 14px; }
+  button.link:hover { text-decoration: underline; }
+
+  .recall { margin-bottom: 14px; border-left: 5px solid var(--amber); } .recall[hidden] { display: none; }
+  .rhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; } .rhead .go { flex: none; }
+  .recall h2 { margin: 0 0 2px; font-size: 18px; } .recall p { margin: 0; color: var(--muted); font-size: 14px; }
+  .recall ul { list-style: none; margin: 10px 0 6px; padding: 0; } .recall li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+  .recall li b { color: var(--ycol); font-variant-numeric: tabular-nums; margin-right: 4px; } .recall small { display: block; color: var(--muted); font-size: 13px; }
+  .random { margin-bottom: 14px; } .random summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; list-style: none; font-size: 17px; }
+  .random summary::-webkit-details-marker { display: none; } .random[open] .chev { transform: rotate(90deg); } .rsub { color: var(--muted); font-size: 14px; margin-left: 6px; }
+  .rform { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; align-items: end; } .rform > label { font-size: 14px; font-weight: 500; min-width: 0; }
+  .rform select { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; font-size: 15px; font-weight: 400; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  .rform fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; } .rform legend { font-size: 14px; font-weight: 500; padding: 0 0 6px; float: none; } .rform fieldset label { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+  .rform .go { justify-self: end; min-width: 120px; padding: 12px 20px; } .rnote { margin: 12px 0 0; color: var(--muted); font-size: 14px; } .rnote:empty { display: none; }
+  @media (max-width: 560px) { .rform { grid-template-columns: 1fr; } .rform .go { justify-self: stretch; } }
+  .pparts { list-style: none; margin: 8px 0 16px; padding: 0; } .pparts li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 18px; } .pparts li > div { flex: 1; min-width: 0; }
+  .pans { margin-top: 8px; padding: 10px 14px; border-radius: 10px; background: #e9f6ef; font-size: 16px; line-height: 1.7; } .pans[hidden] { display: none; }
+  .pshow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; } .pshow .pdk { margin-top: 0; } .pcalc.no { background: #e6ebed; color: var(--ink); }
+  .self.yes { border: 2px solid var(--ok); color: var(--ok); } .self.no { border: 2px solid #c62f2f; color: #c62f2f; } .presult { margin: 12px 0; }
+  .mix { width: 100%; padding: 11px; margin: 8px 0 4px; font-weight: 600; border: 1.5px solid var(--accent); color: var(--accent); } .mix:hover:not(:disabled) { background: var(--accent-soft); }
+  .mix:disabled { border-color: var(--line); color: #63747b; cursor: not-allowed; } #mixHelp { font-size: 13px; }
+
+  /* a code typed in the search box */
+  .found { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; padding: 12px 14px; background: #fff7e6; border: 1px solid #f0cf8c; border-radius: 12px; }
+  .found:empty { display: none; }
+
+  details.unit { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; scroll-margin-top: calc(var(--bar) + 4px); }
+  details.unit > summary { list-style: none; cursor: pointer; padding: 13px 14px; display: flex; align-items: center; gap: 10px; border-radius: 12px; background: var(--card); }
+  details.unit[open] > summary { position: sticky; top: var(--bar); z-index: 2; border-radius: 12px 12px 0 0; box-shadow: 0 1px 0 var(--line); }
   details.unit > summary::-webkit-details-marker { display: none; }
   .ucode { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ycol, var(--accent)); min-width: 42px; }
   .uname { font-weight: 600; flex: 1; }
+  .upick { font-size: 13px; font-weight: 600; color: #fff; background: var(--ycol, var(--accent)); border-radius: 7px; padding: 2px 9px; }
+  .upick:empty { display: none; }
   .chev { transition: transform .2s; color: var(--muted); }
   details[open] .chev { transform: rotate(90deg); }
   .objs { border-top: 1px solid var(--line); }
-  .tag { margin: 2px 0 6px; font-size: 19px; font-weight: 500; }
   .ulinks { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: #fafbfc; }
   .ulinks a { display: block; padding: 7px 14px; border: 1px solid var(--line); border-left: 4px solid var(--ycol, var(--accent)); border-radius: 9px; background: #fff; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; line-height: 1.4; }
   .ulinks a small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
@@ -61,6 +98,7 @@
   @media (max-width: 620px) {
     .objrow { flex-direction: column; align-items: stretch; }
     .games { flex-direction: row; padding: 0 14px 12px 44px; }
+    label.obj { grid-template-columns: 22px 1fr; row-gap: 2px; } label.obj > span { grid-column: 2; } label.obj > .ocode { padding-top: 2px; }
     .game { min-height: 40px; }
   }
   label.obj.off { cursor: default; opacity: .55; }
@@ -69,9 +107,25 @@
   .otitle { font-weight: 500; }
   .otext { font-size: 13px; color: var(--muted); }
   .soon { font-size: 11px; background: #eef0f3; color: var(--muted); border-radius: 999px; padding: 1px 8px; margin-left: 6px; white-space: nowrap; }
-  aside { position: sticky; top: 14px; }
-  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; }
-  .chips { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 14px; min-height: 40px; }
+
+  /* your sheet: the list and options scroll inside, the button always shows */
+  aside.card { position: sticky; top: var(--bar); max-height: calc(100dvh - var(--bar) - 16px); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  .ahead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 10px 12px 18px; border-bottom: 1px solid var(--line); }
+  .ahead h2 { font-size: 18px; margin: 0; }
+  .ahead > div { display: flex; white-space: nowrap; } .aclose { display: none; }
+  .abody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px; }
+  .afoot { flex: none; padding: 12px 18px 16px; border-top: 1px solid var(--line); background: var(--card); }
+  .count { display: block; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+  .undo { font-size: 14px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; } .undo:empty { display: none; }
+  .chips { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+  .opts { border: 1px solid var(--line); border-radius: 12px; }
+  .opts > summary { list-style: none; cursor: pointer; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 12px; }
+  .opts > summary::-webkit-details-marker { display: none; }
+  .opts > summary strong { display: block; font-weight: 600; } .opts > summary small { color: var(--muted); font-size: 13px; }
+  .opts > summary b { flex: none; color: var(--accent); font-weight: 600; font-size: 14px; }
+  .opts > summary b::before { content: "Change"; } .opts[open] > summary b::before { content: "Done"; }
+  .optin { padding: 4px 14px 4px; }
+  .lab { font-size: 13px; color: var(--muted); }
   .chip { display: flex; align-items: center; gap: 8px; background: var(--accent-soft); border-radius: 10px; padding: 7px 8px 7px 10px; font-size: 13px; }
   .chip b { font-variant-numeric: tabular-nums; }
   .chip span { flex: 1; }
@@ -92,9 +146,7 @@
   .switch:has(input:checked) .track { background: var(--accent); }
   .switch:has(input:checked) .track::after { left: 21px; }
   .switch:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); }
-  .hint { margin: -4px 0 8px; font-size: 13px; color: var(--muted); }
-  #sheetInput { text-transform: uppercase; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
-  .empty { color: var(--muted); font-size: 13px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
+  .empty { color: var(--muted); font-size: 14px; padding: 14px; border: 1px dashed #b9c6cb; border-radius: 10px; }
   .tiers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 6px 0 14px; }
   .tiers .tier { grid-column: span 3; }
   .tiers .tier:nth-child(n+3) { grid-column: span 2; } /* the three single-level options share a row */
@@ -106,17 +158,32 @@
   .tier strong { display: block; font-size: 14px; }
   .tier small { color: var(--muted); font-size: 12px; }
   .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
-  .make { width: 100%; padding: 13px; font-size: 16px; }
+  .make { width: 100%; padding: 13px; font-size: 17px; margin-top: 8px; }
   .result { margin-top: 12px; font-size: 13px; display: none; }
   .answersTop { margin: 0 0 16px; font-size: 15px; border: 2px solid var(--accent); }
   .answersTop a { font-size: 16px; padding: 8px 14px; border-radius: 10px; background: var(--accent); color: #fff !important; text-decoration: none; }
   .result a { display: inline-block; margin: 6px 8px 0 0; color: var(--accent); font-weight: 600; }
   .code { font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .04em; }
-  .mobilebar { display: none; }
+  .mobilebar, .shade { display: none; }
   @media (max-width: 860px) {
-    aside { position: static; }
-    .mobilebar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px; gap: 10px; align-items: center; justify-content: space-between; z-index: 5; }
+    :root { --bar: 116px; }
+    .wrap { padding-left: 14px; padding-right: 14px; }
+    .brand { gap: 12px; } .brand svg { width: 70px; height: 44px; } h1 { font-size: 32px; } .tagline { font-size: 15px; }
+    .bar { padding: 8px 0; } .bar .wrap { flex-direction: column; align-items: stretch; gap: 8px; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); } .tab { padding: 10px 4px; }
+    .grid { grid-template-columns: minmax(0, 1fr); padding-bottom: 96px; }
+    aside.card { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 7; max-height: 88dvh; border-radius: 18px 18px 0 0; border: 0; visibility: hidden; transform: translateY(100%); transition: transform .22s ease-out, visibility 0s .22s; }
+    .sheet-open aside.card { visibility: visible; transform: none; transition: transform .22s ease-out; }
+    .aclose { display: block; }
+    .shade { display: block; position: fixed; inset: 0; z-index: 6; background: rgba(20,38,46,.5); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .sheet-open .shade { opacity: 1; pointer-events: auto; }
+    .sheet-open { overflow: hidden; }
+    .mobilebar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; background: var(--slate); color: #fff; padding: 10px 14px; gap: 10px; align-items: center; justify-content: space-between; z-index: 5; }
+    .mobilebar .count { color: #fff; }
   }
+  @media (max-width: 620px) { .hero .wrap { flex-wrap: wrap; gap: 12px 20px; } .brand { width: 100%; } .about { margin: 0; font-size: 15px; } }
+  @media (max-width: 420px) { .brand svg { display: none; } }
+  @media (prefers-reduced-motion: reduce) { aside.card, .shade { transition: none !important; } }
 
   /* Quick test and Spot the mistake */
   dialog.play { border: 0; padding: 0; width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border-radius: 18px; color: var(--ink); background: var(--card); }
@@ -140,6 +207,8 @@
   .pstep { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
   .pq { font-size: 21px; font-weight: 500; line-height: 1.6; margin-bottom: 16px; outline: 0; }
   .popts { display: grid; gap: 10px; }
+  .pfig { margin: 0 0 16px; } svg.fig { display: block; max-width: 100%; height: auto; }
+  .popts.pics { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } .pics .popt { flex-direction: column; align-items: flex-start; padding: 12px; } .pics .pt { width: 100%; } .pics .popt .pmark { padding-left: 0; }
   .popt, .pline { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font-size: 19px; line-height: 1.5; color: var(--ink); background: #fff; opacity: 1; }
   .popt { min-height: 60px; padding: 8px 16px; border: 2px solid var(--line); border-radius: 12px; }
   .popt:hover:not(:disabled) { border-color: var(--ycol, var(--accent)); }
@@ -162,11 +231,15 @@
   .pfix { border-top: 1px solid var(--line); padding-top: 10px; line-height: 1.9; }
   .pnext { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
   .pnext button { min-height: 46px; padding: 10px 20px; font-size: 16px; }
+  .ptopic { color: var(--muted); font-size: 14px; }
+  .mlist { list-style: none; margin: 14px 0; padding: 0; } .mlist li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .mlights { flex: none; display: flex; gap: 4px; } .mlights span { width: 24px; height: 18px; border-radius: 5px; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; } .mlights .yes { background: var(--ok); } .mlights .no { background: #c62f2f; } .mlights .dk { background: #c96a00; }
+  .mname { flex: 1; min-width: 0; font-size: 15px; } .mlist button { flex: none; font-size: 14px; padding: 8px 12px; }
   .pend h3 { margin: 6px 0; font-size: 21px; outline: 0; }
   @media (max-width: 620px) {
     .pbody { padding: 14px 16px 18px; } .phead { padding: 12px 12px 12px 16px; }
     .popt.good, .popt.bad, .pline.bad, .pline.picked { flex-wrap: wrap; row-gap: 0; }
-    .good .pmark, .bad .pmark, .picked .pmark { flex-basis: 100%; } .popt .pmark { padding-left: 44px; }
+    .good .pmark, .bad .pmark, .picked .pmark { flex-basis: 100%; } .popt .pmark { padding-left: 44px; } .pics .popt.good, .pics .popt.bad { flex-wrap: nowrap; row-gap: 14px; } .pics .popt .pmark { flex-basis: auto; padding-left: 0; }
     .pline { font-size: 21px; padding: 4px 12px 4px 38px; line-height: 1.35; }
   }
   .pscroll { overflow-x: auto; } .pscroll table { border-collapse: collapse; font-size: 13px; width: 100%; }
@@ -182,55 +255,55 @@
 </style>
 </head>
 <body>
+<header class="hero"><div class="wrap">
+  <div class="brand">
+    <svg viewBox="0 0 92 58" fill="none" aria-hidden="true"><path d="M4 46 H34 C56 46 60 10 42 10 C24 10 28 46 50 46 H74" stroke="#f5b13d" stroke-width="7" stroke-linecap="round"/><path d="M66 34 L80 46 L66 58" transform="translate(4 -.5) scale(.97)" stroke="#f5b13d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><h1>Unstuck</h1><p class="tagline">Find it, practise it, fix it yourself.</p></div>
+  </div>
+  <nav class="about" aria-label="About learning"><a href="learn.html">How to learn</a><a href="parents.html">For parents</a><a href="cognitive-load.html">Cognitive load</a><a href="scaffolding.html">Scaffolding</a></nav>
+  <a class="popout" id="popout" href="#" target="_blank" rel="noopener">Open full screen ↗</a>
+</div></header>
 <div class="wrap">
-  <header class="top">
-    <div>
-      <h1>Unstuck</h1>
-      <p class="tag">Find it, practise it, fix it yourself.</p>
-      <p class="sub">Tick the topics you want to get better at to make a revision sheet with notes, a worked example, questions and answers. Or play a Quick test or Spot the mistake on screen.</p>
-    </div>
-    <a class="popout" id="popout" href="#" target="_blank" rel="noopener">Open full screen ↗</a>
-  </header>
+  <p class="intro">See what you can recall with a Quick test, or hunt for errors in Spot the mistake. Then tick topics to make a practice sheet with notes, questions and answers.</p>
   <div class="card result answersTop" id="qrAnswers" role="status"></div>
-
+</div>
+<div class="bar" id="bar"><div class="wrap">
+  <div class="tabs" role="tablist" aria-label="Year group" id="tabs"></div>
+  <input type="search" class="search" id="search" placeholder="Search topics, or type a code" aria-label="Search topics, or type codes from a test or a sheet" autocomplete="off" spellcheck="false">
+</div></div>
+<div class="wrap">
   <div class="grid">
     <main>
-      <section class="card" aria-labelledby="codesh">
-        <h2 id="codesh">Got codes from a test?</h2>
-        <div class="codes">
-          <input type="text" id="codeInput" placeholder="Type or paste codes, e.g. 7.03.05 7.03.08" aria-label="Codes from your test">
-          <button id="codeAdd">Add codes</button>
+      <div class="found" id="found" role="status"></div>
+      <section class="card recall" id="recall" aria-label="Ready to recall" hidden></section>
+      <details class="card random">
+        <summary><span><b>Randomiser</b> <span class="rsub">10 questions from the units you choose</span></span><span class="chev" aria-hidden="true">›</span></summary>
+        <div class="rform">
+          <label>From<select id="rfrom"></select></label><label>To<select id="rto"></select></label>
+          <fieldset><legend>Level</legend><label><input type="radio" name="rlevel" value="S" data-name="Support">Support</label><label><input type="radio" name="rlevel" value="C" data-name="Core" checked>Core</label><label><input type="radio" name="rlevel" value="E" data-name="Stretch">Stretch</label></fieldset>
+          <button type="button" class="go" id="randomGo">Start</button>
         </div>
-        <div class="msg" id="codeMsg" role="status"></div>
-      </section>
-      <section class="card" aria-labelledby="sheeth2">
-        <h2 id="sheeth2">Got a sheet code?</h2>
-        <p class="hint">Type the code from the bottom of a sheet to make the same sheet and answers again.</p>
-        <div class="codes">
-          <input type="text" id="sheetInput" placeholder="e.g. K7QM-2RZD" aria-label="Sheet code" autocomplete="off" autocapitalize="characters" spellcheck="false">
-          <button id="sheetGo">Make it again</button>
-        </div>
-        <div class="msg" id="sheetMsg" role="status"></div>
-      </section>
-
-      <div class="tabs" role="tablist" aria-label="Year group" id="tabs"></div>
-      <input type="search" class="search" id="search" placeholder="Search topics, e.g. fractions, brackets, pie chart" aria-label="Search topics">
+        <p class="rnote">Work on paper, then mark your own answers. Any topic you miss can have its own page in a practice PDF. Questions that need a printed grid are left out.</p><p class="rnote" id="randomMsg" role="status"></p>
+      </details>
       <div id="units"></div>
     </main>
 
-    <aside class="card" id="panel" aria-labelledby="sheeth">
-      <h2 id="sheeth">Your sheet <span class="count" id="count">0 pages</span></h2>
+    <aside class="card" id="panel" aria-labelledby="sheeth" tabindex="-1">
+      <div class="ahead"><h2 id="sheeth">Your topics</h2><div><button type="button" class="link" id="clear" hidden>Clear all</button><button type="button" class="link aclose" id="aclose">Close</button></div></div>
+      <div class="abody">
+      <div class="undo" id="undo" role="status"></div>
       <div class="chips" id="chips"></div>
+      <details class="opts" id="opts"><summary><span><strong>Sheet options</strong><small id="optsNow"></small></span><b></b></summary><div class="optin">
       <label class="switch"><span><strong>Notes and worked example</strong><small id="notesHelp">On: each topic starts with notes and 2 questions</small></span>
         <input type="checkbox" id="notes" checked><span class="track" aria-hidden="true"></span></label>
-      <div style="font-size:13px;color:var(--muted)">Answers</div>
+      <div class="lab">Answers</div>
       <div class="tiers answers" role="radiogroup" aria-label="Answers">
         <label class="tier"><input type="radio" name="ans" value="two" checked><strong>Two files</strong><small>Sheet + full answers</small></label>
         <label class="tier"><input type="radio" name="ans" value="twoc"><strong>Two files, compact</strong><small>Sheet + short answers</small></label>
         <label class="tier"><input type="radio" name="ans" value="one"><strong>One file</strong><small>Short answers at the end</small></label>
         <label class="tier"><input type="radio" name="ans" value="qr"><strong>QR code</strong><small>Scan the sheet for the answers</small></label>
       </div>
-      <div style="font-size:13px;color:var(--muted)">Question level</div>
+      <div class="lab">Question level</div>
       <div class="tiers" role="radiogroup" aria-label="Question level">
         <label class="tier"><input type="radio" name="tier" value="SC" checked><strong>Support + Core</strong><small>Gentler questions first, then standard ones</small></label>
         <label class="tier"><input type="radio" name="tier" value="CE"><strong>Core + Extend</strong><small>Standard questions first, then challenges</small></label>
@@ -241,80 +314,83 @@
       <label class="field">Your name (optional, printed on the sheet)
         <input type="text" id="pupil" maxlength="40" autocomplete="off">
       </label>
-      <button class="primary make" id="make" disabled>Make my PDFs</button>
+      </div></details>
       <div class="result" id="result" role="status"></div>
+      </div>
+      <div class="afoot"><span class="count" id="count"></span><button class="go make" id="make" disabled>Make my PDFs</button><button type="button" class="mix" id="mix" disabled>Mixed quiz</button><small class="count" id="mixHelp"></small></div>
     </aside>
   </div>
 </div>
-<div class="mobilebar"><span class="count" id="mcount">0 pages</span><button class="primary" id="mgo">Your sheet ↓</button></div>
+<div class="shade" id="shade"></div>
+<div class="mobilebar"><span class="count" id="mcount"></span><button class="go" id="mgo">Your topics</button></div>
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="catalogue.js?v=20261222e"></script>
-<script src="js/engine.js?v=20261222e"></script>
-<script src="js/codebook.js?v=20261222e"></script>
-<script src="js/mathtext.js?v=20261222e"></script>
-<script src="js/pdf.js?v=20261222e"></script>
-<script src="content/y5-01.js?v=20261222e"></script>
-<script src="content/y5-02.js?v=20261222e"></script>
-<script src="content/y5-03.js?v=20261222e"></script>
-<script src="content/y5-04.js?v=20261222e"></script>
-<script src="content/y5-05.js?v=20261222e"></script>
-<script src="content/y5-06.js?v=20261222e"></script>
-<script src="content/y5-07.js?v=20261222e"></script>
-<script src="content/y5-08.js?v=20261222e"></script>
-<script src="content/y5-09.js?v=20261222e"></script>
-<script src="content/y5-10.js?v=20261222e"></script>
-<script src="content/y5-11.js?v=20261222e"></script>
-<script src="content/y5-12.js?v=20261222e"></script>
-<script src="content/y5-13.js?v=20261222e"></script>
-<script src="content/y5-14.js?v=20261222e"></script>
-<script src="content/y5-15.js?v=20261222e"></script>
-<script src="content/y5-16.js?v=20261222e"></script>
-<script src="content/y6-01.js?v=20261222e"></script>
-<script src="content/y6-02.js?v=20261222e"></script>
-<script src="content/y6-03.js?v=20261222e"></script>
-<script src="content/y6-04.js?v=20261222e"></script>
-<script src="content/y6-05.js?v=20261222e"></script>
-<script src="content/y6-06.js?v=20261222e"></script>
-<script src="content/y6-07.js?v=20261222e"></script>
-<script src="content/y6-08.js?v=20261222e"></script>
-<script src="content/y6-09.js?v=20261222e"></script>
-<script src="content/y6-10.js?v=20261222e"></script>
-<script src="content/y6-11.js?v=20261222e"></script>
-<script src="content/y6-12.js?v=20261222e"></script>
-<script src="content/y6-13.js?v=20261222e"></script>
-<script src="content/y7-01.js?v=20261222e"></script>
-<script src="content/y7-02.js?v=20261222e"></script>
-<script src="content/y7-03.js?v=20261222e"></script>
-<script src="content/y7-04.js?v=20261222e"></script>
-<script src="content/y7-05.js?v=20261222e"></script>
-<script src="content/y7-06.js?v=20261222e"></script>
-<script src="content/y7-07.js?v=20261222e"></script>
-<script src="content/y7-08.js?v=20261222e"></script>
-<script src="content/y7-09.js?v=20261222e"></script>
-<script src="content/y7-10.js?v=20261222e"></script>
-<script src="content/y7-11.js?v=20261222e"></script>
-<script src="content/y7-12.js?v=20261222e"></script>
-<script src="content/y7-13.js?v=20261222e"></script>
-<script src="content/y7-14.js?v=20261222e"></script>
-<script src="content/y7-15.js?v=20261222e"></script>
-<script src="content/y7-16.js?v=20261222e"></script>
-<script src="content/y7-17.js?v=20261222e"></script>
-<script src="content/y7-18.js?v=20261222e"></script>
-<script src="content/y7-19.js?v=20261222e"></script>
-<script src="content/y8-01.js?v=20261222e"></script>
-<script src="content/y8-02.js?v=20261222e"></script>
-<script src="content/y8-03.js?v=20261222e"></script>
-<script src="content/y8-04.js?v=20261222e"></script>
-<script src="content/y8-05.js?v=20261222e"></script>
-<script src="content/y8-06.js?v=20261222e"></script>
-<script src="content/y8-07.js?v=20261222e"></script>
-<script src="content/y8-08.js?v=20261222e"></script>
-<script src="links.js?v=20261222e"></script>
-<script src="js/play.js?v=20261222e"></script>
-<script src="play/y7-01.js?v=20261222e"></script>
-<script src="play/y7-02.js?v=20261222e"></script>
-<script src="js/app.js?v=20261222e"></script>
+<script src="catalogue.js?v=20261222s"></script>
+<script src="js/engine.js?v=20261222s"></script>
+<script src="js/codebook.js?v=20261222s"></script>
+<script src="js/mathtext.js?v=20261222s"></script>
+<script src="js/pdf.js?v=20261222s"></script>
+<script src="content/y5-01.js?v=20261222s"></script>
+<script src="content/y5-02.js?v=20261222s"></script>
+<script src="content/y5-03.js?v=20261222s"></script>
+<script src="content/y5-04.js?v=20261222s"></script>
+<script src="content/y5-05.js?v=20261222s"></script>
+<script src="content/y5-06.js?v=20261222s"></script>
+<script src="content/y5-07.js?v=20261222s"></script>
+<script src="content/y5-08.js?v=20261222s"></script>
+<script src="content/y5-09.js?v=20261222s"></script>
+<script src="content/y5-10.js?v=20261222s"></script>
+<script src="content/y5-11.js?v=20261222s"></script>
+<script src="content/y5-12.js?v=20261222s"></script>
+<script src="content/y5-13.js?v=20261222s"></script>
+<script src="content/y5-14.js?v=20261222s"></script>
+<script src="content/y5-15.js?v=20261222s"></script>
+<script src="content/y5-16.js?v=20261222s"></script>
+<script src="content/y6-01.js?v=20261222s"></script>
+<script src="content/y6-02.js?v=20261222s"></script>
+<script src="content/y6-03.js?v=20261222s"></script>
+<script src="content/y6-04.js?v=20261222s"></script>
+<script src="content/y6-05.js?v=20261222s"></script>
+<script src="content/y6-06.js?v=20261222s"></script>
+<script src="content/y6-07.js?v=20261222s"></script>
+<script src="content/y6-08.js?v=20261222s"></script>
+<script src="content/y6-09.js?v=20261222s"></script>
+<script src="content/y6-10.js?v=20261222s"></script>
+<script src="content/y6-11.js?v=20261222s"></script>
+<script src="content/y6-12.js?v=20261222s"></script>
+<script src="content/y6-13.js?v=20261222s"></script>
+<script src="content/y7-01.js?v=20261222s"></script>
+<script src="content/y7-02.js?v=20261222s"></script>
+<script src="content/y7-03.js?v=20261222s"></script>
+<script src="content/y7-04.js?v=20261222s"></script>
+<script src="content/y7-05.js?v=20261222s"></script>
+<script src="content/y7-06.js?v=20261222s"></script>
+<script src="content/y7-07.js?v=20261222s"></script>
+<script src="content/y7-08.js?v=20261222s"></script>
+<script src="content/y7-09.js?v=20261222s"></script>
+<script src="content/y7-10.js?v=20261222s"></script>
+<script src="content/y7-11.js?v=20261222s"></script>
+<script src="content/y7-12.js?v=20261222s"></script>
+<script src="content/y7-13.js?v=20261222s"></script>
+<script src="content/y7-14.js?v=20261222s"></script>
+<script src="content/y7-15.js?v=20261222s"></script>
+<script src="content/y7-16.js?v=20261222s"></script>
+<script src="content/y7-17.js?v=20261222s"></script>
+<script src="content/y7-18.js?v=20261222s"></script>
+<script src="content/y7-19.js?v=20261222s"></script>
+<script src="content/y8-01.js?v=20261222s"></script>
+<script src="content/y8-02.js?v=20261222s"></script>
+<script src="content/y8-03.js?v=20261222s"></script>
+<script src="content/y8-04.js?v=20261222s"></script>
+<script src="content/y8-05.js?v=20261222s"></script>
+<script src="content/y8-06.js?v=20261222s"></script>
+<script src="content/y8-07.js?v=20261222s"></script>
+<script src="content/y8-08.js?v=20261222s"></script>
+<script src="links.js?v=20261222s"></script>
+<script src="js/play.js?v=20261222s"></script>
+<script src="js/figure.js?v=20261222s"></script>
+<script src="play/index.js?v=20261222s"></script>
+<script src="js/app.js?v=20261222s"></script>
 </body>
 </html>

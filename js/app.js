@@ -22,11 +22,12 @@
   $('tabs').innerHTML = years.map((y) => `<button class="tab" role="tab" data-y="${y}" aria-selected="${y === year}">Year ${y}</button>`).join('');
   $('tabs').addEventListener('click', (e) => {
     const b = e.target.closest('.tab'); if (!b) return;
-    year = +b.dataset.y; $('search').value = '';
+    year = +b.dataset.y; $('search').value = ''; $('found').innerHTML = '';
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t === b));
-    renderUnits();
+    renderUnits(); toTop();
   });
-  $('search').addEventListener('input', renderUnits);
+  $('search').addEventListener('input', () => { renderUnits(); readCode(); });
+  $('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = $('found').querySelector('button'); if (b) b.click(); } });
 
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const yc = (y) => `var(--y${y})`;
@@ -37,16 +38,19 @@
     return list ? `<div class="ulinks">${list.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗<small>${esc(l.about)}</small></a>`).join('')}</div>` : '';
   };
 
+  /** after a change of year, start at the first unit (only if the list had been scrolled past) */
+  function toTop() { const y = $('units').getBoundingClientRect().top + scrollY - $('bar').offsetHeight; if (scrollY > y) scrollTo(0, y); }
+
   function renderUnits() {
-    const q = $('search').value.trim().toLowerCase();
+    const typed = $('search').value.trim().toLowerCase(), q = codesIn(typed).length > 1 ? '' : typed;
     const list = CAT.filter((c) => (q ? true : c.year === year) && (!q || (c.code + ' ' + c.title + ' ' + c.text + ' ' + c.unitName).toLowerCase().includes(q)));
     const units = [];
     for (const c of list) { let u = units.find((x) => x.unit === c.unit); if (!u) units.push((u = { unit: c.unit, name: c.unitName, year: c.year, objs: [] })); u.objs.push(c); }
-    if (!units.length) { $('units').innerHTML = '<div class="empty">No topics match that search.</div>'; return; }
+    if (!units.length) { $('units').innerHTML = '<div class="empty">No topics match that search. Try a shorter word, like “angle” or “fraction”.</div>'; return; }
     $('units').innerHTML = units.map((u) => {
       const open = q || u.objs.some((o) => has(o.code));
       return `<details class="unit" style="--ycol:${yc(u.year)}" ${open ? 'open' : ''}>
-        <summary><span class="ucode">${u.unit}</span><span class="uname">${esc(u.name)}</span><span class="chev" aria-hidden="true">›</span></summary>
+        <summary><span class="ucode">${u.unit}</span><span class="uname">${esc(u.name)}</span><span class="upick" data-unit="${u.unit}"></span><span class="chev" aria-hidden="true">›</span></summary>
         <div class="objs">${unitLinks(u.unit)}${u.objs.map((o) => {
           const ok = ready(o.code), on = has(o.code);
           const title = (RS.topics[o.code] && RS.topics[o.code].title) || o.title;
@@ -57,7 +61,20 @@
             <span><span class="otitle">${esc(title)}</span>${ok ? '' : '<span class="soon">coming soon</span>'}<br><span class="otext">${esc(o.text)}</span></span></label>${games ? `<div class="games">${games}</div>` : ''}</div>`;
         }).join('')}</div></details>`;
     }).join('');
+    showPicked();
   }
+  /** how many topics are ticked in each unit, on its heading */
+  function showPicked() {
+    document.querySelectorAll('.upick').forEach((el) => { const n = selected.filter((x) => x.code.startsWith(el.dataset.unit + '.')).length; el.textContent = n ? `${n} ticked` : ''; });
+  }
+  // closing a unit from its heading while far down it: bring the heading back into view
+  $('units').addEventListener('click', (e) => {
+    const h = e.target.closest('summary'); if (!h) return;
+    const d = h.parentElement;
+    if (d.open && d.getBoundingClientRect().top < $('bar').offsetHeight) requestAnimationFrame(() => d.scrollIntoView({ block: 'start' }));
+  });
+  const onScroll = () => $('bar').classList.toggle('stuck', $('bar').getBoundingClientRect().top <= 0 && scrollY > 0);
+  addEventListener('scroll', onScroll, { passive: true });
 
   $('units').addEventListener('change', (e) => {
     const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
@@ -72,7 +89,6 @@
     const b = e.target.closest('[data-play]'); if (b) RS.startPlay(b.dataset.topic, b.dataset.play, b);
   });
 
-  function flash(msg) { $('codeMsg').textContent = msg; }
 
   /* ---------- page totals ----------
      The sheet code is chosen as soon as the sheet changes, so the answer pages can be counted exactly
@@ -84,7 +100,7 @@
   function showCount() {
     const n = total(), a = pending && pending.answers, mode = ansMode(), one = mode === 'one';
     let text;
-    if (!n) text = '0 pages';
+    if (!n) text = 'No topics ticked yet';
     else if (mode === 'qr') text = `Sheet ${plural(n)} · answers by QR code`;
     else if (one) text = a == null ? `${plural(n)} + answers` : `${plural(n + a)} in all`;
     else text = a == null ? `Sheet ${plural(n)} · answers …` : `Sheet ${plural(n)} · answers ${plural(a)}`;
@@ -116,6 +132,9 @@
   function renderSelected(code) {
     refreshCount(typeof code === 'string' ? code : undefined);
     $('make').disabled = !selected.length;
+    $('clear').hidden = !selected.length;
+    if (selected.length) $('undo').innerHTML = '';
+    showPicked(); showOptions(); showMix();
     $('notesHelp').textContent = notesOn() ? 'On: each topic starts with notes and 2 questions. + adds a page of 4 more.' : 'Off: questions only, 4 on every page.';
     $('chips').innerHTML = selected.length
       ? selected.map(({ code: c, pages }) => {
@@ -127,7 +146,7 @@
           <button type="button" data-inc="${c}" aria-label="Add a page of ${c}" title="${full ? `Most for one topic: ${PER} pages` : 'Add a page of questions'}" ${full ? 'disabled' : ''}>+</button>
         </div></div>`;
       }).join('')
-      : '<div class="empty">Tick topics on the left, or add codes from a test.</div>';
+      : '<div class="empty">Tick a topic to add it here. Each topic gets its own page of notes and questions.</div>';
     document.querySelectorAll('#units input[type=checkbox]').forEach((cb) => (cb.checked = has(cb.dataset.code)));
     $('result').style.display = 'none';
   }
@@ -136,8 +155,71 @@
     if (inc) { const x = selected.find((s) => s.code === inc.dataset.inc); if (x && x.pages < PER) x.pages++; }
     else if (dec) { const x = selected.find((s) => s.code === dec.dataset.dec); if (x) { if (x.pages > 1) x.pages--; else removeCode(x.code); } }
     else return;
-    flash(''); renderSelected();
+    renderSelected();
   });
+  /* mixed quiz over the ticked topics that have a Quick test */
+  const quizable = () => selected.map((x) => x.code).filter((c) => RS.canPlay(c, 'quick'));
+  $('mix').addEventListener('click', () => RS.startMix(quizable(), $('mix')));
+  function showMix() {
+    const n = quizable().length;
+    $('mix').disabled = n < 2;
+    $('mixHelp').textContent = n >= 2 ? '' : selected.length > 1 ? 'A mixed quiz needs 2 topics that have a Quick test.' : 'Tick 2 or more topics for a mixed quiz.';
+  }
+
+  /* randomiser: ten questions from a run of units, at one level */
+  const UNITS = [...new Map(CAT.map((c) => [c.unit, c])).values()];
+  const unitOptions = years.map((y) => `<optgroup label="Year ${y}">${UNITS.filter((u) => u.year === y).map((u) => `<option value="${u.unit}">${u.unit} ${esc(u.unitName)}</option>`).join('')}</optgroup>`).join('');
+  $('rfrom').innerHTML = unitOptions; $('rto').innerHTML = unitOptions;
+  $('rfrom').value = '7.01'; $('rto').value = '7.05';
+  try { const was = JSON.parse(localStorage.getItem('rs-random')); if (was && UNITS.some((u) => u.unit === was[0]) && UNITS.some((u) => u.unit === was[1])) { $('rfrom').value = was[0]; $('rto').value = was[1]; const r = document.querySelector(`input[name=rlevel][value="${was[2]}"]`); if (r) r.checked = true; } } catch (e) {}
+  $('randomGo').addEventListener('click', () => {
+    const [a, b] = [$('rfrom').value, $('rto').value].sort(), level = document.querySelector('input[name=rlevel]:checked');
+    $('rfrom').value = a; $('rto').value = b; // put them in order if they were the wrong way round
+    try { localStorage.setItem('rs-random', JSON.stringify([a, b, level.value])); } catch (e) {}
+    const codes = CAT.filter((c) => c.unit >= a && c.unit <= b && ready(c.code)).map((c) => c.code);
+    const ok = RS.startRandom({ codes, tier: level.value, label: `${a === b ? a : `${a} to ${b}`} · ${level.dataset.name}` }, $('randomGo'));
+    $('randomMsg').textContent = ok ? '' : 'These units need drawing on a printed sheet at this level. Choose more units or another level.';
+  });
+  /** a practice PDF of one page per topic, made from the end of the randomiser; the ticked topics are left alone */
+  RS.makeSheetFor = (codes, tier, btn, box) => {
+    const topics = RS.sortTopics(codes.map((code) => ({ code, pages: 1 })));
+    return make(topics, tier, RS.makeSheetCode({ topics, tier, notes: true }), true, { btn, box, label: btn.textContent });
+  };
+
+  /* ready to recall: topics played on this device whose gap is over */
+  function renderRecall(note) {
+    const due = RS.recall.due(), box = $('recall');
+    if (!due.length) { box.innerHTML = note || ''; box.hidden = !note; return; }
+    const when = (n) => (n < 1 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`), name = (c) => (RS.topics[c] && RS.topics[c].title) || RS.catalogueByCode[c].title;
+    const many = due.length > 1, more = due.length - 5;
+    box.hidden = false;
+    box.innerHTML = `<div class="rhead"><div><h2>Ready to recall</h2><p>You have had a break from ${many ? 'these topics' : 'this topic'}. See what you still remember.</p></div>${many ? '<button type="button" class="go" data-recall-all>Recall quiz</button>' : ''}</div>
+      <ul>${due.slice(0, 5).map((d) => `<li style="--ycol:${yc(d.code[0])}"><span><b>${d.code}</b> ${esc(name(d.code))} <small>Last played ${when(d.ago)}</small></span><button type="button" class="game" data-recall="${d.code}" aria-label="Quick test: ${esc(name(d.code))}">Quick test</button></li>`).join('')}</ul>
+      <p class="rfoot">${more > 0 ? `And ${more} more. ` : ''}This list is only on this device. <button type="button" class="link" data-recall-clear>Clear the list</button></p>`;
+  }
+  let recallWas = null;
+  $('recall').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.recall) RS.startPlay(b.dataset.recall, 'quick', b);
+    else if (b.dataset.recallAll != null) RS.startMix(RS.recall.due().slice(0, 10).map((d) => d.code), b);
+    else if (b.dataset.recallClear != null) { recallWas = RS.recall.all(); RS.recall.put({}); renderRecall('<p class="rfoot">The list is cleared. <button type="button" class="link" data-recall-undo>Undo</button></p>'); $('recall').querySelector('button').focus(); }
+    else if (b.dataset.recallUndo != null) { RS.recall.put(Object.assign({}, recallWas, RS.recall.all())); renderRecall(); }
+  });
+  document.addEventListener('rs-played', () => renderRecall());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('recall').querySelector('[data-recall-undo]')) renderRecall(); }); // left open overnight
+
+  /* clear all, with undo */
+  let cleared = [];
+  $('clear').addEventListener('click', () => {
+    cleared = selected.splice(0); renderSelected();
+    $('undo').innerHTML = `<span>Cleared ${cleared.length} topic${cleared.length === 1 ? '' : 's'}.</span><button type="button" class="link" id="undoGo">Undo</button>`;
+    $('undoGo').focus();
+  });
+  $('undo').addEventListener('click', (e) => { if (!e.target.closest('button')) return; selected.push(...cleared); cleared = []; renderSelected(); $('clear').focus(); });
+  /** the options in a few words, so they need not be open */
+  const ANS = { two: 'two files', twoc: 'two files, compact', one: 'one file', qr: 'QR code' };
+  function showOptions() { $('optsNow').textContent = `${RS.TIERS[tierNow()].name}, ${notesOn() ? 'with notes' : 'no notes'}, ${ANS[ansMode()]}`; }
+  $('opts').addEventListener('change', showOptions);
   $('notes').addEventListener('change', () => renderSelected());
   document.querySelectorAll('input[name=tier]').forEach((r) => r.addEventListener('change', () => refreshCount()));
   // one or two files: a device setting, remembered on this device (not part of the sheet code)
@@ -148,28 +230,39 @@
     refreshCount(undefined, true);
   }));
 
-  /* ---------- codes from a test ---------- */
-  function addCodes(text) {
-    const found = (text.match(/\d\.\d{2}\.\d{2}[a-c]?/g) || []);
-    const added = [], notReady = [], unknown = [];
-    for (const c of found) {
-      if (has(c) || added.includes(c)) continue;
-      if (!RS.catalogueByCode[c]) unknown.push(c);
-      else if (!ready(c)) notReady.push(c);
-      else { selected.push({ code: c, pages: 1 }); added.push(c); }
+  /* ---------- codes typed in the search box: topic codes from a test, or the code of a sheet ---------- */
+  function codesIn(text) { return [...new Set(String(text).match(/\d\.\d{2}\.\d{2}[a-c]?/g) || [])]; }
+  function readCode() {
+    const text = $('search').value.trim(), codes = codesIn(text), box = $('found');
+    box.innerHTML = '';
+    if (codes.length) {
+      const good = codes.filter((c) => RS.catalogueByCode[c] && ready(c)), bad = codes.filter((c) => !good.includes(c)), fresh = good.filter((c) => !has(c));
+      const said = [fresh.length ? `Found ${fresh.length === 1 ? RS.topics[fresh[0]].title || fresh[0] : fresh.length + ' topics'}.` : '', good.length && !fresh.length ? 'Already on your sheet.' : '', bad.length ? `Not recognised: ${bad.join(', ')}.` : ''].filter(Boolean).join(' ');
+      box.innerHTML = `<span>${esc(said)}</span>` + (fresh.length ? `<button type="button" class="go" data-add="${fresh.join(' ')}">Add to your sheet</button>` : '');
+    } else if (/^[a-z0-9]{2,}(-[a-z0-9]+)*$/i.test(text) && text.length > 5 && !document.querySelector('#units details')) {
+      const d = RS.decodeSheet(text);
+      if (!d.error) box.innerHTML = `<span>Sheet ${d.code}: ${d.topics.length} topic${d.topics.length === 1 ? '' : 's'}.</span><button type="button" class="go" data-remake="${d.code}">Make this sheet again</button>`;
+      else if (/\d|-/.test(text)) box.textContent = d.error;
     }
-    const bits = [];
-    if (added.length) bits.push(`Added ${added.join(', ')}.`);
-    if (notReady.length) bits.push(`Not ready yet: ${notReady.join(', ')}.`);
-    if (unknown.length) bits.push(`Not recognised: ${unknown.join(', ')}.`);
-    if (!found.length) bits.push('Codes look like 7.03.05.');
-    flash(bits.join(' '));
-    if (added.length) { year = RS.catalogueByCode[added[0]].year; document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', +t.dataset.y === year)); }
-    renderUnits(); renderSelected();
   }
-  $('codeAdd').addEventListener('click', () => addCodes($('codeInput').value));
-  $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') addCodes($('codeInput').value); });
-  $('mgo').addEventListener('click', () => $('panel').scrollIntoView({ behavior: 'smooth' }));
+  $('found').addEventListener('click', (e) => {
+    const add = e.target.closest('[data-add]'), again = e.target.closest('[data-remake]');
+    if (add) {
+      const codes = add.dataset.add.split(' ');
+      codes.forEach((c) => { if (!has(c)) selected.push({ code: c, pages: 1 }); });
+      showYear(RS.catalogueByCode[codes[0]].year);
+      $('search').value = ''; renderUnits(); renderSelected();
+      $('found').textContent = `Added ${codes.join(', ')}.`;
+    } else if (again) fromCode(again.dataset.remake);
+  });
+  function showYear(y) { year = y; document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', +t.dataset.y === y)); }
+
+  /* on a phone the sheet slides up over the topics */
+  const openSheet = (on) => { document.documentElement.classList.toggle('sheet-open', on); (on ? $('panel') : $('mgo')).focus({ preventScroll: true }); };
+  $('mgo').addEventListener('click', () => openSheet(true));
+  $('aclose').addEventListener('click', () => openSheet(false));
+  $('shade').addEventListener('click', () => openSheet(false));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.documentElement.classList.contains('sheet-open')) openSheet(false); });
 
   /* ---------- make PDFs ---------- */
   let urls = [];
@@ -181,8 +274,8 @@
     await make(topics, tier, sheetCode, notesOn());
   });
 
-  async function make(topics, tier, sheetCode, notes = true) {
-    const btn = $('make'); btn.disabled = true; btn.textContent = 'Making your PDFs…';
+  async function make(topics, tier, sheetCode, notes = true, out = { btn: $('make'), box: $('result'), label: 'Make my PDFs' }) {
+    const btn = out.btn, result = out.box; btn.disabled = true; btn.textContent = 'Making your PDFs…';
     try {
       const mode = ansMode(), oneFile = mode === 'one', qr = mode === 'qr';
       const qrUrl = qr ? location.origin + location.pathname + '#a=' + sheetCode : null;
@@ -190,43 +283,42 @@
       urls.forEach(URL.revokeObjectURL);
       const sUrl = URL.createObjectURL(sheet.output('blob')), aUrl = answers && !qr ? URL.createObjectURL(answers.output('blob')) : null;
       urls = [sUrl, aUrl].filter(Boolean);
-      const sName = oneFile ? `Revision sheet and answers ${sheetCode}.pdf` : `Revision sheet ${sheetCode}.pdf`, aName = `Revision answers ${sheetCode}.pdf`;
+      const sName = oneFile ? `Practice sheet and answers ${sheetCode}.pdf` : `Practice sheet ${sheetCode}.pdf`, aName = `Practice answers ${sheetCode}.pdf`;
       const remake = location.href.split('#')[0] + '#c=' + sheetCode;
       const pages = topics.reduce((a, x) => a + x.pages, 0);
-      $('result').innerHTML = `Sheet code <span class="code">${sheetCode}</span> · ${pages} page${pages > 1 ? 's' : ''}<br>
-        ${aUrl ? `<a href="${sUrl}" download="${sName}">⬇ Revision sheet</a><a href="${aUrl}" download="${aName}">⬇ Answers</a>` : `<a href="${sUrl}" download="${sName}">⬇ ${oneFile ? 'Sheet and answers' : 'Revision sheet'}</a>`}<br>
-        <span style="color:var(--muted)">${qr ? 'Scan the QR code on page 1 to see the answers. Don’t scan it' : oneFile ? 'The answers are on the last pages. Don’t look at them' : 'Keep the answers PDF closed'} until you have tried the questions. To make this sheet again, type its code in “Got a sheet code?”.</span><br>
+      result.innerHTML = `Sheet code <span class="code">${sheetCode}</span> · ${pages} page${pages > 1 ? 's' : ''}<br>
+        ${aUrl ? `<a href="${sUrl}" download="${sName}">⬇ Practice sheet</a><a href="${aUrl}" download="${aName}">⬇ Answers</a>` : `<a href="${sUrl}" download="${sName}">⬇ ${oneFile ? 'Sheet and answers' : 'Practice sheet'}</a>`}<br>
+        <span style="color:var(--muted)">${qr ? 'Scan the QR code on page 1 to see the answers. Don’t scan it' : oneFile ? 'The answers are on the last pages. Don’t look at them' : 'Keep the answers PDF closed'} until you have tried the questions. To make this sheet again, type its code in the search box.</span><br>
         <a href="${remake}" style="font-weight:400;font-size:12px">Link to make this exact sheet again</a>`;
-      $('result').style.display = 'block';
+      result.style.display = 'block';
+      result.scrollIntoView({ block: 'nearest' });
       clickDownload(sUrl, sName);
       if (aUrl) setTimeout(() => clickDownload(aUrl, aName), 600);
     } catch (e) {
       console.error(e);
-      $('result').innerHTML = 'Sorry, something went wrong making the PDFs. Try again, or tell your teacher.';
-      $('result').style.display = 'block';
-    } finally { btn.disabled = !selected.length; btn.textContent = 'Make my PDFs'; }
+      result.innerHTML = 'Sorry, something went wrong making the PDFs. Try again, or tell your teacher.';
+      result.style.display = 'block';
+    } finally { btn.disabled = btn === $('make') && !selected.length; btn.textContent = out.label; }
   }
   function clickDownload(href, name) { const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 
   /* ---------- make a sheet again from its code ---------- */
   function fromCode(text) {
     const d = RS.decodeSheet(text);
-    if (d.error) { $('sheetMsg').textContent = d.error; return false; }
+    if (d.error) { $('found').textContent = d.error; return false; }
     selected.length = 0;
     d.topics.forEach((t) => selected.push({ ...t }));
     document.querySelector(`input[name=tier][value=${d.tier}]`).checked = true;
     $('notes').checked = d.notes;
     year = RS.catalogueByCode[d.topics[0].code].year;
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', +t.dataset.y === year));
-    $('sheetInput').value = d.code;
+    $('search').value = '';
     const pages = d.topics.reduce((a, x) => a + x.pages, 0);
-    $('sheetMsg').textContent = `Sheet ${d.code}: ${d.topics.map((t) => t.code).join(', ')} · ${pages} page${pages > 1 ? 's' : ''} · ${RS.TIERS[d.tier].name}${d.notes ? '' : ' · no notes'}.`;
+    $('found').textContent = `Sheet ${d.code}: ${d.topics.map((t) => t.code).join(', ')} · ${pages} page${pages > 1 ? 's' : ''} · ${RS.TIERS[d.tier].name}${d.notes ? '' : ' · no notes'}.`;
     renderUnits(); renderSelected(d.code);
     make(d.topics.map((x) => ({ ...x })), d.tier, d.code, d.notes);
     return true;
   }
-  $('sheetGo').addEventListener('click', () => fromCode($('sheetInput').value));
-  $('sheetInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') fromCode($('sheetInput').value); });
 
   /* ---------- answers from a QR code: #a=CODE ---------- */
   async function showAnswers(text) {
@@ -237,7 +329,7 @@
     box.innerHTML = 'Making the answers…';
     try {
       const { answers } = await RS.buildPDFs({ topics: d.topics, tier: d.tier, sheetCode: d.code, notes: d.notes, pupil: '' });
-      const url = URL.createObjectURL(answers.output('blob')), name = `Revision answers ${d.code}.pdf`;
+      const url = URL.createObjectURL(answers.output('blob')), name = `Practice answers ${d.code}.pdf`;
       urls.push(url);
       box.innerHTML = `<strong>Answers for sheet <span class="code">${d.code}</span></strong><br>
         ${d.topics.map((t) => t.code).join(', ')} · ${RS.TIERS[d.tier].name}<br>
@@ -266,7 +358,7 @@
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', +t.dataset.y === year));
     if (h.get('c')) { renderUnits(); renderSelected(h.get('c')); make(selected.map((x) => ({ ...x })), tierIn, h.get('c'), notesOn()); }
   }
-  renderUnits(); renderSelected();
+  renderUnits(); renderSelected(); renderRecall();
   if (h.get('a')) showAnswers(h.get('a'));
   if (location.hash === '#results') RS.showPlayResults(); // teacher view of what was played on this device
   window.__RS_make = make; // used by the test harness

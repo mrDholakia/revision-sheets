@@ -1,4 +1,4 @@
-/* Builds the revision sheet PDF (one A4 page per topic) and the separate answers PDF. */
+/* Builds the practice sheet PDF (one A4 page per topic) and the separate answers PDF. */
 (function () {
   const RS = window.RS;
   const W = 210, H = 297, L = 15, R = 195, CW = R - L;
@@ -356,7 +356,7 @@
     if (qrUrl) oneFile = false;
     const ansNote = qrUrl ? 'Answers: scan the QR code on page 1' : oneFile ? 'Answers: at the end of this PDF' : 'Answers: separate PDF with the same sheet code';
     const qrFor = (n) => (qrUrl && n === 1 ? { url: qrUrl, label: 'Scan for answers' } : null);
-    const doc = newDoc(fonts, 'Revision sheet ' + sheetCode);
+    const doc = newDoc(fonts, 'Practice sheet ' + sheetCode);
     let pageNo = 0;
     const dashed = (y) => { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(L, y, R, y); doc.setLineDashPattern([], 0); };
     for (const it of countOnly ? [] : items) {
@@ -366,7 +366,7 @@
       for (let pg = 0; pg < it.pages; pg++) {
         if (pageNo++) doc.addPage();
         const withNotes = notes && pg === 0;
-        const kicker = (withNotes ? 'REVISION SHEET' : 'PRACTICE') + '  ·  ' + it.code;
+        const kicker = (withNotes ? 'PRACTICE SHEET' : 'RECALL PRACTICE') + '  ·  ' + it.code;
         if (!withNotes) {
           // question-only page: slim header and a name line, then four questions,
           // each a quarter of the space (a little taller than a question on a notes page)
@@ -420,7 +420,7 @@
     const first = oneFile ? doc.getNumberOfPages() : 1;
     const ACOL = [40, 48, 64];
     const ansHeader = () => {
-      header(ans, tierName, 'Answers', 'REVISION SHEET ANSWERS  ·  ' + dateStr, ACOL, 'Check this code matches your sheet: ' + sheetCode);
+      header(ans, tierName, 'Answers', 'PRACTICE SHEET ANSWERS  ·  ' + dateStr, ACOL, 'Check this code matches your sheet: ' + sheetCode);
       font(ans, false, 8.5, GREY);
       ans.text('Mark each answer. If it is wrong, read the working carefully and try the question again before looking at the next one.', L, 36);
       return 41;
