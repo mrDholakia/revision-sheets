@@ -30,7 +30,7 @@
     doc.addFileToVFS('DejaVuSans.ttf', fonts.reg); doc.addFont('DejaVuSans.ttf', 'DejaVu', 'normal');
     doc.addFileToVFS('DejaVuSans-Bold.ttf', fonts.bold); doc.addFont('DejaVuSans-Bold.ttf', 'DejaVu', 'bold');
     doc.setFont('DejaVu', 'normal');
-    doc.setProperties({ title, creator: 'mistakes.cool revision sheets' });
+    doc.setProperties({ title, creator: 'Unstuck, mistakes.cool' });
     doc.setLineHeightFactor(1.2);
     return doc;
   }
@@ -326,7 +326,7 @@
     }
     doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.line(L, 284.8, R, 284.8);
     font(doc, false, 7.5, GREY);
-    doc.text('mistakes.cool  ·  ' + note, L, 288.2);
+    doc.text('Unstuck, mistakes.cool  ·  ' + note, L, 288.2);
     doc.text('Sheet ' + sheetCode + '  ·  page ' + page + ' of ' + pages, R, 288.2, { align: 'right' });
     let ds = 7; font(doc, true, ds, INK);
     while (doc.getTextWidth(RS.DISCLAIMER) > CW && ds > 5.6) { ds -= 0.1; font(doc, true, ds, INK); }

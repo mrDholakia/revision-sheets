@@ -1,4 +1,4 @@
-/* Picker UI for the revision sheet maker. */
+/* Picker UI for Unstuck. */
 (function () {
   const RS = window.RS;
   const PER = RS.MAX_TOPIC_PAGES; // most pages of one topic; no limit on the whole sheet
@@ -31,6 +31,12 @@
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const yc = (y) => `var(--y${y})`;
 
+  /** the teacher's own games and resources for a unit (links.js), opened in a new tab */
+  const unitLinks = (unit) => {
+    const list = (window.UNIT_LINKS || {})[unit];
+    return list ? `<div class="ulinks">${list.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗<small>${esc(l.about)}</small></a>`).join('')}</div>` : '';
+  };
+
   function renderUnits() {
     const q = $('search').value.trim().toLowerCase();
     const list = CAT.filter((c) => (q ? true : c.year === year) && (!q || (c.code + ' ' + c.title + ' ' + c.text + ' ' + c.unitName).toLowerCase().includes(q)));
@@ -38,16 +44,17 @@
     for (const c of list) { let u = units.find((x) => x.unit === c.unit); if (!u) units.push((u = { unit: c.unit, name: c.unitName, year: c.year, objs: [] })); u.objs.push(c); }
     if (!units.length) { $('units').innerHTML = '<div class="empty">No topics match that search.</div>'; return; }
     $('units').innerHTML = units.map((u) => {
-      const nReady = u.objs.filter((o) => ready(o.code)).length;
       const open = q || u.objs.some((o) => has(o.code));
       return `<details class="unit" style="--ycol:${yc(u.year)}" ${open ? 'open' : ''}>
-        <summary><span class="ucode">${u.unit}</span><span class="uname">${esc(u.name)}</span><span class="ready">${nReady ? nReady + ' of ' + u.objs.length + ' ready' : 'coming soon'}</span><span class="chev" aria-hidden="true">›</span></summary>
-        <div class="objs">${u.objs.map((o) => {
+        <summary><span class="ucode">${u.unit}</span><span class="uname">${esc(u.name)}</span><span class="chev" aria-hidden="true">›</span></summary>
+        <div class="objs">${unitLinks(u.unit)}${u.objs.map((o) => {
           const ok = ready(o.code), on = has(o.code);
           const title = (RS.topics[o.code] && RS.topics[o.code].title) || o.title;
-          return `<label class="obj ${ok ? '' : 'off'}"><input type="checkbox" data-code="${o.code}" ${on ? 'checked' : ''} ${ok ? '' : 'disabled'}>
+          const games = [['quick', 'Quick test'], ['spot', 'Spot the mistake']].filter(([m]) => RS.canPlay(o.code, m))
+            .map(([m, name]) => `<button type="button" class="game" data-play="${m}" data-topic="${o.code}" aria-label="${name}: ${esc(title)}">${name}</button>`).join('');
+          return `<div class="objrow"><label class="obj ${ok ? '' : 'off'}"><input type="checkbox" data-code="${o.code}" ${on ? 'checked' : ''} ${ok ? '' : 'disabled'}>
             <span class="ocode">${o.code}</span>
-            <span><span class="otitle">${esc(title)}</span>${ok ? '' : '<span class="soon">coming soon</span>'}<br><span class="otext">${esc(o.text)}</span></span></label>`;
+            <span><span class="otitle">${esc(title)}</span>${ok ? '' : '<span class="soon">coming soon</span>'}<br><span class="otext">${esc(o.text)}</span></span></label>${games ? `<div class="games">${games}</div>` : ''}</div>`;
         }).join('')}</div></details>`;
     }).join('');
   }
@@ -59,6 +66,10 @@
       selected.push({ code, pages: 1 });
     } else removeCode(code);
     renderSelected();
+  });
+
+  $('units').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-play]'); if (b) RS.startPlay(b.dataset.topic, b.dataset.play, b);
   });
 
   function flash(msg) { $('codeMsg').textContent = msg; }
@@ -257,5 +268,6 @@
   }
   renderUnits(); renderSelected();
   if (h.get('a')) showAnswers(h.get('a'));
+  if (location.hash === '#results') RS.showPlayResults(); // teacher view of what was played on this device
   window.__RS_make = make; // used by the test harness
 })();

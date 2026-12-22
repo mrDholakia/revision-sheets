@@ -166,5 +166,5 @@
     return draw(doc, lay, x, y, opts);
   }
 
-  window.MT = { layout, draw, text, PT };
+  window.MT = { layout, draw, text, PT, parse: parseLine };
 })();

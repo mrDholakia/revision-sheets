@@ -1,4 +1,6 @@
-# Revision sheet maker (mistakes.cool)
+# Unstuck (mistakes.cool)
+
+Find it, practise it, fix it yourself.
 
 Live: https://mrdholakia.github.io/revision-sheets/
 
@@ -18,6 +20,13 @@ pages, level, notes setting and a random number, plus a check character. Typing 
 rebuilds exactly the same sheet and answers on any device. Codes grow with the sheet, but topics close
 together cost little: 7 characters for one topic, about 9 for eight topics from one unit. There is no page limit. `js/codebook.js` is the fixed topic list the codes refer to: **append only**.
 
+**Quick test and Spot the mistake** are on-screen games started from the buttons beside a topic. One
+question at a time, with the answer shown straight away and a row of lights: green right, red wrong, orange "I don't
+know". A round has one question of each kind the topic has (3 to 7). Quick test: three answers, two of them common
+mistakes. Spot the mistake: a pupil's working with one wrong line to find. A topic shows only the buttons it has questions for.
+Each answer is recorded on the device, with no names: open the page with `#results` on the end to see or download it.
+Nothing is sent anywhere unless `RS.PLAY_LOG_URL` in `js/play.js` is filled in.
+
 ## Files
 - `index.html`, `js/app.js`: the picker page
 - `js/engine.js`: topic registry, seeded randomness, sheet codes, maths formatting. **The content authoring guide is at the top.**
@@ -26,6 +35,9 @@ together cost little: 7 characters for one topic, about 9 for eight topics from 
 - `catalogue.js`: all 342 objectives, generated from `criteria.json` by `tools/build_catalogue.py`
 - `content/*.js`: one file per unit. All four years are complete: 342 objectives in 56 files (Y5 100, Y6 63, Y7 143, Y8 36).
   New unit files must also be added to `index.html`. `tools/CONTENT_BRIEF.md` is the brief for writing a unit.
+- `js/play.js`: the two games and the record of answers. **The guide to writing their questions is at the top.**
+- `play/*.js`: the games' questions, one file per unit (so far 7.01 and 7.02). New files must also be added to `index.html`.
+- `links.js`: links to the games and resources on mistakes.cool, shown at the top of a unit.
 - `fonts/`: DejaVu Sans (free licence, see `fonts/FONT-LICENSE.txt`), which has all the maths symbols
 - `lib/jspdf.umd.min.js`: jsPDF 2.5.1
 
