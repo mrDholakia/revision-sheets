@@ -257,10 +257,10 @@
   /** Question levels for each sheet type. */
   RS.TIERS = {
     SC: { name: 'Support & Core', levels: ['support', 'core'] },
-    CE: { name: 'Core & Extend', levels: ['core', 'extend'] },
+    CE: { name: 'Core & Stretch', levels: ['core', 'extend'] },
     S: { name: 'Support only', levels: ['support'] },
     C: { name: 'Core only', levels: ['core'] },
-    E: { name: 'Extend only', levels: ['extend'] },
+    E: { name: 'Stretch only', levels: ['extend'] },
   };
 
   /** Build n questions for one topic (default 2). tier: 'SC', 'CE', 'C' or 'E'.
@@ -337,5 +337,5 @@
     return Object.assign({}, q, { parts: q.parts.map((p, i) => { const k = s['abcdef'[i]]; return k && p.grid == null ? Object.assign({}, p, { grid: k }) : p; }) });
   };
 
-  RS.LEVEL_NAMES ={ support: 'Support', core: 'Core', extend: 'Extend' };
+  RS.LEVEL_NAMES ={ support: 'Support', core: 'Core', extend: 'Stretch' };
 })();

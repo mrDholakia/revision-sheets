@@ -5,7 +5,7 @@ Find it, practise it, fix it yourself.
 Live: https://mrdholakia.github.io/revision-sheets/
 
 Pupils tick up to 8 lesson objectives (or paste codes from a test), choose
-**Support + Core** or **Core + Extend**, and download two PDFs:
+**Support + Core** or **Core + Stretch**, and download two PDFs:
 
 - **Practice sheet**: one A4 page per objective. The top half has key notes, a worked example
   and "watch out" tips. The bottom half has two questions with working space.
