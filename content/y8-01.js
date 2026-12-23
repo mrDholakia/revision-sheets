@@ -127,7 +127,7 @@
       const classes = fs.map((_, i) => cls(c.v, s + i * w, w));
       return {
         q: 'Here are ' + c.short.replace('{N}', N) + ':\n' + r.shuffle(vals).map((v) => v.toFixed(1)).join(', '),
-        diagram: blankFreq(c.head, fs.map(() => ''), 19, 52),
+        diagram: blankFreq(c.head, fs.map(() => ''), 26, 60),
         parts: [
           { q: 'Why are the classes ' + bad + ' not suitable?', a: 'They overlap: a value such as ' + (s + w) + '.0 would fit in two classes. Use inequalities so each value fits in exactly one class.' },
           { q: 'Fill in the table with ' + fs.length + ' correct classes of width ' + w + ' ' + c.unit + '.', a: classes.map((k, i) => k + ': ' + fs[i]).join(';  '), w: ['Classes: ' + classes.join(',  '), 'Values on a boundary go in the class that starts with them.', 'Check: ' + fs.join(' + ') + ' = ' + N + ' ✓'] },

@@ -148,82 +148,7 @@
     }
   }
 
-  /* ---------- bottom half: two questions with working space ---------- */
-  function drawQuestion(doc, q, idx, y0, y1, col) {
-    const lvlName = RS.LEVEL_NAMES[q.level] || q.level;
-    const label = 'Q' + (idx + 1) + '  ·  ' + lvlName;
-    font(doc, true, 9.5);
-    const lw = doc.getTextWidth(label) + 6;
-    const lc = q.level === 'support' ? [22, 135, 90] : q.level === 'core' ? col : [190, 70, 20];
-    doc.setFillColor(...lc); doc.roundedRect(L, y0, lw, 6.2, 3.1, 3.1, 'F');
-    font(doc, true, 9.5, [255, 255, 255]); doc.text(label, L + 3, y0 + 4.4);
-    if (q.calc != null) { font(doc, false, 8, GREY); doc.text(q.calc ? 'Calculator allowed' : 'No calculator', R, y0 + 4.4, { align: 'right' }); }
-    // diagram.under: true puts the diagram on the left under the question text, so a drawing panel can use the full height
-    const under = !!(q.diagram && q.diagram.under && q.parts);
-    const dW = q.diagram && !under ? (q.diagram.w || 60) : 0;
-    // a drawing question (with parts) gets a panel of squared paper or blank space down the right-hand side;
-    // the parts sit in a column to its left, each with dotted working space
-    const kinds = q.parts ? q.parts.map((p) => spaceKind(p)) : [];
-    const qKind = q.grid != null ? spaceKind(q) : 'dots';
-    // single questions get the panel only for squared paper with no diagram (constructions keep the full width)
-    const panelKind = q.parts ? (qKind !== 'dots' ? qKind : kinds.find((k) => k !== 'dots')) : (qKind === 'grid' && !q.diagram ? 'grid' : null);
-    const PW = Math.max(q.parts ? 68 : 62, dW);
-    const textW = CW - (dW ? dW + 4 : panelKind ? PW + 4 : 0);
-    let y = y0 + 8.5;
-    const size = 10.5;
-    if (q.q) { y = MT.text(doc, q.q, L, y, textW, size) + 1; }
-    if (under) { q.diagram.draw(drawApi(doc, L, y, col)); y += q.diagram.h + 2; }
-    else if (q.diagram) { q.diagram.draw(drawApi(doc, R - dW, y0 + 8, col)); }
-    const diagBottom = q.diagram && !under ? y0 + 8 + q.diagram.h : y;
-    const answerLine = !q.parts;
-    if (q.parts) {
-      let colR = dW ? R - dW - 4 : R;
-      if (dW && diagBottom > y1) warn(q.level + ' question: diagram is too tall for the question block');
-      if (panelKind) {
-        const pTop = dW ? Math.max(diagBottom + 2, y) + 1 : y0 + 7;
-        if (y1 - 1 - pTop < 24) warn(q.level + ' question: drawing panel is only ' + (y1 - 1 - pTop).toFixed(1) + 'mm tall (need 24+)');
-        workSpace(doc, panelKind, R - PW, pTop, R, y1 - 1);
-        if (panelKind === 'blank') { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.rect(R - PW, pTop + 1, PW, y1 - 2 - pTop); }
-        colR = R - PW - 4;
-      }
-      const lays = q.parts.map((p) => MT.layout(doc, p.q, colR - L - 8, size));
-      const textH = lays.reduce((a, l) => a + l.h, 0);
-      // a part that is answered in the panel only needs a little space of its own
-      const inPanel = kinds.map((k) => !!panelKind && k !== 'dots');
-      const wts = inPanel.map((b) => (b ? 0.08 : 1));
-      const free = Math.max(0, y1 - Math.max(y, 0) - textH), wSum = wts.reduce((a, b) => a + b, 0);
-      q.parts.forEach((p, i) => {
-        const gap = free * wts[i] / wSum;
-        if (!inPanel[i] && gap < (under ? 2 : panelKind ? 8 : 9)) warn(q.level + ' question: only ' + gap.toFixed(1) + 'mm working space per part (need 9+): fewer/shorter parts');
-        font(doc, true, size); doc.setTextColor(...INK);
-        doc.text('(' + String.fromCharCode(97 + i) + ')', L, y + lays[i].rows[0].base);
-        MT.draw(doc, lays[i], L + 8, y);
-        dotGrid(doc, L + 8, y + lays[i].h + 1.5, colR, y + lays[i].h + gap - 2);
-        y += lays[i].h + gap;
-      });
-    } else {
-      if (panelKind) {
-        // squared-paper panel on the right, full height; dotted space and the answer line on the left
-        const pTop = y0 + 7;
-        workSpace(doc, 'grid', R - PW, pTop, R, y1 - 1);
-        const cR = R - PW - 4;
-        if (y1 - 9 - (y + 1) < 0) warn(q.level + ' question: text runs into the answer line beside the grid');
-        dotGrid(doc, L, y + 1, cR, y1 - 9);
-        font(doc, true, 10); doc.setTextColor(...INK); doc.text('Answer:', L, y1 - 2.5);
-        doc.setDrawColor(...GREY); doc.setLineWidth(0.3); doc.line(L + 16, y1 - 2, cR, y1 - 2);
-        return;
-      }
-      const gTop = y + 1;
-      const gRight = q.diagram ? R - dW - 4 : R;
-      if (q.diagram && diagBottom > y1 - 9) warn(q.level + ' question: diagram is too tall (' + (diagBottom - y0).toFixed(0) + 'mm from the label; max ' + (y1 - 9 - y0).toFixed(0) + 'mm)');
-      if (y1 - 9 - gTop < 14) warn(q.level + ' question: only ' + (y1 - 9 - gTop).toFixed(1) + 'mm working space (need 14+): shorten question or diagram');
-      workSpace(doc, spaceKind(q), L, gTop, gRight, y1 - 9);
-      font(doc, true, 10); doc.setTextColor(...INK); doc.text('Answer:', R - 72, y1 - 2.5);
-      doc.setDrawColor(...GREY); doc.setLineWidth(0.3); doc.line(R - 56, y1 - 2, R, y1 - 2);
-    }
-  }
-
-  /* ---------- question-only pages: four questions, two across and two down ----------
+  /* ---------- question boxes: two across and two down, or one row of two under the notes ----------
      Each question has a tall box: label, words, diagram, then the working space. A question answered on squared, dotty or
      plain paper gets that paper across the whole box, below its parts. */
   const CELLW = (CW - 8) / 2, PAGE_TOP = 32, CELLH = (Q_END + 2 - PAGE_TOP) / 2;
@@ -457,7 +382,7 @@
     const qrFor = (n) => (qrUrl && n === 1 ? { url: qrUrl, label: 'Scan for answers' } : null);
     const doc = newDoc(fonts, 'Practice sheet ' + sheetCode);
     let pageNo = 0;
-    const dashed = (y) => { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(L, y, R, y); doc.setLineDashPattern([], 0); };
+    const dashed = (x, y0, y1) => { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(x, y0, x, y1); doc.setLineDashPattern([], 0); };
     // question-only page: slim header and a name line, then four questions, two across and two down
     const nameLine = (left) => {
       font(doc, false, 8.5, GREY); doc.text('Name', 142, 26.5);
@@ -509,10 +434,10 @@
           const yt = 'Your turn';
           const tw = doc.getTextWidth(yt) + 6;
           doc.rect(W / 2 - tw / 2, TOP_END - 1, tw, 6, 'F'); doc.text(yt, W / 2, TOP_END + 3.2, { align: 'center' });
-          const mid = (Q_TOP + Q_END) / 2;
-          drawQuestion(doc, it.qs[qi], qi, Q_TOP, mid - 2, col); qi++;
-          dashed(mid + 0.5);
-          drawQuestion(doc, it.qs[qi], qi, mid + 3, Q_END, col); qi++;
+          // two questions side by side, in the same boxes as the question-only pages
+          dashed(W / 2, Q_TOP, Q_END);
+          drawCell(doc, it.qs[qi], qi, L, Q_TOP, Q_END, col); qi++;
+          drawCell(doc, it.qs[qi], qi, W / 2 + 4, Q_TOP, Q_END, col); qi++;
         }
         footer(doc, sheetCode, pageNo, totalPages, ansNote, RS.KNOWN[it.code]);
       }
