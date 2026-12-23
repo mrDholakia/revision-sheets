@@ -205,6 +205,11 @@
       else if (b.dataset.show != null) reveal(false);
       else if (b.dataset.self) markSelf(b.dataset.self);
       else if (b.dataset.again != null) RS.startRandom(st.pick);
+      else if (b.dataset.level) {
+        const [tier, name] = RLEVELS.find(([t]) => t === b.dataset.level), pick = document.querySelector(`input[name=rlevel][value=${tier}]`);
+        if (pick) pick.checked = true; // so the page shows the level now being played
+        RS.startRandom({ ...st.pick, tier, label: st.pick.label.replace(/[^·]*$/, ' ' + name) });
+      }
       else if (b.dataset.pdf != null) RS.makeSheetFor(st.missed, st.pick.tier, b, box.querySelector('.presult'));
       else if (b.dataset.few != null) RS.makeSheetFor(st.missed.slice(0, FEW), st.rand ? st.pick.tier : 'C', b, box.querySelector('.presult'), true);
       else if (b.dataset.next != null) next();
@@ -409,14 +414,27 @@
   /** under the lights on a summary */
   const lookBack = () => { const f = st.items.filter((it) => it.fixed).length; return `<p class="ptip">Tap a light to see that question and its answer.${f ? ` You put ${f} right on another go.` : ''}</p>`; };
   function endRound() { st.over = true; st.at = null; }
+  /** what to try next, from the first answers. Only a suggestion: ten self-marked questions are a small sample, so the
+      level never changes unless the pupil taps the button. */
+  const RLEVELS = [['S', 'Support'], ['C', 'Core'], ['E', 'Stretch']], READY = 8, STUCK = 4; // out of 10
+  function nextLevel(right) {
+    const i = RLEVELS.findIndex(([t]) => t === st.pick.tier), move = right >= READY ? 1 : right <= STUCK ? -1 : 0;
+    const to = move && RLEVELS[i + move], name = RLEVELS[i][1];
+    const go = to && st.pick.codes.some((c) => RS.screenQuestion(c, to[0], 'look')) ? to : null;
+    const say = move > 0 ? (go ? `You look ready to try <b>${go[1]}</b> questions.` : i === 2 ? 'This is the top level, so try a wider choice of units next.' : 'Try a wider choice of units next.')
+      : move < 0 ? (go ? `Try <b>${go[1]}</b> questions next, then come back to ${name}.` : 'Read the notes and worked examples for these topics, then try again.')
+        : `Stay with <b>${name}</b> for now. Practise the topics you missed, then try 10 new questions.`;
+    return { go, up: move > 0, html: `<p class="pagain"><b>${right} out of 10 right first time.</b> ${say}${go ? ' It’s your choice.' : ''}</p>` };
+  }
   function finishRandom() {
     endRound();
     const by = byTopic();
     Object.keys(by).sort().forEach((c) => RS.recall.played(c, share(by[c])));
     st.missed = missedTopics();
-    const n = st.missed.length;
-    frame(`${bars()}${lookBack()}<div class="pend"><h3 tabindex="-1">That’s all 10 questions.</h3><p>${n ? `You found ${n} topic${n > 1 ? 's' : ''} to work on. Make a practice PDF with ${n > 1 ? 'a page for each one' : 'a page for it'}: notes, a worked example and 2 questions. ${fewText(n)}` : 'You got every one right. Try a wider choice of units, or the next level up.'}</p>
-      ${n ? '<div class="presult result" role="status"></div>' : ''}<div class="pnext">${n ? '<button type="button" class="primary" data-pdf>Make my practice PDF</button><button type="button" data-few>Questions only PDF</button>' : ''}<button type="button"${n ? '' : ' class="primary"'} data-again>10 new questions</button><button type="button" data-close>Back to topics</button></div>
+    const n = st.missed.length, tip = nextLevel(st.results.filter((x) => x === 'yes').length);
+    const levelBtn = tip.go ? `<button type="button"${n ? '' : ' class="primary"'} data-level="${tip.go[0]}">Try 10 ${tip.go[1]} questions</button>` : '';
+    frame(`${bars()}${lookBack()}<div class="pend"><h3 tabindex="-1">That’s all 10 questions.</h3>${tip.html}<p>${n ? `You found ${n} topic${n > 1 ? 's' : ''} to work on. Make a practice PDF with ${n > 1 ? 'a page for each one' : 'a page for it'}: notes, a worked example and 2 questions. ${fewText(n)}` : 'You got every one right.'}</p>
+      ${n ? '<div class="presult result" role="status"></div>' : ''}<div class="pnext">${n ? '<button type="button" class="primary" data-pdf>Make my practice PDF</button><button type="button" data-few>Questions only PDF</button>' : ''}${levelBtn}<button type="button"${n || levelBtn ? '' : ' class="primary"'} data-again>10 new questions</button><button type="button" data-close>Back to topics</button></div>
       <ul class="mlist">${topicRows()}</ul></div>`);
     box.querySelector('h3').focus({ preventScroll: true });
     document.dispatchEvent(new Event('rs-played'));
