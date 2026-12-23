@@ -336,13 +336,16 @@
     if (d.error) { box.textContent = d.error; return; }
     box.innerHTML = 'Making the answers…';
     try {
-      const { answers } = await RS.buildPDFs({ topics: d.topics, tier: d.tier, sheetCode: d.code, notes: d.notes, few: d.few, pupil: '' });
+      const spec = { topics: d.topics, tier: d.tier, sheetCode: d.code, notes: d.notes, few: d.few };
+      const { answers } = await RS.buildPDFs({ ...spec, pupil: '' });
+      const list = await RS.answerPictures(spec); // on the page itself: phones often cannot open a PDF made in the browser
       const url = URL.createObjectURL(answers.output('blob')), name = `Practice answers ${d.code}.pdf`;
       urls.push(url);
       box.innerHTML = `<strong>Answers for sheet <span class="code">${d.code}</span></strong><br>
         ${d.topics.map((t) => t.code).join(', ')} · ${RS.TIERS[d.tier].name}<br>
-        <a href="${url}" target="_blank" rel="noopener">Open the answers</a><a href="${url}" download="${name}">⬇ Download</a><br>
-        <span style="color:var(--muted)">Check the code matches the one at the bottom of your sheet.</span>`;
+        <span style="color:var(--muted)">Check the code matches the one at the bottom of your sheet. ${list.length > 1 ? 'Tap a topic to see its answers.' : ''}</span>
+        ${list.map((t) => `<details class="ansTopic" style="--ycol:rgb(${t.col.join()})"${list.length === 1 ? ' open' : ''}><summary><span class="chev">▶</span><span><b>${t.code}</b> ${esc(t.title)}</span></summary><div class="ansPic">${t.svg}</div></details>`).join('')}
+        <a href="${url}" download="${name}">⬇ Download the answers (PDF)</a>`;
     } catch (e) {
       console.error(e);
       box.textContent = 'Sorry, something went wrong making the answers. Try again, or tell your teacher.';
