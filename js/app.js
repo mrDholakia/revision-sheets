@@ -1,3 +1,4 @@
+/* Unstuck. Copyright (c) 2026 Mr Dholakia. All rights reserved. See LICENSE. */
 /* Picker UI for Unstuck. */
 (function () {
   const RS = window.RS;

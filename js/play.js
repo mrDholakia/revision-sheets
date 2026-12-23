@@ -1,3 +1,4 @@
+/* Unstuck. Copyright (c) 2026 Mr Dholakia. All rights reserved. See LICENSE. */
 /* Quick test and Spot the mistake: on-screen questions, one at a time.
  *
  * AUTHORING GUIDE (one file per unit in play/, e.g. play/y7-02.js)

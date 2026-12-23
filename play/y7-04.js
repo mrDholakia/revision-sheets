@@ -16,6 +16,48 @@
   const WORD = { 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' };
 
   /* ---------- 7.04.01 Mean, median, mode and range ---------- */
+  /* calculator on: lists of decimals, held as whole numbers of tenths (or hundredths) so that every sum is exact */
+  const fix = (a, b, dp) => n(Math.round((a * 10 ** dp) / b) / 10 ** dp, { dp }); // a ÷ b rounded, always dp places
+  /** a ÷ b as the display shows it: cut off with dots if it does not stop */
+  const cut = (a, b) => ((a * 1000) % b === 0 ? n(a / b) : n(Math.floor((a * 1000) / b) / 1000, { dp: 3 }) + '…');
+  const cutS = (a, b) => cut(a, b).replace(/(\d)$/, '$1.'); // at the end of a sentence
+  /** needs rounding to 1 d.p., and is not close to a halfway value */
+  const awkward = (a, b) => (a * 10) % b !== 0 && Math.abs(((a * 10) / b) % 1 - 0.5) > 0.03;
+  const second = (a, b) => Math.floor((a * 100) / b) % 10; // the 2nd decimal place
+  const wrongWay = (a, b) => n((second(a, b) >= 5 ? Math.floor((a * 10) / b) : Math.ceil((a * 10) / b)) / 10, { dp: 1 });
+  const wayNote = (a, b) => `The 2nd decimal place is ${second(a, b)}, so round ${second(a, b) >= 5 ? 'up' : 'down'}.`;
+  /** two of the real mistakes: choose first whether the right answer is the smallest, middle or biggest. pool = [tag, text, feedback]; top: no mistake gives much more, so never the smallest */
+  const choose = (r, a, pool, o = {}) => {
+    const v = (t) => +t.replace('−', '-').replace(/ .*/, ''), A = v(a), p = r.shuffle(pool.filter((x) => v(x[1]) !== A)), lo = p.filter((x) => v(x[1]) < A), hi = p.filter((x) => v(x[1]) > A);
+    const t = o.top ? (r.chance(0.35) ? 1 : 2) : r.int(0, 2), c = t === 0 ? hi.slice(0, 2) : t === 2 ? lo.slice(0, 2) : [...lo.slice(0, 1), ...hi.slice(0, 1)];
+    return c.length < 2 || v(c[0][1]) === v(c[1][1]) || Math.abs(v(c[0][1]) + v(c[1][1]) - 2 * A) < 1e-6 ? null : c;
+  };
+  const LISTS = [
+    { q: (w) => `${w} pupils run 100 m. Their times, in seconds, are:`, th: 'times', one: 'time', u: 'seconds', lo: 142, hi: 198 },
+    { q: (w) => `${w} leaves are measured. Their lengths, in cm, are:`, th: 'lengths', one: 'length', u: 'cm', lo: 43, hi: 98 },
+    { q: (w) => `${w} pupils do the long jump. Their distances, in metres, are:`, th: 'distances', one: 'distance', u: 'm', lo: 21, hi: 42 },
+    { q: (w) => `${w} parcels are weighed. Their masses, in kg, are:`, th: 'masses', one: 'mass', u: 'kg', lo: 12, hi: 87 },
+  ];
+  const Cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const ten = (v) => n(v / 10), tens = (a) => a.map(ten).join(', '), plus10 = (a) => a.map(ten).join(' + ');
+  /** k values in tenths, none a whole number; rep: one value is there twice (t.v) */
+  const decimals = (r, k, rep) => {
+    const c = r.pick(LISTS), s = new Set(); while (s.size < k - (rep ? 1 : 0)) { const v = r.int(c.lo, c.hi); if (v % 10) s.add(v); }
+    const u = [...s], v = rep ? r.pick(u) : null, d = r.shuffle(rep ? [...u, v] : u); return { c, d, v, k, T: sum(d), D: 10 * k, q: `${c.q(Cap(WORD[k]))}\n${tens(d)}\n` };
+  };
+  /** rainfall in tenths of a millimetre on seven days, z of them dry */
+  const rainfall = (r, z) => { const d = [...Array(z).fill(0), ...ints(r, 7 - z, 3, 94)]; if (d.some((v) => v && v % 10 === 0) || new Set(d).size !== 8 - z) return null; const e = r.shuffle(d); return { d: e, T: sum(e), q: `The rainfall, in mm, on seven days is:\n${tens(e)}\n` }; };
+  /** six masses in hundredths of a kg, some with 1 and some with 2 decimal places, that go wrong if 3.38 is read as more than 3.6 */
+  const hun = (v) => n(v / 100), huns = (a) => a.map(hun).join(', ');
+  const asRead = (v) => { const [w, p] = hun(v).split('.'); return +w * 1000 + +p; }; // the digits after the point read as a whole number
+  const misread = (a) => a.slice().sort((p, q) => asRead(p) - asRead(q));
+  const mixed = (r, lo, hi) => {
+    const s = new Set(); while (s.size < 3) { const v = 10 * r.int(lo * 10 + 1, hi * 10 - 1); if (v % 100) s.add(v); } while (s.size < 6) { const v = r.int(lo * 100 + 1, hi * 100 - 1); if (v % 10) s.add(v); }
+    if (new Set([...s].map(asRead)).size < 6) return null; // 3.7 and 3.07 would tie
+    const d = r.shuffle([...s]); return { d, s: sorted(d), m: misread(d), q: `Six bags are weighed. Their masses, in kg, are:\n${huns(d)}\n` };
+  };
+  const places = (t) => (/\.(\d+)/.exec(t) || ['', ''])[1].length;
+
   play('7.04.01', {
     quick: {
       'mean-with-zero': (r) => {
@@ -95,6 +137,96 @@
         const m = r.int(5, 15), k = r.pick([2, 3, 4]), o = r.shuffle([1, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18].filter((v) => v !== m)).slice(0, 4), d = r.shuffle([...Array(k).fill(m), ...o]);
         return { q: `Find the mode of ${list(d)}.`, lines: [`${m} appears ${k} times`, maybe(r, 'Every other number appears once'), [`So the mode is ${k}`]], got: n(k), a: n(m),
           why: `${k} is how many times ${m} appears. The mode is the number itself.`, fix: [`${m} appears most often`, `The mode is ${m}`] };
+      },
+    },
+    calc: {
+      quick: {
+        'mean-decimals-1dp': (r) => {
+          const t = decimals(r, r.pick([6, 7, 8]), true), { c, d, v, k, T, D } = t, s = sorted(d), U = ' ' + c.u; if (!awkward(T, D)) return null; const a = fix(T, D, 1) + U, md = median(d);
+          const x = [['left-out-a-repeat', fix(T - v, D, 1) + U, `${ten(v)} is in the list twice. This adds it only once.`], ['divided-by-wrong-count', fix(T, D - 10, 1) + U, `This divides by ${k - 1}. There are two ${c.th} of ${ten(v)}, so there are ${k} ${c.th}.`]];
+          if (md % 1 === 0 && md % 10) x.push(['found-median', ten(md) + U, `${ten(md)} is the median, the middle value when the ${c.th} are in order.`]);
+          if (second(T, D) > 2) x.push(['rounded-the-wrong-way', wrongWay(T, D) + U, `The display shows ${cutS(T, D)} ${wayNote(T, D)}`]);
+          const w = choose(r, a, x.filter((y) => parseFloat(y[1]) >= s[0] / 10 && parseFloat(y[1]) <= s[k - 1] / 10)); if (!w) return null;
+          return { q: `${t.q}Work out the **mean**, to 1 decimal place.`, calc: true, a, x: w, why: `The total is ${ten(T)} and there are ${k} ${c.th}. ${ten(T)} ÷ ${k} = ${cutS(T, D)} This is ${fix(T, D, 1)} to 1 decimal place.` };
+        },
+        'mean-with-dry-days': (r) => {
+          const t = rainfall(r, 2); if (!t || !awkward(t.T, 70)) return null; const { d, T } = t, a = fix(T, 70, 1) + ' mm', md = median(d);
+          const x = [['ignored-zeros', fix(T, 50, 1) + ' mm', 'This divides by 5. The two days with 0 mm still count, so divide by 7.'], ['counted-one-zero', fix(T, 60, 1) + ' mm', 'This divides by 6. Both days with 0 mm count, so divide by 7.'], ['found-median', ten(md) + ' mm', `${ten(md)} is the median, the middle value when the numbers are in order.`]];
+          if (second(T, 70) > 2) x.push(['rounded-the-wrong-way', wrongWay(T, 70) + ' mm', `The display shows ${cutS(T, 70)} ${wayNote(T, 70)}`]);
+          const w = choose(r, a, x); if (!w) return null;
+          return { q: `${t.q}Work out the **mean**, to 1 decimal place.`, calc: true, a, x: w, why: `The total is ${ten(T)} and there are 7 days. ${ten(T)} ÷ 7 = ${cutS(T, 70)} This is ${fix(T, 70, 1)} to 1 decimal place.` };
+        },
+        'median-even-decimals': (r) => {
+          const t = decimals(r, r.pick([6, 8])), { c, d, k, T, D } = t, s = sorted(d), h = k / 2, p = s[h - 1], q = s[h], U = ' ' + c.u, md = median(d), mid = (d[h - 1] + d[h]) / 2; if (q - p < 2 || q - p > 12 || md % 10 === 0) return null; // a whole-number median would be the only whole number
+          const a = ten(md) + U, one = r.pick([p, q]), both = `There are two middle values, ${ten(p)} and ${ten(q)}. The median is halfway between them.`;
+          const w = choose(r, a, [['chose-one-middle-value', ten(one) + U, both], ['not-in-order', ten(mid) + U, `This is halfway between ${ten(d[h - 1])} and ${ten(d[h])}, but the ${c.th} are not in order.`], ['found-mean', fix(T, D, 1) + U, `This is the mean, ${ten(T)} ÷ ${k}, to 1 decimal place.`]]);
+          if (!w || Math.max(...w.map((y) => places(y[1]))) < places(a) || w.some((y) => !places(y[1]))) return null;
+          return { q: `${t.q}What is the **median**?`, calc: true, a, x: w, why: `In order: ${tens(s)}. Halfway between ${ten(p)} and ${ten(q)} is (${ten(p)} + ${ten(q)}) ÷ 2 = ${ten(md)}.` };
+        },
+        'range-mixed-decimals': (r) => {
+          const lo = r.pick([1, 2, 3, 4]), t = mixed(r, lo, lo + r.pick([1, 1, 2])); if (!t) return null; const { d, s, m } = t, R = s[5] - s[0], a = hun(R) + ' kg'; if (R < 40) return null;
+          const x = [['largest-value', hun(s[5]) + ' kg', 'This is only the largest mass. Subtract the smallest mass from it.']];
+          if (m[5] !== s[5]) x.push(['compared-decimals-by-length', hun(m[5] - s[0]) + ' kg', `${hun(m[5])} is not the largest mass. ${hun(s[5])} is more, because it has more tenths.`]);
+          if (m[0] !== s[0]) x.push(['compared-decimals-by-length-small', hun(s[5] - m[0]) + ' kg', `${hun(m[0])} is not the smallest mass. ${hun(s[0])} is less, because it has fewer tenths.`]);
+          if (d[5] - d[0] > 20) x.push(['last-minus-first', hun(d[5] - d[0]) + ' kg', `This is ${hun(d[5])} − ${hun(d[0])}, the last mass minus the first. Use the largest and the smallest.`]);
+          const w = choose(r, a, x, { top: true }); if (!w || Math.max(...w.map((y) => places(y[1]))) < places(a) || [a, ...w.map((y) => y[1])].some((y) => !places(y))) return null;
+          return { q: `${t.q}What is the **range**?`, calc: true, a, x: w, why: `Largest − smallest = ${hun(s[5])} − ${hun(s[0])} = ${hun(R)}.` };
+        },
+        'keys-for-the-mean-of-a-list': (r) => {
+          const t = decimals(r, 5, true), { c, d, v } = t, p = plus10(d), once = d.filter((y, i) => d.indexOf(y) === i);
+          return { q: `${t.q}Which keys give the **mean**?`, a: `(${p}) ÷ 5`,
+            x: [['no-brackets', `${p} ÷ 5`, `Without brackets the calculator divides only ${ten(d[4])} by 5.`], r.chance(0.5) ? ['divided-by-wrong-count', `(${p}) ÷ 4`, `There are two ${c.th} of ${ten(v)} and both count. Divide by 5.`] : ['left-out-a-repeat', `(${plus10(once)}) ÷ 5`, `${ten(v)} is in the list twice, so add it twice.`]],
+            why: `Add all 5 ${c.th} first, so they need brackets. Then divide by 5.` };
+        },
+        'what-went-wrong-with-the-mean': (r) => {
+          const t = decimals(r, 5, true), { c, d, v, T, D } = t, nm = r.name(), L = d[4], md = median(d); if (!awkward(T, D)) return null;
+          const M = r.shuffle([
+            ['thought-no-brackets', `divided only the last ${c.one}, ${ten(L)}, by 5`, fix((T - L) * 5 + L, D, 1), 'Typing the sum without brackets'],
+            ['thought-wrong-count', `added all the ${c.th}, then divided by 4`, fix(T, 40, 1), `${ten(T)} ÷ 4`],
+            ['thought-median', `found the middle ${c.one} when they are in order`, ten(md), 'Finding the median'],
+            ['thought-left-out-a-repeat', `added ${ten(v)} only once, then divided by 5`, fix(T - v, D, 1), `${ten(T - v)} ÷ 5`]]).slice(0, 3);
+          if (new Set([...M.map((m) => m[2]), fix(T, D, 1)]).size < 4) return null; const [g, ...o] = M, gives = (m) => `${m[3]} gives ${m[2]}${m[0] === 'thought-median' ? '' : ' to 1 decimal place'}`;
+          return { q: `${t.q}${nm} tries to work out the **mean** and gets ${g[2]}, to 1 decimal place. This is wrong.\nWhat did ${nm} do?`, calc: true, a: g[1], x: o.map((m) => [m[0], m[1], `${gives(m)}, not ${g[2]}.`]),
+            why: `${gives(g)}. The mean is ${ten(T)} ÷ 5, which is ${fix(T, D, 1)} to 1 decimal place.` };
+        },
+        'mode': true,
+      },
+      spot: {
+        'no-brackets-list': (r) => {
+          const t = decimals(r, r.pick([5, 6])), { c, d, k, T, D } = t, L = d[k - 1], B = (T - L) * k + L; if (!awkward(T, D) || !awkward(B, D)) return null; const p = plus10(d), top = max(d);
+          return { q: `${t.q}Work out the mean, to 1 decimal place.`, calc: true, lines: [maybe(r, `There are ${k} ${c.th}`), [`The keys for the mean are ${p} ÷ ${k}`], `The display shows ${cut(B, D)}`, `Mean = ${fix(B, D, 1)} ${c.u}`], got: `${fix(B, D, 1)} ${c.u}`, a: `${fix(T, D, 1)} ${c.u}`,
+            why: `Without brackets, only ${ten(L)} is divided by ${k}. The mean cannot be more than ${ten(top)}, the largest value.`, fix: [`The keys are (${p}) ÷ ${k}`, `The display shows ${cut(T, D)}`, `Mean = ${fix(T, D, 1)} ${c.u}`] };
+        },
+        'left-out-a-repeat-in-the-total': (r) => {
+          const t = decimals(r, r.pick([6, 7]), true), { c, d, v, k, T, D } = t, o = d.filter((y, i) => d.indexOf(y) === i), B = T - v; if (!awkward(T, D) || !awkward(B, D) || B / k < min(d) || fix(T, D, 1) === fix(B, D, 1)) return null;
+          return { q: `${t.q}Work out the mean, to 1 decimal place.`, calc: true, lines: [maybe(r, `There are ${k} ${c.th}`), [`Total = ${plus10(o)} = ${ten(B)}`], `${ten(B)} ÷ ${k} = ${cut(B, D)}`, `Mean = ${fix(B, D, 1)} ${c.u}`], got: `${fix(B, D, 1)} ${c.u}`, a: `${fix(T, D, 1)} ${c.u}`,
+            why: `${ten(v)} is in the list twice, but it was added only once.`, fix: [`Total = ${plus10(d)} = ${ten(T)}`, `${ten(T)} ÷ ${k} = ${cut(T, D)}`, `Mean = ${fix(T, D, 1)} ${c.u}`] };
+        },
+        'dry-days-not-counted': (r) => {
+          const z = r.pick([1, 2]), t = rainfall(r, z), m = 7 - z; if (!t || !awkward(t.T, 70) || !awkward(t.T, 10 * m)) return null; const { d, T } = t, a = fix(T, 70, 1), b = fix(T, 10 * m, 1); if (a === b) return null;
+          return { q: `${t.q}Work out the mean, to 1 decimal place.`, calc: true, lines: [...r.shuffle([`Total = ${ten(T)}`, [`Dry days do not count, so there are ${m} days`]]), `${ten(T)} ÷ ${m} = ${cut(T, 10 * m)}`, `Mean = ${b} mm`], got: `${b} mm`, a: `${a} mm`,
+            why: `0 mm is one of the results, so ${z === 1 ? 'the dry day must be counted' : 'both dry days must be counted'}. There are 7 days.`, fix: [`Total = ${ten(T)} and there are 7 days`, `${ten(T)} ÷ 7 = ${cut(T, 70)}`, `Mean = ${a} mm`] };
+        },
+        'rounded-the-data-first': (r) => {
+          const t = decimals(r, r.pick([6, 7])), { c, d, k, T, D } = t, w = d.map((v) => Math.round(v / 10)), W = sum(w); if (!awkward(T, D) || !awkward(W, k)) return null; const a = fix(T, D, 1), b = fix(W, k, 1); if (a === b) return null;
+          return { q: `${t.q}Work out the mean, to 1 decimal place.`, calc: true, lines: [maybe(r, `There are ${k} ${c.th}`), [`Total = ${plus(w)} = ${W}`], `${W} ÷ ${k} = ${cut(W, k)}`, `Mean = ${b} ${c.u}`], got: `${b} ${c.u}`, a: `${a} ${c.u}`,
+            why: `The ${c.th} were rounded before they were added. Use the exact ${c.th} and round only the final answer.`, fix: [`Total = ${plus10(d)} = ${ten(T)}`, `${ten(T)} ÷ ${k} = ${cut(T, D)}`, `Mean = ${a} ${c.u}`] };
+        },
+        'rounded-the-list-mean-wrongly': (r) => {
+          const t = decimals(r, r.pick([6, 7, 8])), { c, d, k, T, D } = t; if (!awkward(T, D) || second(T, D) < 3 || (T * 1000) % D === 0) return null; const b = wrongWay(T, D), a = fix(T, D, 1);
+          return { q: `${t.q}Work out the mean, to 1 decimal place.`, calc: true, lines: [`Total = ${ten(T)}`, maybe(r, `There are ${k} ${c.th}`), `${ten(T)} ÷ ${k} = ${cut(T, D)}`, [`Mean = ${b} ${c.u}, to 1 decimal place`]], got: `${b} ${c.u}`, a: `${a} ${c.u}`,
+            why: wayNote(T, D), fix: [`${ten(T)} ÷ ${k} = ${cut(T, D)}`, `Mean = ${a} ${c.u}, to 1 decimal place`] };
+        },
+        'ordered-decimals-by-length': (r) => {
+          const lo = r.pick([1, 2, 3, 4, 5]), t = mixed(r, lo, lo + 1); if (!t) return null; const { s, m } = t, G = s[2] + s[3], B = m[2] + m[3]; if (G === B || m[5] === s[5]) return null; const half = (v) => n(v / 200);
+          return { q: `${t.q}Find the median.`, calc: true, lines: [maybe(r, 'There are 6 masses, so there are two middle values'), [`In order: ${huns(m)}`], `(${hun(m[2])} + ${hun(m[3])}) ÷ 2 = ${half(B)}`, `Median = ${half(B)} kg`], got: `${half(B)} kg`, a: `${half(G)} kg`,
+            why: `The masses are not in order. Compare the tenths first: ${hun(m[5])} is less than ${hun(s[5])}.`, fix: [`In order: ${huns(s)}`, `(${hun(s[2])} + ${hun(s[3])}) ÷ 2 = ${half(G)}`, `Median = ${half(G)} kg`] };
+        },
+        'lost-the-minus-sign': (r) => {
+          const lo = r.int(11, 79), hi = r.int(lo + 8, 118), o = ints(r, 4, -lo + 1, hi - 1); if ([lo, hi, ...o].some((v) => v % 10 === 0) || new Set([-lo, hi, ...o]).size < 6) return null; const d = r.shuffle([-lo, hi, ...o]);
+          return { q: `The temperatures, in °C, on six days are:\n${tens(d)}\nWork out the range.`, calc: true, lines: [...r.shuffle([`Highest temperature: ${ten(hi)} °C`, `Lowest temperature: ${ten(-lo)} °C`]), [`The keys for the range are ${ten(hi)} − ${ten(lo)}`], `Range = ${ten(hi - lo)} °C`], got: `${ten(hi - lo)} °C`, a: `${ten(hi + lo)} °C`,
+            why: `The lowest temperature is ${ten(-lo)}, not ${ten(lo)}. The minus sign was left out.`, fix: [`The keys are ${ten(hi)} − (${ten(-lo)})`, `Range = ${ten(hi + lo)} °C`] };
+        },
       },
     },
   });

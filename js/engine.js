@@ -1,3 +1,4 @@
+/* Unstuck. Copyright (c) 2026 Mr Dholakia. All rights reserved. See LICENSE. */
 /* Unstuck engine: topic registry, seeded randomness and maths formatting.
  *
  * CONTENT AUTHORING GUIDE (read this before writing a content/*.js file)

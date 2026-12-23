@@ -1,3 +1,4 @@
+/* Unstuck. Copyright (c) 2026 Mr Dholakia. All rights reserved. See LICENSE. */
 /* Builds the practice sheet PDF (one A4 page per topic) and the separate answers PDF. */
 (function () {
   const RS = window.RS;

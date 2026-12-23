@@ -1,3 +1,4 @@
+/* Unstuck. Copyright (c) 2026 Mr Dholakia. All rights reserved. See LICENSE. */
 /* Your own games and resources, shown at the top of a unit when it is opened.
  * To add one: put { name, about, url } in LIST, then add its key to each unit it suits in UNITS. */
 (function () {

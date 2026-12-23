@@ -1,0 +1,19 @@
+Unstuck
+Copyright (c) 2026 Mr Dholakia. All rights reserved.
+
+This covers the questions, notes, worked examples, games, design, text and code of Unstuck.
+
+You are welcome to use Unstuck through its website, and to print the sheets it makes, for
+learning and teaching at home or at school.
+
+You may not copy, change, republish, host or sell Unstuck, or any part of it, without written
+permission. The code can be seen here so that the website can run. That does not give permission
+to reuse it.
+
+Parts made by other people keep their own licences and are not covered by this notice:
+- jsPDF (lib/jspdf.umd.min.js), MIT licence. See the top of the file.
+- QR Code Generator for JavaScript by Kazuhiko Arase (lib/qrcode.js), MIT licence. See the top of the file.
+- DejaVu fonts (fonts/). See fonts/FONT-LICENSE.txt.
+- Lexend, Fredoka and Patrick Hand, loaded from Google Fonts, SIL Open Font License.
+
+Ideas and research by others are credited on the pages that describe them.

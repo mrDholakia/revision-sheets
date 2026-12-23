@@ -1,3 +1,4 @@
+/* Unstuck. Copyright (c) 2026 Mr Dholakia. All rights reserved. See LICENSE. */
 /* Diagrams on screen: the same drawing commands as the PDF sheets (see drawApi in pdf.js), drawn as SVG.
  * RS.svg({ w, h, draw, alt }) returns SVG markup. Sizes are in mm with the origin at the top left. */
 (function () {

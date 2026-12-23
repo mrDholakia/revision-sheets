@@ -39,7 +39,7 @@
   const pie = (items, extra) => ({ w: 78, h: 48, draw: (d) => {
     const cx = 39, cy = 24, R = 18; let a = 0; d.circle(cx, cy, R, { w: 0.4 });
     for (const it of items) {
-      const mid = a + it.angle / 2, s = Math.sin((mid * Math.PI) / 180), c = Math.cos((mid * Math.PI) / 180), [px, py] = at(cx, cy, a, R), [lx, ly] = at(cx, cy, mid, R * 0.62), [nx, ny] = at(cx, cy, mid, R + 1.6);
+      const mid = a + it.angle / 2, s = Math.sin((mid * Math.PI) / 180), c = Math.cos((mid * Math.PI) / 180), [px, py] = at(cx, cy, a, R), [lx, ly] = at(cx, cy, mid, R * 0.62), [nx, ny] = at(cx, cy, mid, R + 1.6 + 1.3 * Math.abs(Math.sin((2 * mid * Math.PI) / 180)));
       d.line(cx, cy, px, py, { w: 0.4 }); if (it.label) d.text(it.label, lx, ly, { size: 8 });
       d.text(it.name, nx, ny + (Math.abs(s) < 0.35 ? (c > 0 ? -1.6 : 1.6) : 0), { size: 8, align: s > 0.35 ? 'left' : s < -0.35 ? 'right' : 'center' });
       a += it.angle;
@@ -73,6 +73,51 @@
       d.text('Type', 1 + c0 / 2, 1 + rh / 2, { size: 8.5, bold: true }); d.text('Pupils', 1 + c0 / 2, 1 + rh * 1.5, { size: 8.5, bold: true });
       items.forEach((it, j) => { d.text(it.name, 1 + c0 + (j + 0.5) * cw, 1 + rh / 2, { size: 8.5 }); d.text(String(it.f), 1 + c0 + (j + 0.5) * cw, 1 + rh * 1.5, { size: 8.5 }); });
     } };
+  };
+
+  /* ---------- calculator-on helpers ---------- */
+  /** calculator display: at most 3 decimal places, cut off with … when the number carries on */
+  const disp = (v) => { const t = Math.floor(v * 1000 + 1e-6) / 1000; return Math.abs(v - t) < 1e-7 ? n(F.round(t, 3)) : t.toFixed(3) + '…'; };
+  /** the end of an explanation: nothing when the number already stops there */
+  const near = (v, p, text) => (Math.abs(v * 10 ** p - Math.round(v * 10 ** p)) < 1e-6 ? '.' : `, which is ${text}.`);
+  /** Quick test question from values: list = [tag, value, feedback, text (if not show(value))]. Picks how many wrong answers are below v first, so its rank varies. */
+  const ask = (r, q, v, show, list, why, more) => {
+    const ok = list.filter((w) => w && w[1] > 0 && show(w[1]) !== show(v)), lo = r.shuffle(ok.filter((w) => w[1] < v)), hi = r.shuffle(ok.filter((w) => w[1] > v));
+    const ways = [0, 1, 2].filter((k) => k <= lo.length && 2 - k <= hi.length); if (!ways.length) return null;
+    const k = r.pick(ways), x = lo.slice(0, k).concat(hi.slice(0, 2 - k)), far = (w) => Math.abs(Math.log(w[1] / v)) > 1.3, close = (a, c) => Math.abs(a - c) < 0.025 * Math.max(a, c);
+    if (x.every(far) || close(x[0][1], v) || close(x[1][1], v) || close(x[0][1], x[1][1]) || Math.abs(x[0][1] + x[1][1] - 2 * v) < 0.02 * v || Math.abs(parseFloat(show(x[0][1])) + parseFloat(show(x[1][1])) - 2 * parseFloat(show(v))) < 1e-9) return null;
+    return Object.assign({ q, a: show(v), calc: true, x: x.map(([t, w, f, s]) => [t, s || show(w), f]), why }, more);
+  };
+  const whole = (v) => String(Math.round(v)), degs = (v) => Math.round(v) + '°', NEAR = 'The angles are to the nearest degree.', LOOSE = 'Not drawn accurately.';
+  /** totals that do not divide 360 */
+  const TOTALS_C = [52, 55, 58, 62, 64, 65, 68, 70, 74, 76, 82, 85, 88, 95, 98, 104, 110, 112, 115, 125, 128, 130, 135, 140, 145, 155, 160, 165, 170];
+  const tie = (v) => Math.abs(v - Math.floor(v) - 0.5) < 0.03; // too near a half to round safely
+  /** as pieData, but with an awkward total. ang = the angle to the nearest degree (these still add up to 360); one pupil is more than 2°, so ang gives back exactly one whole f */
+  const pieDataC = (r, k) => {
+    for (;;) {
+      const T = r.pick(TOTALS_C), per = 360 / T, minF = Math.ceil(42 / per), f = []; let left = T;
+      for (let i = 0; i < k - 1; i++) { const hi = Math.min(left - minF * (k - 1 - i), Math.floor(T * 0.45)); if (hi < minF) break; const v = r.int(minF, hi); f.push(v); left -= v; }
+      if (f.length !== k - 1 || left < minF || left > T * 0.47) continue; f.push(left);
+      const an = f.map((v) => v * per); if (new Set(f).size < k || an.some(tie) || an.reduce((s, v) => s + Math.round(v), 0) !== 360) continue;
+      const ctx = r.pick(CTX), names = r.shuffle(ctx.cats).slice(0, k), items = f.map((v, i) => ({ name: names[i], f: v, angle: an[i], ang: Math.round(an[i]), label: Math.round(an[i]) + '°' }));
+      return { T, per, ctx, what: ctx.what.replace('{T}', T), items, say: (it) => ctx.verb(it.name) };
+    }
+  };
+  const chart = (items) => Object.assign(pie(items), { alt: pieAlt(items) });
+  /** the sectors pulled towards equal sizes, for "Not drawn accurately"; null if sector it would still look right */
+  const loose = (items, it) => { const e = 360 / items.length, d = (v) => e + 0.4 * (v - e); return Math.abs(d(it.angle) - it.angle) < 6 ? null : chart(items.map((x) => Object.assign({}, x, { angle: d(x.angle) }))); };
+  /** school method on a calculator: angle/360 × total */
+  const freqC = (a, T) => `{${a}|360} × ${T} = ${disp((a * T) / 360)}`;
+  /** wrong numbers of pupils for an angle a: every one is less than the total */
+  const freqWrong = (a, T, k) => { const f1 = F.round(a / 360, 1), per = Math.round(360 / T); return [
+    ['angle-as-frequency', a, `${a}° is the size of the angle, not the number of pupils.`], ['used-100', (a / 100) * T, `This uses {${a}|100}. A full circle is 360°, not 100°.`], ['used-180', (a / 180) * T, 'This uses 180° for the whole circle. A full circle is 360°.'],
+    ['fraction-rounded-too-soon', f1 * T, `This rounds ${a} ÷ 360 to ${f1} first. Keep the full number on the calculator and round at the end.`], ['one-pupil-rounded-too-soon', a / per, `This rounds 360 ÷ ${T} to ${per} first. Round only at the end.`], !tie(T / k) && ['counted-sectors', T / k, `This shares ${T} equally between ${k} sectors, but the sectors are not all the same size.`],
+  ].filter((w) => w && w[1] < T - 1); };
+  /** the same choice at two schools with different totals */
+  const twoSchools = (r) => {
+    const s = r.pick(['football', 'netball', 'hockey', 'tennis', 'rugby']), one = () => { const T = r.pick(TOTALS_C), f = r.int(Math.ceil(T * 0.1), Math.floor(T * 0.45)), an = (f * 360) / T; return { T, f, a: Math.round(an), bad: tie(an) }; }, P = one(), Q = one();
+    if (P.bad || Q.bad || Math.abs(P.T - Q.T) < 12 || Math.abs(P.a - Q.a) < 5 || Math.abs(P.f - Q.f) < 3) return null;
+    return { s, P, Q, more: P.f > Q.f ? 'P' : 'Q', wide: P.a > Q.a ? 'P' : 'Q', q: `School P asked ${P.T} pupils and School Q asked ${Q.T} pupils to choose a sport. The angle for ${s} is ${P.a}° in School P’s pie chart and ${Q.a}° in School Q’s. ${NEAR}` };
   };
 
   /* ---------- 7.10.01 Reading a pie chart ---------- */
@@ -145,9 +190,91 @@
           why: `Equal angles mean equal fractions. {1|${k}} of ${q} is more than {1|${k}} of ${p}.`, fix: [`School P: ${p} ÷ ${k} = ${p / k}`, `School Q: ${q} ÷ ${k} = ${q / k}`, `${q / k} − ${p / k} = ${(q - p) / k} more pupils`] };
       },
     },
+    calc: {
+      quick: {
+        'frequency-from-angle-calc': (r) => {
+          const D = pieDataC(r, 3), A = r.pick(D.items);
+          return ask(r, `The pie chart shows ${D.what}. ${NEAR}\nHow many pupils ${D.say(A)}?`, A.f, whole, freqWrong(A.ang, D.T, 3), `${freqC(A.ang, D.T)}${near((A.ang * D.T) / 360, 0, A.f + ' to the nearest whole number')}`, { diagram: chart(D.items) });
+        },
+        'missing-angle-calc': (r) => {
+          const D = pieDataC(r, 4), H = r.pick(D.items), pic = loose(D.items.map((it) => (it === H ? Object.assign({}, it, { label: '?' }) : it)), H); if (!pic) return null;
+          return ask(r, `The pie chart shows ${D.what}. ${NEAR} ${LOOSE}\nHow many pupils ${D.say(H)}?`, H.f, whole, freqWrong(H.ang, D.T, 4).concat([['found-the-others', D.T - H.f, 'This is the number of pupils in all the other sectors.']]),
+            `Missing angle: 360° − ${360 - H.ang}° = ${H.ang}°. Then ${freqC(H.ang, D.T)}${near((H.ang * D.T) / 360, 0, H.f + ' to the nearest whole number')}`, { diagram: pic });
+        },
+        'percentage-from-angle': (r) => {
+          const k = r.pick([3, 4]), D = pieDataC(r, k), A = r.pick(D.items), a = A.ang, v = a / 3.6, pic = loose(D.items, A); if (!pic) return null;
+          return ask(r, `The pie chart shows ${D.ctx.what.replace('{T}', 'some')}. ${LOOSE}\nWhat percentage of the pupils ${D.say(A)}? Give your answer to 1 decimal place.`, v, (x) => F.round(x, 1).toFixed(1) + '%', [
+            a < 175 && ['used-180', 2 * v, 'This uses 180° for the whole circle. A full circle is 360°.'], a < 60 && ['divided-wrong-way', 360 / a, `This is 360 ÷ ${a}. Divide the angle by 360, then multiply by 100.`],
+            ['one-percent-rounded-too-soon', a / 4, `This divides ${a} by 4. But 360 ÷ 100 is 3.6, not 4, so 1% of the circle is 3.6°.`], a < 100 && ['angle-as-percentage', a, `${a}° is the size of the angle. A full circle is 360°, not 100°, so ${a}° is not ${a}%.`], k === 3 && ['counted-sectors', 100 / k, `This is 100 ÷ ${k}, because there are ${k} sectors. The sectors are not all the same size.`],
+            ['found-the-others', 100 - v, 'This is the percentage for all the other sectors.']],
+          `${a} ÷ 360 × 100 = ${disp(v)}, which is ${F.round(v, 1).toFixed(1)}% to 1 decimal place.`, { diagram: pic });
+        },
+        'find-the-total-calc': (r) => {
+          const T = r.pick([48, 50, 64, 75, 80, 96, 100, 125, 144, 150, 160, 200]), per = 360 / T, f = r.int(7, 48), a = F.round(f * per, 2), one = Math.round(per), cut = Math.floor(per), m = Math.round(360 / a); if (a < 25 || a > 170 || a % 1 === 0 || Math.abs(a - f * per) > 1e-9) return null;
+          return ask(r, `In a pie chart, ${f} pupils are shown by an angle of ${n(a)}°.\nHow many pupils are there altogether?`, T, whole, [
+            ['divided-360-by-frequency', 360 / f, `This is 360 ÷ ${f}. First find the angle for one pupil: ${n(a)}° ÷ ${f}.`], T % 2 === 0 && ['used-180', T / 2, 'This uses 180° for the whole circle. A full circle is 360°.'], ['used-100', (100 * f) / a, 'This uses 100° for the whole circle. A full circle is 360°.'],
+            ['one-pupil-rounded-too-soon', 360 / one, `This rounds ${n(a)} ÷ ${f} to ${one} first. One pupil is ${n(F.round(per, 3))}°.`], cut !== one && ['one-pupil-decimal-cut-off', 360 / cut, `This uses ${cut}° for one pupil. But ${n(a)} ÷ ${f} = ${n(F.round(per, 3))}, so keep the decimal part.`], ['rounded-too-soon', m * f, `This rounds 360 ÷ ${n(a)} to ${m} first. Round only at the end.`]].filter((w) => w && w[1] > f + 1),
+          `One pupil = ${n(a)}° ÷ ${f} = ${n(F.round(per, 3))}°. Then 360° ÷ ${n(F.round(per, 3))}° = ${T}.`);
+        },
+        'compare-two-schools': (r) => {
+          const t = twoSchools(r); if (!t) return null; const { P, Q, s, wide } = t, o = r.pick([P, Q]), big = P.T > Q.T ? 'P' : 'Q', by = (S, v) => `School ${S}, by ${Math.round(v)} pupils`, dA = Math.abs(P.a - Q.a), dT = Math.abs(P.T - Q.T), one = Math.abs(Math.round((P.a * o.T) / 360) - Math.round((Q.a * o.T) / 360)); if (one < 2) return null;
+          return ask(r, `${t.q}\nAt which school did more pupils choose ${s}, and by how many?`, Math.abs(P.f - Q.f), (v) => by(t.more, v), [
+            ['compared-angles', dA, `${dA}° is the difference between the angles. Change each angle into a number of pupils first.`, by(wide, dA)], ['compared-totals', dT, `This is the difference between ${P.T} and ${Q.T}, the numbers of pupils asked.`, by(big, dT)],
+            ['used-one-total', one, `This uses ${o.T} as the total for both schools. Each school has its own total.`, by(wide, one)]],
+          `School P: ${freqC(P.a, P.T)}, so ${P.f} pupils. School Q: ${freqC(Q.a, Q.T)}, so ${Q.f} pupils.`);
+        },
+        'which-calculation-frequency': (r) => {
+          const D = pieDataC(r, 3), A = r.pick(D.items), a = A.ang, T = D.T; if (a === T) return null;
+          return { q: `A pie chart shows ${D.what}. The angle for ${A.name.toLowerCase()} is ${a}°.\nWhich calculation gives the number of pupils who ${D.say(A)}?`, a: `{${a}|360} × ${T}`,
+            x: r.shuffle([['divided-wrong-way', `{360|${a}} × ${T}`, `{360|${a}} is more than 1, so this gives more than ${T} pupils.`], ['used-100', `{${a}|100} × ${T}`, 'This is out of 100. A full circle is 360°.'], ['swapped-total-and-angle', `{${a}|${T}} × 360`, `The angle is out of 360°, not out of ${T} pupils.`]]).slice(0, 2),
+            why: `The fraction of the circle is {${a}|360}. Multiply it by the total, ${T}.` };
+        },
+      },
+      spot: {
+        'used-100': (r) => {
+          const D = pieDataC(r, 3), A = r.pick(D.items), a = A.ang, w = (a * D.T) / 100; if (a >= 96 || tie(w) || Math.round(w) === A.f) return null;
+          return { q: `The pie chart shows ${D.what}. ${NEAR} How many pupils ${D.say(A)}?`, calc: true, diagram: chart(D.items), lines: [maybe(r, `The angle for ${A.name.toLowerCase()} is ${a}°`), [`Fraction of the circle = {${a}|100}`], `{${a}|100} × ${D.T} = ${disp(w)}`, `So ${whole(w)} pupils ${D.say(A)}`], got: whole(w), a: String(A.f),
+            why: 'A full circle is 360°, not 100°.', fix: [`Fraction of the circle = {${a}|360}`, `${freqC(a, D.T)}, so ${A.f} pupils`] };
+        },
+        'one-pupil-rounded-too-soon': (r) => {
+          const D = pieDataC(r, 3), A = r.pick(D.items), a = A.ang, one = Math.round(D.per), w = a / one; if (tie(w) || Math.abs(Math.round(w) - A.f) < 2) return null;
+          return { q: `The pie chart shows ${D.what}. ${NEAR} How many pupils ${D.say(A)}?`, calc: true, diagram: chart(D.items), lines: [maybe(r, `The angle for ${A.name.toLowerCase()} is ${a}°`), [`One pupil = 360° ÷ ${D.T} = ${one}°`], `${a} ÷ ${one} = ${disp(w)}`, `So ${whole(w)} pupils ${D.say(A)}`], got: whole(w), a: String(A.f),
+            why: `360 ÷ ${D.T} is ${disp(D.per)}, not ${one}. Round only at the end.`, fix: [`${freqC(a, D.T)}`, `So ${A.f} pupils ${D.say(A)}`] };
+        },
+        'divided-wrong-way': (r) => {
+          const D = pieDataC(r, r.pick([3, 4])), A = r.pick(D.items), a = A.ang, v = a / 3.6, w = 360 / a, p1 = (x) => F.round(x, 1).toFixed(1) + '%';
+          return { q: `In a pie chart, the angle for ${A.name.toLowerCase()} is ${a}°. What percentage of the pupils ${D.say(A)}? Give the answer to 1 decimal place.`, calc: true, lines: [maybe(r, 'The angles in a pie chart add up to 360°'), maybe(r, `The angle for ${A.name.toLowerCase()} is ${a}°`), [`Percentage = 360 ÷ ${a}`], `360 ÷ ${a} = ${disp(w)}`, `Answer: ${p1(w)}`], got: p1(w), a: p1(v),
+            why: `The division is the wrong way round. The fraction of the circle is {${a}|360}.`, fix: [`Percentage = ${a} ÷ 360 × 100 = ${disp(v)}`, `Answer: ${p1(v)}`] };
+        },
+        'used-the-others': (r) => {
+          const D = pieDataC(r, 4), H = r.pick(D.items), pic = loose(D.items.map((it) => (it === H ? Object.assign({}, it, { label: '?' }) : it)), H), s = 360 - H.ang, w = (s * D.T) / 360; if (!pic || tie(w)) return null;
+          return { q: `The pie chart shows ${D.what}. ${NEAR} ${LOOSE} How many pupils ${D.say(H)}?`, calc: true, diagram: pic, lines: [`${D.items.filter((it) => it !== H).map((it) => it.ang).join(' + ')} = ${s}`, [`The missing angle is ${s}°`], `{${s}|360} × ${D.T} = ${disp(w)}`, `So ${whole(w)} pupils ${D.say(H)}`], got: whole(w), a: String(H.f),
+            why: `${s}° is the size of the other three sectors together. Take it away from 360°.`, fix: [`Missing angle = 360° − ${s}° = ${H.ang}°`, `${freqC(H.ang, D.T)}, so ${H.f} pupils`] };
+        },
+        'cut-off-the-decimal': (r) => {
+          const D = pieDataC(r, 3), A = r.pick(D.items), a = A.ang, v = (a * D.T) / 360; if (v > A.f - 0.04) return null;
+          return { q: `The pie chart shows ${D.what}. ${NEAR} How many pupils ${D.say(A)}?`, calc: true, diagram: chart(D.items), lines: [maybe(r, `The angle for ${A.name.toLowerCase()} is ${a}°`), `Fraction of the circle = {${a}|360}`, freqC(a, D.T), [`So ${A.f - 1} pupils ${D.say(A)}`]], got: String(A.f - 1), a: String(A.f),
+            why: `The decimal part was cut off. ${disp(v)} is nearer to ${A.f} than to ${A.f - 1}.`, fix: [`${disp(v)} rounds to ${A.f}`, `So ${A.f} pupils ${D.say(A)}`] };
+        },
+        'bigger-angle-more-pupils': (r) => {
+          const t = twoSchools(r); if (!t || t.wide === t.more) return null; const { P, Q, s, wide, more } = t, [hi, lo] = wide === 'P' ? [P.a, Q.a] : [Q.a, P.a];
+          return { q: `${t.q} At which school did more pupils choose ${s}?`, calc: true, lines: [maybe(r, `${hi}° is bigger than ${lo}°`), ['A bigger angle always means more pupils'], `The bigger angle is at School ${wide}`, `Answer: School ${wide}`], got: `School ${wide}`, a: `School ${more}`,
+            why: 'The angle shows a fraction of the pupils asked. The two schools did not ask the same number of pupils.', fix: [`School P: ${freqC(P.a, P.T)}, so ${P.f} pupils`, `School Q: ${freqC(Q.a, Q.T)}, so ${Q.f} pupils`, `Answer: School ${more}`] };
+        },
+      },
+    },
   });
 
   /* ---------- 7.10.02 Drawing a pie chart ---------- */
+  /** school method on a calculator: frequency/total × 360 */
+  const angC = (f, T) => `{${n(f)}|${n(T)}} × 360 = ${disp((f * 360) / T)}`;
+  /** wrong angles for f out of T; item = what one share of the circle stands for */
+  const angleWrong = (f, T, same, item, show = n) => { const per = 360 / T, one = Math.round(per); return [
+    ['frequency-as-angle', f, `${same}`], ['used-percentage', (100 * f) / T, 'This is the percentage. A full circle is 360°, not 100°.'], ['divided-360-by-frequency', 360 / f, `This is 360 ÷ ${n(f)}. Divide by the total, ${show(T)}.`], ['used-180', (180 * f) / T, 'This uses 180° for the whole circle. A full circle is 360°.'],
+    one > 0 && ['one-rounded-too-soon', one * f, `This rounds the angle for ${item} to ${one}° first. It is ${disp(per)}°.`], ['compared-with-the-others', (360 * f) / (T - f), `This divides by ${show(T - f)}, which leaves out the ${show(f)}. Divide by the total, ${show(T)}.`],
+  ].filter((w) => w && w[1] < 330); };
+  const QC = (D, A) => `The table shows ${D.what}. Work out the angle for ${A.name.toLowerCase()} in a pie chart, to the nearest degree.`;
+  const FIX = (D, A) => [`Total = ${D.T} pupils`, angC(A.f, D.T), `${A.name}: ${A.ang}°`];
   play('7.10.02', {
     quick: {
       'first-step': (r) => {
@@ -214,6 +341,71 @@
         const D = pieData(r, 3), [A, B, C] = D.items, s = A.angle + B.angle;
         return { q: `A pie chart has three sectors. ${A.name} is ${A.angle}° and ${B.name.toLowerCase()} is ${B.angle}°. Work out the angle for ${C.name.toLowerCase()}.`, lines: [maybe(r, 'The angles add up to 360°'), [`${C.name} = ${A.angle}° + ${B.angle}°`], maybe(r, `${A.angle} + ${B.angle} = ${s}`), `${C.name} = ${s}°`], got: `${s}°`, a: `${C.angle}°`,
           why: `${s}° is the size of the other two sectors together. Take it away from 360°.`, fix: [`${A.angle}° + ${B.angle}° = ${s}°`, `${C.name} = 360° − ${s}° = ${C.angle}°`] };
+      },
+    },
+    calc: {
+      quick: {
+        'angle-for-one-calc': (r) => {
+          const D = pieDataC(r, r.pick([3, 4])), T = D.T, [A, B] = r.shuffle(D.items);
+          return ask(r, `The table shows ${D.what}.\nWhat angle stands for **one** pupil in a pie chart? Give your answer to 2 decimal places.`, D.per, (v) => F.round(v, 2).toFixed(2) + '°', [
+            ['divided-wrong-way', T / 360, `This is ${T} ÷ 360. Share 360° between the ${T} pupils.`], ['used-100', 100 / T, 'This uses 100° for the whole circle. A full circle is 360°.'], ['used-180', 180 / T, 'This uses 180°. A full circle is 360°.'],
+            ['used-one-frequency', 360 / A.f, `This divides by ${A.f}, the number for ${A.name.toLowerCase()}. Divide by the total.`], ['left-one-out', 360 / (T - B.f), `This divides by ${T - B.f}, which leaves out ${B.name.toLowerCase()}. Add all the numbers in the table.`]],
+          `There are ${T} pupils altogether. 360° ÷ ${T} = ${disp(D.per)}°${near(D.per, 2, F.round(D.per, 2).toFixed(2) + '° to 2 decimal places')}`, { diagram: table(D.items) });
+        },
+        'angle-for-category-calc': (r) => {
+          const D = pieDataC(r, r.pick([3, 4])), A = r.pick(D.items);
+          return ask(r, `The table shows ${D.what}.\nWhat is the angle for ${A.name.toLowerCase()} in a pie chart, to the nearest degree?`, A.angle, degs, angleWrong(A.f, D.T, `${A.f} is the number of pupils, not the angle.`, 'one pupil'), `${angC(A.f, D.T)}${near(A.angle, 0, A.ang + '° to the nearest degree')}`, { diagram: table(D.items) });
+        },
+        'angle-from-percentage': (r) => {
+          const p = r.int(112, 478) / 10, ctx = r.pick(CTX), c = r.pick(ctx.cats), v = p * 3.6; if (p % 1 === 0 || tie(v)) return null;
+          return ask(r, `A pie chart shows ${ctx.what.replace('{T}', 'some')}. ${p}% of them ${ctx.verb(c)}.\nWhat is the angle for ${c.toLowerCase()}, to the nearest degree?`, v, degs, [
+            ['percentage-as-degrees', p, `This changes ${p}% into degrees without working anything out. The whole circle is 360°, not 100°.`], ['used-180', p * 1.8, `This is ${p}% of 180°. A full circle is 360°.`], ['divided-wrong-way', 360 / p, `This is 360 ÷ ${p}. Find ${p}% **of** 360°.`],
+            ['rounded-too-soon', p * 4, `This rounds 360 ÷ 100 to 4. It is 3.6, so 1% of the circle is 3.6°.`], ['found-the-others', 360 - v, 'This is the angle for all the other sectors together.']],
+          `${p}% of 360° = ${p} ÷ 100 × 360 = ${disp(v)}${near(v, 0, degs(v) + ' to the nearest degree')}`);
+        },
+        'angle-from-money': (r) => {
+          const T = r.int(620, 1980) / 10, f = r.int(120, 890) / 10, v = (f * 360) / T, m = (x) => '£' + x.toFixed(2), [who, what] = r.pick([['A school club', 'food'], ['A school play', 'costumes'], ['A class party', 'drinks'], ['A sports day', 'prizes']]); if (T % 1 === 0 || f % 1 === 0 || v < 35 || v > 165 || tie(v)) return null;
+          return ask(r, `${who} costs ${m(T)} altogether. ${m(f)} of this is for ${what}.\nWhat is the angle for ${what} in a pie chart, to the nearest degree?`, v, degs, angleWrong(f, T, `${m(f)} is the amount of money, not the angle.`, '£1', m), `{${n(f)}|${n(T)}} × 360 = ${disp(v)}${near(v, 0, degs(v) + ' to the nearest degree')}`);
+        },
+        'which-angle-is-wrong': (r) => {
+          const D = pieDataC(r, 3), [A, B, C] = r.shuffle(D.items), e = r.pick([-1, 1]) * r.int(8, 16), g = (it) => (it === A ? it.ang + e : it.ang), good = (it) => `${angC(it.f, D.T)}, so ${it.ang}° is correct.`;
+          return { q: `The table shows ${D.what}. ${r.name()} works out these angles for a pie chart:\n${D.items.map((it) => `${it.name} ${g(it)}°`).join(',  ')}\nOne angle is wrong. Which one?`, calc: true, diagram: table(D.items), a: A.name,
+            x: [['blamed-a-correct-angle', B.name, good(B)], ['blamed-another-correct-angle', C.name, good(C)]],
+            why: `${angC(A.f, D.T)}, so ${A.name.toLowerCase()} should be ${A.ang}°, not ${g(A)}°.` };
+        },
+        'which-calculation-angle': (r) => {
+          const D = pieDataC(r, r.pick([3, 4])), A = r.pick(D.items), f = A.f, T = D.T;
+          return { q: `The table shows ${D.what}.\nWhich calculation gives the angle for ${A.name.toLowerCase()} in a pie chart?`, diagram: table(D.items), a: `{${f}|${T}} × 360`,
+            x: r.shuffle([['divided-wrong-way', `{${T}|${f}} × 360`, `{${T}|${f}} is more than 1, so this gives more than 360°.`], ['used-100', `{${f}|${T}} × 100`, 'This gives the percentage. A full circle is 360°.'], ['swapped-total-and-angle', `{${f}|360} × ${T}`, `${f} is out of ${T} pupils, not out of 360.`]]).slice(0, 2),
+            why: `${f} out of ${T} pupils is {${f}|${T}}. Multiply this by 360°.` };
+        },
+      },
+      spot: {
+        'divided-wrong-way-calc': (r) => {
+          const D = pieDataC(r, r.pick([3, 4])), A = r.pick(D.items), w = (A.f * D.T) / 360; if (tie(w)) return null;
+          return { q: QC(D, A), calc: true, diagram: table(D.items), lines: [maybe(r, `Total = ${D.T} pupils`), [`One pupil = ${D.T} ÷ 360 = ${disp(D.T / 360)}°`], `${A.f} × ${disp(D.T / 360)} = ${disp(w)}`, `${A.name}: ${degs(w)}`], got: degs(w), a: A.ang + '°',
+            why: `The division is the wrong way round. Share 360° between the ${D.T} pupils.`, fix: FIX(D, A) };
+        },
+        'one-pupil-rounded-too-soon': (r) => {
+          const D = pieDataC(r, r.pick([3, 4])), A = r.pick(D.items), one = Math.round(D.per), w = one * A.f; if (Math.abs(w - A.angle) < 5) return null;
+          return { q: QC(D, A), calc: true, diagram: table(D.items), lines: [`Total = ${D.T} pupils`, [`One pupil = 360° ÷ ${D.T} = ${one}°`], maybe(r, `${A.f} pupils ${D.say(A)}`), `${A.name}: ${A.f} × ${one}° = ${w}°`], got: w + '°', a: A.ang + '°',
+            why: `360 ÷ ${D.T} is ${disp(D.per)}, not ${one}. Round only at the end.`, fix: FIX(D, A) };
+        },
+        'percentage-as-degrees-calc': (r) => {
+          const D = pieDataC(r, r.pick([3, 4])), A = r.pick(D.items), p = (100 * A.f) / D.T; if (tie(p)) return null;
+          return { q: QC(D, A), calc: true, diagram: table(D.items), lines: [maybe(r, `Total = ${D.T} pupils`), `${A.f} ÷ ${D.T} × 100 = ${disp(p)}`, [`So the angle for ${A.name.toLowerCase()} is ${degs(p)}`]], got: degs(p), a: A.ang + '°',
+            why: `This is the percentage. A full circle is 360°, not 100°, so multiply by 360.`, fix: FIX(D, A) };
+        },
+        'divided-by-frequency': (r) => {
+          const D = pieDataC(r, r.pick([3, 4])), A = r.pick(D.items), w = 360 / A.f; if (tie(w) || Math.abs(w - A.angle) < 5) return null;
+          return { q: QC(D, A), calc: true, diagram: table(D.items), lines: [`The whole circle is 360°`, maybe(r, `Total = ${D.T} pupils`), maybe(r, `${A.f} pupils ${D.say(A)}`), [`Angle for ${A.name.toLowerCase()} = 360° ÷ ${A.f}`], `360 ÷ ${A.f} = ${disp(w)}`, `${A.name}: ${degs(w)}`], got: degs(w), a: A.ang + '°',
+            why: `Dividing by ${A.f} would share the circle between only ${A.f} pupils. There are ${D.T} pupils.`, fix: FIX(D, A) };
+        },
+        'used-180-calc': (r) => {
+          const D = pieDataC(r, r.pick([3, 4])), A = r.pick(D.items), w = A.angle / 2; if (tie(w)) return null;
+          return { q: QC(D, A), calc: true, diagram: table(D.items), lines: [['The angles in a pie chart add up to 180°'], maybe(r, `Total = ${D.T} pupils`), `{${A.f}|${D.T}} × 180 = ${disp(w)}`, `${A.name}: ${degs(w)}`], got: degs(w), a: A.ang + '°',
+            why: 'A pie chart is a full circle, which is 360°. 180° is only half a circle.', fix: FIX(D, A) };
+        },
       },
     },
   });

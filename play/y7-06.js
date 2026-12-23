@@ -233,6 +233,36 @@
   /* ---------- 7.06.03 Relative frequency ---------- */
   const PAIRS = [[3, 5], [6, 14], [12, 13], [9, 16], [8, 12], [16, 24], [18, 32], [15, 35], [22, 28], [7, 13], [9, 11], [24, 26], [10, 15], [4, 16], [11, 14]];
   const people = (r, k) => { const s = []; while (s.length < k) { const a = r.name(); if (!s.includes(a)) s.push(a); } return s; };
+  /* calculator on: awkward numbers of trials, rounded only at the end */
+  const fix = (a, b, dp) => F.n(Math.round((a * 10 ** dp) / b) / 10 ** dp, { dp }); // a ÷ b rounded, always dp places
+  const pct = (a, b) => fix(100 * a, b, 1) + '%';
+  /** a ÷ b as the display shows it: cut off with dots if it does not stop */
+  const cut = (a, b, dp = 3) => ((a * 10 ** dp) % b === 0 ? F.n(a / b) : F.n(Math.floor((a * 10 ** dp) / b) / 10 ** dp, { dp }) + '…');
+  const cutS = (a, b, dp) => cut(a, b, dp).replace(/(\d)$/, '$1.'); // at the end of a sentence
+  /** needs rounding to dp places, and is not close to a halfway value */
+  const awkward = (a, b, dp) => (a * 10 ** dp) % b !== 0 && Math.abs(((a * 10 ** dp) / b) % 1 - 0.5) > 0.03;
+  const next = (a, b, dp) => Math.floor((a * 10 ** (dp + 1)) / b) % 10; // the first digit that is cut off
+  const wrongWay = (a, b, dp) => F.n((next(a, b, dp) >= 5 ? Math.floor((a * 10 ** dp) / b) : Math.ceil((a * 10 ** dp) / b)) / 10 ** dp, { dp });
+  const wayNote = (a, b, dp) => `The ${dp === 1 ? '2nd' : '3rd'} decimal place is ${next(a, b, dp)}, so round ${next(a, b, dp) >= 5 ? 'up' : 'down'}.`;
+  /** two of the real mistakes: choose first whether the right answer is the smallest, middle or biggest. pool = [tag, text, feedback] */
+  const choose = (r, a, pool, gap = 0) => {
+    const v = (t) => +/[\d.]+/.exec(t)[0], A = v(a), p = r.shuffle(pool.filter((x) => Math.abs(v(x[1]) - A) > gap + 1e-9)), lo = p.filter((x) => v(x[1]) < A), hi = p.filter((x) => v(x[1]) > A);
+    const t = r.int(0, 2), c = t === 0 ? hi.slice(0, 2) : t === 2 ? lo.slice(0, 2) : [...lo.slice(0, 1), ...hi.slice(0, 1)];
+    return c.length < 2 || v(c[0][1]) === v(c[1][1]) || Math.abs(v(c[0][1]) + v(c[1][1]) - 2 * A) < 1e-6 ? null : c;
+  };
+  const DROPS = [
+    { q: 'A drawing pin is dropped', tr: 'drops', yes: 'point up', no: 'point down', e: 'point up', o: 'point down' },
+    { q: 'A bent coin is spun', tr: 'spins', yes: 'on heads', no: 'on tails', e: 'heads', o: 'tails' },
+    { q: 'A bottle top is dropped', tr: 'drops', yes: 'face up', no: 'face down', e: 'face up', o: 'face down' },
+  ];
+  /** T trials, u of them "yes"; both can be any number (u is not made from a whole percentage, or every answer would end near .0) */
+  const results = (r, lo, hi) => { const c = r.pick(DROPS), T = r.int(lo, hi), u = r.int(Math.ceil(0.18 * T), Math.floor(0.82 * T)), w = T - u; return T % 10 === 0 || Math.abs(u - w) < 5 ? null : { c, T, u, w }; };
+  /** two pupils with the same bent coin: one did many more spins. Their results differ, but only by as much as one coin could give */
+  const pair = (r) => {
+    const [A, B] = people(r, 2); let n1 = r.int(31, 68), n2 = r.int(112, 189); if (n1 % 10 === 0 || n2 % 10 === 0) return null; if (r.chance(0.5)) [n1, n2] = [n2, n1];
+    const u1 = r.int(Math.ceil(0.25 * n1), Math.floor(0.75 * n1)), u2 = r.int(Math.ceil(0.25 * n2), Math.floor(0.75 * n2)), T = n1 + n2, gap = Math.abs(u1 / n1 - u2 / n2); return gap < 0.08 || gap > 0.2 ? null : { A, B, n1, n2, u1, u2, U: u1 + u2, T };
+  };
+
   play('7.06.03', {
     quick: {
       'divide-by-all-trials': (r) => {
@@ -306,6 +336,101 @@
         const [A, B] = people(r, 2), [n1, n2] = r.pick([[10, 40], [20, 30], [20, 80], [40, 60], [40, 10], [80, 20], [30, 20]]), a = (n1 / 10) * r.int(2, 8), b = (n2 / 10) * r.int(2, 8), T = n1 + n2, p = a / n1, q = b / n2, av = (p + q) / 2; if (p === q) return null;
         return { q: `${A} gets ${a} heads in ${n1} spins of a coin. ${B} gets ${b} heads in ${n2} spins of the same coin. Use all the results to estimate P(heads).`, lines: [`${A}: ${f(a, n1)} = ${n(p)}`, `${B}: ${f(b, n2)} = ${n(q)}`, [`P(heads) = (${n(p)} + ${n(q)}) ÷ 2 = ${n(av)}`]], got: n(av), a: n((a + b) / T),
           why: `The two pupils did different numbers of spins, so do not find the mean. Put all the results together.`, fix: [`Heads: ${a} + ${b} = ${a + b},  spins: ${n1} + ${n2} = ${T}`, `P(heads) = ${f(a + b, T)} = ${n((a + b) / T)}`] };
+      },
+    },
+    calc: {
+      quick: {
+        'relative-frequency-2dp': (r) => {
+          const t = results(r, 61, 289); if (!t) return null; const { c, T, u, w } = t; if (!awkward(u, T, 2)) return null; const a = fix(u, T, 2), all = `Divide by all the ${c.tr}.`;
+          const x = [['other-outcome', fix(w, T, 2), `This is the relative frequency of ${c.o}.`],
+            u < w ? ['divided-by-other-outcome', fix(u, w, 2), `${w} is only the number of times it landed ${c.no}. ${all}`] : ['divided-the-wrong-way', fix(w, u, 2), `This is ${w} ÷ ${u}. Divide ${u} by all the ${c.tr}.`]];
+          if (r.chance(0.4)) x.push(['two-outcomes-means-half', '0.50', 'There are two outcomes, but they may not be equally likely. Use the results.']); // not in every question, or pupils learn to strike it out
+          if (next(u, T, 2) > 2) x.push(['rounded-the-wrong-way', wrongWay(u, T, 2), `The display shows ${cutS(u, T, 4)} ${wayNote(u, T, 2)}`]);
+          const p = choose(r, a, x); if (!p) return null;
+          return { q: `${c.q}. It lands ${c.yes} ${times(u)} and ${c.no} ${times(w)}.\nWhat is the relative frequency of ${c.e}, to 2 decimal places?`, calc: true, a, x: p,
+            why: `Number of ${c.tr} = ${u} + ${w} = ${T}. ${u} ÷ ${T} = ${cutS(u, T, 4)} This is ${a} to 2 decimal places.` };
+        },
+        'relative-frequency-percentage': (r) => {
+          const t = results(r, 61, 289); if (!t) return null; const { c, T, u, w } = t; if (!awkward(100 * u, T, 1)) return null; const a = pct(u, T);
+          const x = [['other-outcome', pct(w, T), `This is for the ${w} ${c.tr} that did not land ${c.yes}.`]];
+          x.push(u < w ? ['divided-by-other-outcome', pct(u, w), `This is ${u} ÷ ${w}. Divide by all the ${c.tr}, ${T}.`] : ['divided-the-wrong-way', pct(w, u), `This is ${w} ÷ ${u}. Divide ${u} by all the ${c.tr}, ${T}.`]);
+          if (next(100 * u, T, 1) > 2) x.push(['rounded-the-wrong-way', wrongWay(100 * u, T, 1) + '%', `The display shows ${cutS(100 * u, T)} ${wayNote(100 * u, T, 1)}`]);
+          if (awkward(u, T, 2) && r.chance(0.2)) x.push(['rounded-too-soon', fix(100 * +fix(u, T, 2), 1, 1) + '%', `This rounds ${cut(u, T, 4)} to ${fix(u, T, 2)} first. Round only at the end.`]);
+          const p = choose(r, a, x); if (!p) return null;
+          return { q: `${c.q} ${T} times. It lands ${c.yes} ${times(u)}.\nWork out the relative frequency of ${c.e} as a percentage, to 1 decimal place.`, calc: true, a, x: p, why: `${u} ÷ ${T} × 100 = ${cutS(100 * u, T)} This is ${a} to 1 decimal place.` };
+        },
+        'expected-from-results': (r) => {
+          const t = results(r, 61, 189); if (!t) return null; const { c, T, u, w } = t, N = 10 * r.int(31, 95); if (!awkward(u * N, T, 0) || (u * 1000) % T === 0) return null; const ab = (v) => `About ${v}`, a = ab(fix(u * N, T, 0)), one = +fix(u, T, 1);
+          const x = [['rounded-too-soon', ab(Math.round(one * N)), `This rounds the relative frequency to ${n(one)} first. Round only at the end.`], ['other-outcome', ab(fix(w * N, T, 0)), `This is the number that would not land ${c.yes}.`],
+            ['added-the-extra-trials', ab(u + N - T), `This adds the ${N - T} extra ${c.tr}. They will not all land ${c.yes}.`], ['two-outcomes-means-half', ab(N / 2), 'The two outcomes may not be equally likely. Use the results.']];
+          const p = choose(r, a, x, 4); if (!p) return null;
+          return { q: `${c.q} ${T} times. It lands ${c.yes} ${times(u)}.\nEstimate how many times it will land ${c.yes} in ${N} ${c.tr}. Round only at the end, to the nearest whole number.`, calc: true, a, x: p,
+            why: `Relative frequency = ${u} ÷ ${T} = ${cutS(u, T)} Expected number = ${u} ÷ ${T} × ${N} = ${cut(u * N, T, 2)}, so about ${fix(u * N, T, 0)}.` };
+        },
+        'expected-from-a-percentage': (r) => {
+          const p = r.chance(0.3) ? r.int(31, 98) : r.int(121, 448), N = r.int(151, 489), c = r.pick(COLS); if (p % 10 === 0 || N % 10 === 0 || !awkward(p * N, 1000, 0)) return null; const P = n(p / 10), ab = (v) => `About ${v}`, a = ab(fix(p * N, 1000, 0)), ro = Math.round(p / 10);
+          const x = [['other-outcome', ab(fix((1000 - p) * N, 1000, 0)), `This is the number of spins that would not land on ${c}.`], ['divided-by-the-percentage', ab(fix(10 * N, p, 0)), `This is ${N} ÷ ${P}. Multiply ${N} by the probability.`], ['rounded-too-soon', ab(fix(ro * N, 100, 0)), `This rounds ${P}% to ${ro}% first. Round only at the end.`]];
+          if (p < 100) x.push(['percentage-as-tenths', ab(fix(p * N, 100, 0)), `This uses ${n(p / 100)}, but ${P}% = ${n(p / 1000)}.`]);
+          const w = choose(r, a, x); if (!w) return null;
+          return { q: `The probability that a spinner lands on ${c} is ${P}%. It is spun ${N} times.\nHow many times would you expect it to land on ${c}? Round only at the end, to the nearest whole number.`, calc: true, a, x: w,
+            why: `${P}% = ${n(p / 1000)}. Expected number = ${n(p / 1000)} × ${N} = ${n((p * N) / 1000)}, so about ${fix(p * N, 1000, 0)}.` };
+        },
+        'put-awkward-results-together': (r) => {
+          const t = pair(r); if (!t) return null; const { A, B, n1, n2, u1, u2, U, T } = t, big = n1 > n2 ? [A, u1, n1] : [B, u2, n2], small = n1 > n2 ? [B, u2, n2] : [A, u1, n1]; if (!awkward(100 * U, T, 1)) return null; const a = pct(U, T);
+          const x = [['averaged-the-two', pct(u1 * n2 + u2 * n1, 2 * n1 * n2), 'This is halfway between the two pupils, but one did more spins. Add the heads and add the spins.'], ['used-pupil-with-more-spins', pct(big[1], big[2]), `This uses only the results of ${big[0]}. Use the spins of both pupils.`], ['used-pupil-with-fewer-spins', pct(small[1], small[2]), `This uses only the results of ${small[0]}. Use the spins of both pupils.`]];
+          if (next(100 * U, T, 1) > 2) x.push(['rounded-the-wrong-way', wrongWay(100 * U, T, 1) + '%', `The display shows ${cutS(100 * U, T)} ${wayNote(100 * U, T, 1)}`]);
+          const p = choose(r, a, x); if (!p) return null;
+          return { q: `${A} spins a bent coin ${n1} times and gets ${u1} heads. ${B} spins the same coin ${n2} times and gets ${u2} heads.\nUse **all** the results to estimate P(heads) as a percentage, to 1 decimal place.`, calc: true, a, x: p,
+            why: `Heads: ${u1} + ${u2} = ${U}. Spins: ${n1} + ${n2} = ${T}. ${U} ÷ ${T} × 100 = ${cutS(100 * U, T)} This is ${a} to 1 decimal place.` };
+        },
+        'compare-with-a-fair-dice': (r) => {
+          const N = r.int(151, 295), odd = r.chance(0.5), k = r.int(1, 6), s = odd ? r.int(Math.ceil(0.27 * N), Math.floor(0.34 * N)) : Math.round(N / 6) + r.pick([-3, -2, 2, 3]), f2 = fix(s, N, 2), g2 = fix(s, N - s, 2); if (N % 10 === 0 || !awkward(s, N, 2) || f2 === '0.17') return null;
+          const fair = 'It looks fair', bias = 'It may be biased';
+          // a wrong relative frequency in the same sentence, so that the options do not hand over the value
+          const other = g2 !== '0.17' && g2 !== f2 && awkward(s, N - s, 2) ? [['divided-by-the-other-rolls', odd ? `${bias}: ${g2} is far more than 0.17` : `${fair}: ${g2} is close to 0.17`, `This is ${s} ÷ ${N - s}. Divide ${s} by all ${N} rolls.`]] : [];
+          return { q: `A dice is rolled ${N} times. It lands on ${k} a total of ${s} times.\nWork out the relative frequency, to 2 decimal places. What do the results suggest about the dice?`, calc: true, a: odd ? `${bias}: ${f2} is far more than 0.17` : `${fair}: ${f2} is close to 0.17`,
+            x: pick2(r, [['expects-exact-number', `${bias}: it should be exactly 0.17`, `P(${k}) = {1|6}, which is about 0.17, but a fair dice does not give exactly this every time.`], ['two-outcomes-means-half', `${fair}: ${f2} is less than 0.5`, `A dice has 6 equally likely outcomes. Compare with {1|6}, not {1|2}.`],
+              odd ? ['did-not-see-the-difference', `${fair}: ${f2} is close to 0.17`, `A fair dice would give about ${Math.round(N / 6)} in ${N} rolls. ${s} is far more than this.`] : ['any-difference-means-biased', `${bias}: ${f2} is ${+f2 > 0.17 ? 'more' : 'less'} than 0.17`, `A small difference is normal. A fair dice would give about ${Math.round(N / 6)} in ${N} rolls, and ${s} is close to this.`], ...other]),
+            why: `${s} ÷ ${N} = ${cutS(s, N)} This is ${f2} to 2 decimal places. For a fair dice P(${k}) = {1|6}, which is about 0.17. ${odd ? `${f2} is far more than this, and ${N} rolls is a lot.` : `${f2} is close to this.`}` };
+        },
+        'best-estimate': true,
+      },
+      spot: {
+        'divided-by-other-outcome-2dp': (r) => {
+          const t = results(r, 61, 289); if (!t || t.u >= t.w) return null; const { c, T, u, w } = t; if (!awkward(u, T, 2) || !awkward(u, w, 2)) return null; const a = fix(u, T, 2), b = fix(u, w, 2);
+          return { q: `${c.q}. It lands ${c.yes} ${times(u)} and ${c.no} ${times(w)}. Find the relative frequency of ${c.e}, to 2 decimal places.`, calc: true, lines: [maybe(r, 'Relative frequency = times it happened ÷ number of trials'), [`Number of trials = ${w}`], `${u} ÷ ${w} = ${cut(u, w, 4)}`, `Relative frequency = ${b}`], got: b, a,
+            why: `${w} is only the times it landed ${c.no}. The trials are all the ${c.tr}.`, fix: [`Number of trials = ${u} + ${w} = ${T}`, `${u} ÷ ${T} = ${cut(u, T, 4)}`, `Relative frequency = ${a}`] };
+        },
+        'rounded-too-soon': (r) => {
+          const t = results(r, 61, 189); if (!t) return null; const { c, T, u } = t, N = 10 * r.int(31, 95), one = +fix(u, T, 1), g = Math.round(one * N), a = +fix(u * N, T, 0); if (!awkward(u * N, T, 0) || !awkward(u, T, 1) || (u * 1000) % T === 0 || Math.abs(a - g) < 5) return null;
+          return { q: `${c.q} ${T} times. It lands ${c.yes} ${times(u)}. Estimate how many times it will land ${c.yes} in ${N} ${c.tr}. Round only at the end, to the nearest whole number.`, calc: true, lines: [maybe(r, 'Expected number = relative frequency × number of trials'), `${u} ÷ ${T} = ${cut(u, T)}`, [`${cut(u, T)} × ${N} = ${n(one)} × ${N}`], `${n(one)} × ${N} = ${g}`, `Expect about ${g}`], got: `about ${g}`, a: `about ${a}`,
+            why: `${cut(u, T)} was rounded to ${n(one)} too soon. Keep the full number on the display.`, fix: [`${u} ÷ ${T} × ${N} = ${cut(u * N, T, 2)}`, `Expect about ${a}`] };
+        },
+        'percentage-as-tenths': (r) => {
+          const p = r.int(21, 98), N = r.int(121, 489), c = r.pick(COLS); if (p % 10 === 0 || N % 10 === 0 || !awkward(p * N, 1000, 0) || !awkward(p * N, 100, 0)) return null; const P = n(p / 10), a = fix(p * N, 1000, 0), b = fix(p * N, 100, 0);
+          return { q: `The probability that a spinner lands on ${c} is ${P}%. How many times would you expect ${c} in ${N} spins? Give your answer to the nearest whole number.`, calc: true, lines: [maybe(r, 'Expected number = probability × number of spins'), [`${P}% = ${n(p / 100)}`], `${n(p / 100)} × ${N} = ${n((p * N) / 100)}`, `Expect about ${b}`], got: `about ${b}`, a: `about ${a}`,
+            why: `To change a percentage to a decimal, divide by 100, not by 10.`, fix: [`${P}% = ${n(p / 1000)}`, `${n(p / 1000)} × ${N} = ${n((p * N) / 1000)}`, `Expect about ${a}`] };
+        },
+        'averaged-the-two-2dp': (r) => {
+          const t = pair(r); if (!t) return null; const { A, B, n1, n2, u1, u2, U, T } = t, H = u1 * n2 + u2 * n1, D = 2 * n1 * n2; if (!awkward(U, T, 2) || !awkward(H, D, 2)) return null; const a = fix(U, T, 2), b = fix(H, D, 2); if (Math.abs(a - b) < 0.015) return null;
+          return { q: `${A} gets ${u1} heads in ${n1} spins of a bent coin. ${B} gets ${u2} heads in ${n2} spins of the same coin. Use all the results to estimate P(heads), to 2 decimal places.`, calc: true, lines: [`${A}: ${u1} ÷ ${n1} = ${cut(u1, n1)}`, `${B}: ${u2} ÷ ${n2} = ${cut(u2, n2)}`, [`P(heads) is halfway between these: ${b}`]], got: b, a,
+            why: `One pupil did many more spins, so do not go halfway. Put all the results together.`, fix: [`Heads: ${u1} + ${u2} = ${U},  spins: ${n1} + ${n2} = ${T}`, `${U} ÷ ${T} = ${cut(U, T, 4)}`, `P(heads) = ${a}`] };
+        },
+        'display-to-percentage': (r) => {
+          const T = r.int(83, 289), u = Math.round((T * r.int(22, 92)) / 1000), c = r.pick(COLS); if (u < 3 || T % 10 === 0 || !awkward(100 * u, T, 1) || !awkward(1000 * u, T, 1)) return null; const a = pct(u, T), b = pct(10 * u, T);
+          return { q: `A spinner is spun ${T} times. It lands on ${c} ${times(u)}. Find the relative frequency of ${c} as a percentage, to 1 decimal place.`, calc: true, lines: [maybe(r, 'Relative frequency = times it happened ÷ number of trials'), `${u} ÷ ${T} = ${cut(u, T, 5)}`, [`${cut(u, T, 5)} × 100 = ${cut(1000 * u, T, 2)}`], `Relative frequency = ${b}`], got: b, a,
+            why: `The first digit after the decimal point is 0, so this is less than 10%. ${u} is a small part of ${T}.`, fix: [`${cut(u, T, 5)} × 100 = ${cut(100 * u, T)}`, `Relative frequency = ${a}`] };
+        },
+        'rounded-the-percentage-wrongly': (r) => {
+          const t = results(r, 61, 289); if (!t) return null; const { c, T, u } = t; if (!awkward(100 * u, T, 1) || next(100 * u, T, 1) < 3 || (100 * u * 1000) % T === 0) return null; const a = pct(u, T), b = wrongWay(100 * u, T, 1) + '%';
+          return { q: `${c.q} ${T} times. It lands ${c.yes} ${times(u)}. Find the relative frequency of ${c.e} as a percentage, to 1 decimal place.`, calc: true, lines: [maybe(r, `Number of trials: ${T}`), `${u} ÷ ${T} × 100 = ${cut(100 * u, T)}`, [`Relative frequency = ${b} to 1 decimal place`]], got: b, a,
+            why: wayNote(100 * u, T, 1), fix: [`${u} ÷ ${T} × 100 = ${cut(100 * u, T)}`, `Relative frequency = ${a} to 1 decimal place`] };
+        },
+        'expects-exact-number': (r) => {
+          const p = r.int(12, 48), N = r.int(121, 389), c = r.pick(COLS); if (p % 10 === 0 || p === 25 || N % 10 === 0 || !awkward(p * N, 100, 0)) return null; const e = fix(p * N, 100, 0);
+          return { q: `For one spinner, P(${c}) = ${n(p / 100)}. It is spun ${N} times. What can you say about the number of times it will land on ${c}?`, calc: true, lines: [maybe(r, 'Expected number = probability × number of spins'), `${n(p / 100)} × ${N} = ${n((p * N) / 100)}`, `To the nearest whole number this is ${e}`, [`It will land on ${c} exactly ${e} times`]], got: `exactly ${e} times`, a: `about ${e} times`,
+            why: `An expected number is an estimate. The spinner can land on ${c} a few more or a few fewer times.`, fix: [`${n(p / 100)} × ${N} = ${n((p * N) / 100)}`, `Expect it to land on ${c} about ${e} times`] };
+        },
       },
     },
   });

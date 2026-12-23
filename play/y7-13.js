@@ -421,6 +421,53 @@
       d.text('A', A[0], A[1] - 2.2, { size: 8.5 }); d.text('B', B[0] - 2, B[1] + 1.4, { size: 8.5 }); d.text('C', C[0] + 2, C[1] + 1.4, { size: 8.5 }); d.text('D', D[0] - 2.6, D[1] - 1.2, { size: 8.5 }); d.text('E', E[0] + 2.6, E[1] - 1.2, { size: 8.5 });
     } } };
   }
+  /* ---------- calculator-on helpers ---------- */
+  /** calculator display: at most 3 decimal places, cut off with … when the number carries on */
+  const disp = (v) => { const t = Math.floor(v * 1000 + 1e-6) / 1000; return Math.abs(v - t) < 1e-7 ? n(F.round(t, 3)) : t.toFixed(3) + '…'; };
+  /** the end of an explanation: nothing when the number already stops there */
+  const near = (v, p, text) => (Math.abs(v * 10 ** p - Math.round(v * 10 ** p)) < 1e-6 ? '.' : `, which is ${text}.`);
+  /** Quick test question from values: list = [tag, value, feedback, text (if not show(value))]. Picks how many wrong answers are below v first, so its rank varies. */
+  const ask = (r, q, v, show, list, why, more) => {
+    const ok = list.filter((w) => w && w[1] > 0 && show(w[1]) !== show(v)), lo = r.shuffle(ok.filter((w) => w[1] < v)), hi = r.shuffle(ok.filter((w) => w[1] > v));
+    const ways = [0, 1, 2].filter((k) => k <= lo.length && 2 - k <= hi.length); if (!ways.length) return null;
+    const k = r.pick(ways), x = lo.slice(0, k).concat(hi.slice(0, 2 - k)), far = (w) => Math.abs(Math.log(w[1] / v)) > 0.8, close = (a, c) => Math.abs(a - c) < 0.025 * Math.max(a, c);
+    if (x.every(far) || close(x[0][1], v) || close(x[1][1], v) || close(x[0][1], x[1][1]) || Math.abs(x[0][1] + x[1][1] - 2 * v) < 0.02 * v || Math.abs(parseFloat(show(x[0][1])) + parseFloat(show(x[1][1])) - 2 * parseFloat(show(v))) < 1e-9) return null;
+    return Object.assign({ q, a: show(v), calc: true, x: x.map(([t, w, f, s]) => [t, s || show(w), f]), why }, more);
+  };
+  const PLAIN3 = 'The triangles are similar. Equal angles are marked the same. They are not drawn accurately.', DP1 = 'Give your answer to 1 decimal place.';
+  const one = (v) => F.round(v + 1e-9, 1).toFixed(1), cm1 = (v) => one(v) + ' cm', to1 = (v, unit = '') => near(v, 1, one(v) + unit + ' to 1 decimal place');
+  /** a length with one decimal place that is not a whole number */
+  const dec = (r, lo, hi) => { let v; do { v = r.int(Math.round(lo * 10), Math.round(hi * 10)); } while (v % 10 === 0); return v / 10; };
+  /** small triangle a[0] < a[1] < a[2] (decimals), and B = the side of the big triangle that matches a[i]. j = another side, k = scale factor, D = difference, kr = k rounded too soon */
+  const sidesC = (r, i = r.int(0, 2)) => {
+    const a = [dec(r, 3.2, 7.8)]; a.push(dec(r, a[0] * 1.12, a[0] * 1.6)); a.push(dec(r, a[1] * 1.12, a[1] * 1.6)); if (a[2] > 0.92 * (a[0] + a[1]) || a[2] > 14) return null;
+    const B = F.round(a[i] * (1.2 + r.int(0, 160) / 100), 1), k = B / a[i], j = r.pick([0, 1, 2].filter((x) => x !== i)), D = F.round(B - a[i], 1), far = (x) => Math.abs(x / k - 1) > 0.03 && x > 1.05;
+    if (B % 1 === 0 || D % 1 === 0 || a.includes(B) || Math.abs(k - F.round(k, 1)) < 1e-9 || Math.abs(k - 1.4) < 0.1 || a[2] * k > 30) return null;
+    return { a, i, j, B, k, D, kr: [F.round(k, 1), Math.round(k)].find(far) || 0 };
+  };
+  const tooSoon = (t, w) => t.kr && ['scale-factor-rounded-too-soon', w, `This rounds the scale factor to ${n(t.kr)} first. It is ${disp(t.k)}, so round only at the end.`];
+  /** two triangles whose drawn sides are in the right order of size but not in the right ratio: la and lb = labels for the sides a[0], a[1], a[2] of each. flip = the big one faces the other way. null if the drawing would be accurate */
+  const pairC = (r, t, la, lb, flip) => {
+    const s = r.pick([[6, 7.4, 9], [6, 7.8, 8.8], [6, 7, 8.6]]), same8 = (x, y) => Math.abs((t.a[x] / t.a[y]) / (s[x] / s[y]) - 1) < 0.06; if (same8(t.i, t.j)) return null;
+    const u = triSides(s[0], s[1], s[2]), [, W] = bbox(u), k0 = 26 / W, sm = place(u, k0, 9, 24), big = place(u, 1.4 * k0, flip ? 84 : 47.6, 24, flip), L = (l) => [l[2], l[1], l[0]].map((x) => x || ''), say = (l, f) => `${f ? 'right' : 'left'} side ${l[0] || 'not marked'}, ${f ? 'left' : 'right'} side ${l[1] || 'not marked'}, bottom ${l[2] || 'not marked'}`;
+    return { w: 92, h: 29, alt: `Two similar triangles${flip ? '. The big one faces the other way' : ' facing the same way'}. Small triangle: ${say(la)}. Big triangle: ${say(lb, flip)}.`, draw: (d) => { tri(d, sm, L(la), null, null, FILL, [1, 2, 3]); tri(d, big, L(lb), null, null, FILL2, [1, 2, 3]); } };
+  };
+  const only = (...p) => { const l = ['', '', '']; for (const [i, s] of p) l[i] = s; return l; };
+  /** DE parallel to BC inside triangle ABC, with decimal lengths. The drawn sizes do not match the labels, but the longer of AD and DB is drawn longer. */
+  const nestedC = (r) => {
+    const ad = dec(r, 2.8, 7.4), db = dec(r, 2.4, 9.8), DE = dec(r, 3.2, 9.6), ab = F.round(ad + db, 1), k = ab / ad, kd = db > ad ? 2.5 : 1.65;
+    if (Math.abs(ad - db) < 0.5 || Math.abs(k - kd) < 0.2 || k > 3.6 || ab % 1 === 0 || Math.abs(DE - ad) < 0.3 || Math.abs(k - F.round(k, 1)) < 1e-9) return null;
+    const kr = [F.round(k, 1), Math.round(k)].find((x) => Math.abs(x / k - 1) > 0.03 && x > 1.05) || 0;
+    return { ad, db, DE, ab, k, kr, BC: DE * k, diagram: { w: 74, h: 46, alt: `Triangle ABC with D on AB and E on AC. DE is parallel to BC. AD is ${ad} cm, DB is ${db} cm and DE is ${DE} cm.`, draw: (d) => {
+      const A = [35, 5], B = [15, 41], C = [61, 41], at = (p) => [A[0] + (p[0] - A[0]) / kd, A[1] + (p[1] - A[1]) / kd], D = at(B), E = at(C);
+      d.poly([A, B, C], { fill: FILL2, w: 0.45 }); d.poly([A, D, E], { fill: FILL, w: 0.45 });
+      const left = (s, p, q) => d.text(s, (p[0] + q[0]) / 2 - 1.8, (p[1] + q[1]) / 2 - 0.8, { size: 8.5, align: 'right' });
+      left(`${ad} cm`, A, D); left(`${db} cm`, D, B); d.text(`${DE} cm`, (D[0] + E[0]) / 2, D[1] + 2.6, { size: 8.5 });
+      d.text('A', A[0], A[1] - 2.2, { size: 8.5 }); d.text('B', B[0] - 2, B[1] + 1.4, { size: 8.5 }); d.text('C', C[0] + 2, C[1] + 1.4, { size: 8.5 }); d.text('D', D[0] - 2.4, D[1] + 0.4, { size: 8.5 }); d.text('E', E[0] + 2.4, E[1] - 0.8, { size: 8.5 });
+    } } };
+  };
+  const Q3 = (t) => `Two triangles are similar. The small one has sides of ${t.a[Math.min(t.i, t.j)]} cm and ${t.a[Math.max(t.i, t.j)]} cm. The ${t.a[t.i]} cm side matches ${t.B} cm on the big one. Which length matches ${t.a[t.j]} cm, to 1 decimal place?`;
+  const FIX3 = (t) => [`Scale factor = ${t.B} ÷ ${t.a[t.i]} = ${disp(t.k)}`, `${t.a[t.j]} × ${disp(t.k)} = ${disp(t.a[t.j] * t.k)}`, `Answer: ${cm1(t.a[t.j] * t.k)}`];
   play('7.13.03', {
     quick: {
       'find-big-side': (r) => {
@@ -486,6 +533,91 @@
         const t = sides(r); if (!t || t.S % t.p) return null; const w = t.S / t.p, L = r.shuffle([t.p, t.q, t.s]);
         return { q: `Triangle P has sides of ${L[0]} cm, ${L[1]} cm and ${L[2]} cm. Triangle Q is similar to P, and its longest side is ${t.S} cm. Find the side of Q that matches the ${t.q} cm side.`, lines: [[`The ${t.S} cm side matches the ${t.p} cm side`], `Scale factor = ${t.S} ÷ ${t.p} = ${w}`, `${t.q} × ${w} = ${t.q * w}`, `Answer: ${cm(t.q * w)}`], got: cm(t.q * w), a: cm(t.Q),
           why: `${t.S} cm is the **longest** side of Q, so it matches the longest side of P, which is ${t.s} cm.`, fix: [`Scale factor = ${t.S} ÷ ${t.s} = ${n(t.k)}`, `${t.q} × ${n(t.k)} = ${t.Q}`, `Answer: ${cm(t.Q)}`] };
+      },
+    },
+    calc: {
+      quick: {
+        'find-big-side-calc': (r) => {
+          const t = sidesC(r); if (!t) return null; const { a, i, j, B, k, D } = t, v = a[j] * k, pic = pairC(r, t, only([i, cm(a[i])], [j, cm(a[j])]), only([i, cm(B)], [j, 'x'])); if (!pic) return null;
+          return ask(r, `${PLAIN3}\nFind the length x. ${DP1}`, v, cm1, [
+            ['added-difference', a[j] + D, `This adds ${n(D)}, because ${B} is ${n(D)} more than ${a[i]}. Multiply by the scale factor instead.`], ['divided', a[j] / k, 'This divides by the scale factor. The side x is in the big triangle, so multiply.'],
+            ['difference-as-scale-factor', a[j] * D, `This multiplies by ${n(D)}, which is ${B} − ${a[i]}. The scale factor is ${B} ÷ ${a[i]}.`], tooSoon(t, a[j] * t.kr)],
+          `Scale factor = ${B} ÷ ${a[i]} = ${disp(k)}. Then x = ${a[j]} × ${disp(k)} = ${disp(v)}${to1(v)}`, { diagram: pic });
+        },
+        'find-small-side-calc': (r) => {
+          const t = sidesC(r); if (!t) return null; const { a, i, j, B, k, D } = t, S = F.round(a[j] * k, 1), v = S / k, pic = pairC(r, t, only([i, cm(a[i])], [j, 'y']), only([i, cm(B)], [j, cm(S)])); if (!pic || S % 1 === 0 || S === B) return null;
+          return ask(r, `${PLAIN3}\nFind the length y. ${DP1}`, v, cm1, [
+            ['subtracted-difference', S - D, `This takes away ${n(D)}, because ${B} is ${n(D)} more than ${a[i]}. Divide by the scale factor instead.`], ['multiplied', S * k, 'This multiplies by the scale factor. The side y is in the small triangle, so divide.'],
+            ['difference-as-scale-factor', S / D, `This divides by ${n(D)}, which is ${B} − ${a[i]}. The scale factor is ${B} ÷ ${a[i]}.`], tooSoon(t, S / (t.kr || 1))],
+          `Scale factor = ${B} ÷ ${a[i]} = ${disp(k)}. Then y = ${S} ÷ ${disp(k)} = ${disp(v)}${to1(v)}`, { diagram: pic });
+        },
+        'scale-factor-calc': (r) => {
+          const t = sidesC(r); if (!t) return null; const { a, i, j, B, k, D } = t;
+          return ask(r, `Two triangles are similar. The small triangle has sides of ${a[Math.min(i, j)]} cm and ${a[Math.max(i, j)]} cm.\nThe ${a[i]} cm side matches a side of ${B} cm on the big triangle. What is the scale factor from small to big, to 1 decimal place?`, k, one, [
+            ['subtracted', D, `This is ${B} − ${a[i]}. The scale factor is what you **multiply** ${a[i]} by to get ${B}.`], ['upside-down', 1 / k, `This is ${a[i]} ÷ ${B}. It takes you from big to small.`], ['matched-wrong-sides', B / a[j], `This is ${B} ÷ ${a[j]}. The ${B} cm side matches the ${a[i]} cm side.`]],
+          `Scale factor = big ÷ small = ${B} ÷ ${a[i]} = ${disp(k)}${to1(k)}`);
+        },
+        'triangle-inside-a-triangle-calc': (r) => {
+          const t = nestedC(r); if (!t) return null; const { ad, db, ab, DE, k, BC } = t;
+          return ask(r, `Triangles ADE and ABC are similar. They are not drawn accurately.\nFind the length of BC. ${DP1}`, BC, cm1, [
+            db > ad && ['used-db', (DE * db) / ad, `This uses ${db} ÷ ${ad}. DB is not a side of the big triangle. Use AB = ${n(ab)} cm.`], ['added-db', DE + db, `This adds ${db} to ${DE}. Multiply by the scale factor instead.`],
+            ['ab-over-db', (DE * ab) / db, `This uses ${n(ab)} ÷ ${db}, which is AB ÷ DB. Side AB matches side AD.`], tooSoon(t, DE * t.kr),
+            DE * (ad + db / ad) <= 40 && ['missing-brackets', DE * (ad + db / ad), `This keys ${ad} + ${db} ÷ ${ad} without brackets, so only ${db} is divided by ${ad}. Work out AB = ${n(ab)} first.`]],
+          `AB = ${ad} + ${db} = ${n(ab)}. Scale factor = ${n(ab)} ÷ ${ad} = ${disp(k)}, and ${DE} × ${disp(k)} = ${disp(BC)}${to1(BC)}`, { diagram: t.diagram });
+        },
+        'which-calculation': true,
+        'shortest-and-longest-calc': (r) => {
+          const i = r.pick([0, 2]), t = sidesC(r, i); if (!t) return null; const j = 2 - i, { a, B, k, D } = t, L = r.shuffle(a), v = a[j] * k, W = ['shortest', '', 'longest'];
+          return ask(r, `Triangle P has sides of ${L[0]} cm, ${L[1]} cm and ${L[2]} cm.\nTriangle Q is similar to P, and its **${W[i]}** side is ${B} cm. How long is the **${W[j]}** side of Q? ${DP1}`, v, cm1, [
+            ['wrong-side', a[1] * k, `This is ${a[1]} × ${disp(k)}. But ${a[1]} cm is not the ${W[j]} side of P.`], ['matched-wrong-sides', (a[j] * B) / a[1], `This uses ${B} ÷ ${a[1]}. The ${W[i]} side of P is ${a[i]} cm.`],
+            ['added-difference', a[j] + D, `This adds ${n(D)}, because ${B} is ${n(D)} more than ${a[i]}. Multiply by the scale factor instead.`], tooSoon(t, a[j] * t.kr),
+            ['divided', a[j] / k, `This divides ${a[j]} by the scale factor. Triangle Q is the bigger triangle, so multiply.`], D > 1.05 * k && D <= 3 * k && ['difference-as-scale-factor', a[j] * D, `This multiplies by ${n(D)}, which is ${B} − ${a[i]}. The scale factor is ${B} ÷ ${a[i]}.`]].filter((w) => w && (i ? w[1] < 0.98 * B : w[1] > 1.02 * B)), // the longest side of Q must be longer than its shortest side
+          `The ${W[i]} sides match: ${B} ÷ ${a[i]} = ${disp(k)}. Then ${a[j]} × ${disp(k)} = ${disp(v)}${to1(v)}`);
+        },
+        'flipped-triangle': (r) => {
+          const i = r.int(0, 1), t = sidesC(r, i); if (!t) return null; const j = 1 - i, { a, B, k, D } = t, v = a[j] * k; t.j = j; const pic = pairC(r, t, only([i, cm(a[i])], [j, cm(a[j])]), only([i, cm(B)], [j, 'x']), true); if (!pic) return null;
+          return ask(r, `${PLAIN3}\nFind the length x. ${DP1}`, v, cm1, [
+            ['matched-by-position', (a[i] * B) / a[j], `This matches ${B} cm with ${a[j]} cm. The big triangle faces the other way, so use the marked angles to match the sides.`], ['added-difference', a[j] + D, `This adds ${n(D)}, because ${B} is ${n(D)} more than ${a[i]}. Multiply by the scale factor instead.`],
+            ['difference-as-scale-factor', a[j] * D, `This multiplies by ${n(D)}, which is ${B} − ${a[i]}. The scale factor is ${B} ÷ ${a[i]}.`], tooSoon(t, a[j] * t.kr)],
+          `The ${a[i]} cm side matches the ${B} cm side. ${B} ÷ ${a[i]} = ${disp(k)}, and ${a[j]} × ${disp(k)} = ${disp(v)}${to1(v)}`, { diagram: pic });
+        },
+      },
+      spot: {
+        'scale-factor-rounded-too-soon': (r) => {
+          const t = sidesC(r); if (!t) return null; const { a, i, j, B, k } = t, kr = F.round(k, 1), v = a[j] * k, w = a[j] * kr; if (Math.abs(one(v) - one(w)) < 0.15) return null;
+          return { q: Q3(t), calc: true, lines: [maybe(r, `The ${a[i]} cm side matches the ${B} cm side`), [`Scale factor = ${B} ÷ ${a[i]} = ${n(kr)}`], `${a[j]} × ${n(kr)} = ${disp(w)}`, `Answer: ${cm1(w)}`], got: cm1(w), a: cm1(v),
+            why: `${B} ÷ ${a[i]} is ${disp(k)}, not ${n(kr)}. Keep the full number on the calculator and round at the end.`, fix: FIX3(t) };
+        },
+        'added-difference-calc': (r) => {
+          const t = sidesC(r); if (!t) return null; const { a, i, j, B, k, D } = t, v = a[j] * k, w = a[j] + D; if (Math.abs(v - w) < 0.25) return null;
+          return { q: Q3(t), calc: true, lines: [`${B} − ${a[i]} = ${n(D)}`, [`Every side of the big triangle is ${n(D)} cm longer`], `${a[j]} + ${n(D)} = ${n(F.round(w, 1))}`, `Answer: ${cm1(w)}`], got: cm1(w), a: cm1(v),
+            why: 'Similar shapes are made by multiplying, not by adding the same amount.', fix: FIX3(t) };
+        },
+        'scale-factor-upside-down-calc': (r) => {
+          const t = sidesC(r); if (!t) return null; const { a, i, j, B, k } = t, v = a[j] * k, w = a[j] / k;
+          return { q: Q3(t), calc: true, lines: [maybe(r, `The ${a[i]} cm side matches the ${B} cm side`), [`Scale factor from small to big = ${a[i]} ÷ ${B}`], `${a[i]} ÷ ${B} = ${disp(1 / k)}`, `${a[j]} × ${disp(1 / k)} = ${disp(w)}`, `Answer: ${cm1(w)}`], got: cm1(w), a: cm1(v),
+            why: 'This is small ÷ big. The scale factor from small to big is big ÷ small.', fix: FIX3(t) };
+        },
+        'multiplied-for-small-side-calc': (r) => {
+          const t = sidesC(r); if (!t) return null; const { a, i, j, B, k } = t, S = F.round(a[j] * k, 1), v = S / k, w = S * k; if (S % 1 === 0 || S === B) return null;
+          return { q: `Two triangles are similar. A side of ${a[i]} cm on the small one matches ${B} cm on the big one. Another side of the **big** one is ${S} cm. Find the matching side of the small one, to 1 decimal place.`, calc: true, lines: [`Scale factor = ${B} ÷ ${a[i]} = ${disp(k)}`, maybe(r, 'The big triangle has the longer sides'), [`Small side = ${S} × ${disp(k)}`], `${S} × ${disp(k)} = ${disp(w)}`, `Answer: ${cm1(w)}`], got: cm1(w), a: cm1(v),
+            why: 'The small triangle must have shorter sides, so divide by the scale factor.', fix: [`Small side = ${S} ÷ ${disp(k)} = ${disp(v)}`, `Answer: ${cm1(v)}`] };
+        },
+        'used-db-calc': (r) => {
+          const t = nestedC(r); if (!t || t.db < t.ad) return null; const { ad, db, ab, DE, k, BC } = t, w = (DE * db) / ad;
+          return { q: 'Triangles ADE and ABC are similar. Not drawn accurately. Find BC, to 1 decimal place.', calc: true, diagram: t.diagram, lines: [maybe(r, 'BC is a side of the big triangle'), ['Scale factor = DB ÷ AD'], `${db} ÷ ${ad} = ${disp(db / ad)}`, `${DE} × ${disp(db / ad)} = ${disp(w)}`, `BC = ${cm1(w)}`], got: cm1(w), a: cm1(BC),
+            why: 'DB is only part of the side AB. The scale factor is AB ÷ AD.', fix: [`AB = ${ad} + ${db} = ${n(ab)}`, `Scale factor = ${n(ab)} ÷ ${ad} = ${disp(k)}`, `${DE} × ${disp(k)} = ${disp(BC)}`, `BC = ${cm1(BC)}`] };
+        },
+        'cut-off-the-decimal': (r) => {
+          const t = sidesC(r); if (!t) return null; const { a, i, j, B, k } = t, v = a[j] * k, low = Math.floor(v * 10 + 1e-9) / 10, part = v * 10 - Math.floor(v * 10 + 1e-9); if (part < 0.55 || part > 0.97) return null;
+          return { q: Q3(t), calc: true, lines: [maybe(r, `The ${a[i]} cm side matches the ${B} cm side`), `Scale factor = ${B} ÷ ${a[i]} = ${disp(k)}`, `${a[j]} × ${disp(k)} = ${disp(v)}`, [`Answer: ${low.toFixed(1)} cm`]], got: low.toFixed(1) + ' cm', a: cm1(v),
+            why: `The decimal places were cut off. ${disp(v)} is nearer to ${one(v)} than to ${low.toFixed(1)}.`, fix: [`${disp(v)} rounds to ${one(v)}`, `Answer: ${cm1(v)}`] };
+        },
+        'matched-by-position': (r) => {
+          const i = r.int(0, 1), t = sidesC(r, i); if (!t) return null; const j = 1 - i, { a, B, k } = t, v = a[j] * k, k2 = B / a[j], w = a[i] * k2; t.j = j; const pic = pairC(r, t, only([i, cm(a[i])], [j, cm(a[j])]), only([i, cm(B)], [j, 'x']), true); if (!pic || k2 < 1.03) return null;
+          return { q: `${PLAIN3} Find x, to 1 decimal place.`, calc: true, diagram: pic, lines: [[`The ${B} cm side matches the ${a[j]} cm side`], `Scale factor = ${B} ÷ ${a[j]} = ${disp(k2)}`, `${a[i]} × ${disp(k2)} = ${disp(w)}`, `x = ${cm1(w)}`], got: cm1(w), a: cm1(v),
+            why: `The big triangle faces the other way. The marked angles show that ${B} cm matches ${a[i]} cm.`, fix: [`Scale factor = ${B} ÷ ${a[i]} = ${disp(k)}`, `${a[j]} × ${disp(k)} = ${disp(v)}`, `x = ${cm1(v)}`] };
+        },
       },
     },
   });

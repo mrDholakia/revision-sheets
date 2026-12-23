@@ -1,3 +1,4 @@
+/* Unstuck. Copyright (c) 2026 Mr Dholakia. All rights reserved. See LICENSE. */
 /* Fixed list of objective codes used inside sheet codes (a topic is stored as its position here).
    APPEND ONLY: never reorder or remove entries, or old sheet codes will rebuild the wrong topics.
    New objectives go on the end. Room for 512 entries. */

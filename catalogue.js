@@ -1,3 +1,4 @@
+/* Unstuck. Copyright (c) 2026 Mr Dholakia. All rights reserved. See LICENSE. */
 // Generated from criteria.json + lesson file names by build_catalogue.py. Do not edit by hand.
 window.CATALOGUE = [
 {"code": "5.01.01", "unit": "5.01", "unitName": "Place Value", "year": 5, "title": "Reading and writing big numbers", "text": "I can read, write, order and compare numbers to at least 10 000 000 and determine the value of each digit (both in figures and words)"},

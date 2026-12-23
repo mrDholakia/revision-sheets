@@ -65,3 +65,6 @@ Some browsers block downloads from inside an embedded frame, so the page shows a
 compact answers (no repeated question text, two columns), one file with compact answers at the end, or a QR code
 in the sheet's first header. The QR opens `#a=CODE`, which rebuilds the answers on the pupil's phone.
 `lib/qrcode.js` is qrcode-generator 1.4.4 by Kazuhiko Arase (MIT).
+
+## Copyright
+© 2026 Mr Dholakia. All rights reserved. See `LICENSE`. Libraries and fonts by other people keep their own licences.

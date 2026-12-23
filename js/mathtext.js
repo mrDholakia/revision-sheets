@@ -1,3 +1,4 @@
+/* Unstuck. Copyright (c) 2026 Mr Dholakia. All rights reserved. See LICENSE. */
 /* Maths text for jsPDF: superscripts (x^2, x^{10}), stacked fractions ({3|4}, {x^{10}|x^2}), **bold**,
  * column vectors ({#5|−2}), recurring dots over digits ({.3} draws a dot over 3; 0.{.6} = 0.6 recurring;
  * 0.{.1}4{.2} = 0.142 with dots over 1 and 2),

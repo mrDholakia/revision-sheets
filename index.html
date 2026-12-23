@@ -37,7 +37,8 @@
   .tab[data-y="5"][aria-selected=true] { background: var(--y5); } .tab[data-y="6"][aria-selected=true] { background: var(--y6); }
   .tab[data-y="7"][aria-selected=true] { background: var(--y7); } .tab[data-y="8"][aria-selected=true] { background: var(--y8); }
   .search { flex: 1; min-width: 0; }
-  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; padding-bottom: 60px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; padding-bottom: 28px; }
+  .copy { margin: 0; padding-bottom: 28px; color: var(--muted); font-size: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
   input[type=text], input[type=search] { font: inherit; padding: 11px 14px; border: 1px solid #b9c6cb; border-radius: 10px; background: #fff; color: var(--ink); min-width: 0; }
   input:focus-visible, button:focus-visible, summary:focus-visible, .popout:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 2px; }
@@ -171,7 +172,7 @@
     .brand { gap: 12px; } .brand svg { width: 70px; height: 44px; } h1 { font-size: 32px; } .tagline { font-size: 15px; }
     .bar { padding: 8px 0; } .bar .wrap { flex-direction: column; align-items: stretch; gap: 8px; }
     .tabs { display: grid; grid-template-columns: repeat(4, 1fr); } .tab { padding: 10px 4px; }
-    .grid { grid-template-columns: minmax(0, 1fr); padding-bottom: 96px; }
+    .grid { grid-template-columns: minmax(0, 1fr); } .copy { padding-bottom: 92px; }
     aside.card { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 7; max-height: 88dvh; border-radius: 18px 18px 0 0; border: 0; visibility: hidden; transform: translateY(100%); transition: transform .22s ease-out, visibility 0s .22s; }
     .sheet-open aside.card { visibility: visible; transform: none; transition: transform .22s ease-out; }
     .aclose { display: block; }
@@ -326,77 +327,78 @@
       <div class="afoot"><span class="count" id="count"></span><button class="go make" id="make" disabled>Make my PDFs</button><button type="button" class="mix" id="mix" disabled>Mixed quiz</button><small class="count" id="mixHelp"></small></div>
     </aside>
   </div>
+  <footer class="copy">© 2026 Mr Dholakia. All rights reserved.</footer>
 </div>
 <div class="shade" id="shade"></div>
 <div class="mobilebar"><span class="count" id="mcount"></span><button class="go" id="mgo">Your topics</button></div>
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="catalogue.js?v=20261223b"></script>
-<script src="js/engine.js?v=20261223b"></script>
-<script src="js/codebook.js?v=20261223b"></script>
-<script src="js/mathtext.js?v=20261223b"></script>
-<script src="js/pdf.js?v=20261223b"></script>
-<script src="content/y5-01.js?v=20261223b"></script>
-<script src="content/y5-02.js?v=20261223b"></script>
-<script src="content/y5-03.js?v=20261223b"></script>
-<script src="content/y5-04.js?v=20261223b"></script>
-<script src="content/y5-05.js?v=20261223b"></script>
-<script src="content/y5-06.js?v=20261223b"></script>
-<script src="content/y5-07.js?v=20261223b"></script>
-<script src="content/y5-08.js?v=20261223b"></script>
-<script src="content/y5-09.js?v=20261223b"></script>
-<script src="content/y5-10.js?v=20261223b"></script>
-<script src="content/y5-11.js?v=20261223b"></script>
-<script src="content/y5-12.js?v=20261223b"></script>
-<script src="content/y5-13.js?v=20261223b"></script>
-<script src="content/y5-14.js?v=20261223b"></script>
-<script src="content/y5-15.js?v=20261223b"></script>
-<script src="content/y5-16.js?v=20261223b"></script>
-<script src="content/y6-01.js?v=20261223b"></script>
-<script src="content/y6-02.js?v=20261223b"></script>
-<script src="content/y6-03.js?v=20261223b"></script>
-<script src="content/y6-04.js?v=20261223b"></script>
-<script src="content/y6-05.js?v=20261223b"></script>
-<script src="content/y6-06.js?v=20261223b"></script>
-<script src="content/y6-07.js?v=20261223b"></script>
-<script src="content/y6-08.js?v=20261223b"></script>
-<script src="content/y6-09.js?v=20261223b"></script>
-<script src="content/y6-10.js?v=20261223b"></script>
-<script src="content/y6-11.js?v=20261223b"></script>
-<script src="content/y6-12.js?v=20261223b"></script>
-<script src="content/y6-13.js?v=20261223b"></script>
-<script src="content/y7-01.js?v=20261223b"></script>
-<script src="content/y7-02.js?v=20261223b"></script>
-<script src="content/y7-03.js?v=20261223b"></script>
-<script src="content/y7-04.js?v=20261223b"></script>
-<script src="content/y7-05.js?v=20261223b"></script>
-<script src="content/y7-06.js?v=20261223b"></script>
-<script src="content/y7-07.js?v=20261223b"></script>
-<script src="content/y7-08.js?v=20261223b"></script>
-<script src="content/y7-09.js?v=20261223b"></script>
-<script src="content/y7-10.js?v=20261223b"></script>
-<script src="content/y7-11.js?v=20261223b"></script>
-<script src="content/y7-12.js?v=20261223b"></script>
-<script src="content/y7-13.js?v=20261223b"></script>
-<script src="content/y7-14.js?v=20261223b"></script>
-<script src="content/y7-15.js?v=20261223b"></script>
-<script src="content/y7-16.js?v=20261223b"></script>
-<script src="content/y7-17.js?v=20261223b"></script>
-<script src="content/y7-18.js?v=20261223b"></script>
-<script src="content/y7-19.js?v=20261223b"></script>
-<script src="content/y8-01.js?v=20261223b"></script>
-<script src="content/y8-02.js?v=20261223b"></script>
-<script src="content/y8-03.js?v=20261223b"></script>
-<script src="content/y8-04.js?v=20261223b"></script>
-<script src="content/y8-05.js?v=20261223b"></script>
-<script src="content/y8-06.js?v=20261223b"></script>
-<script src="content/y8-07.js?v=20261223b"></script>
-<script src="content/y8-08.js?v=20261223b"></script>
-<script src="links.js?v=20261223b"></script>
-<script src="js/play.js?v=20261223b"></script>
-<script src="js/figure.js?v=20261223b"></script>
-<script src="play/index.js?v=20261223b"></script>
-<script src="js/app.js?v=20261223b"></script>
+<script src="catalogue.js?v=20261223c"></script>
+<script src="js/engine.js?v=20261223c"></script>
+<script src="js/codebook.js?v=20261223c"></script>
+<script src="js/mathtext.js?v=20261223c"></script>
+<script src="js/pdf.js?v=20261223c"></script>
+<script src="content/y5-01.js?v=20261223c"></script>
+<script src="content/y5-02.js?v=20261223c"></script>
+<script src="content/y5-03.js?v=20261223c"></script>
+<script src="content/y5-04.js?v=20261223c"></script>
+<script src="content/y5-05.js?v=20261223c"></script>
+<script src="content/y5-06.js?v=20261223c"></script>
+<script src="content/y5-07.js?v=20261223c"></script>
+<script src="content/y5-08.js?v=20261223c"></script>
+<script src="content/y5-09.js?v=20261223c"></script>
+<script src="content/y5-10.js?v=20261223c"></script>
+<script src="content/y5-11.js?v=20261223c"></script>
+<script src="content/y5-12.js?v=20261223c"></script>
+<script src="content/y5-13.js?v=20261223c"></script>
+<script src="content/y5-14.js?v=20261223c"></script>
+<script src="content/y5-15.js?v=20261223c"></script>
+<script src="content/y5-16.js?v=20261223c"></script>
+<script src="content/y6-01.js?v=20261223c"></script>
+<script src="content/y6-02.js?v=20261223c"></script>
+<script src="content/y6-03.js?v=20261223c"></script>
+<script src="content/y6-04.js?v=20261223c"></script>
+<script src="content/y6-05.js?v=20261223c"></script>
+<script src="content/y6-06.js?v=20261223c"></script>
+<script src="content/y6-07.js?v=20261223c"></script>
+<script src="content/y6-08.js?v=20261223c"></script>
+<script src="content/y6-09.js?v=20261223c"></script>
+<script src="content/y6-10.js?v=20261223c"></script>
+<script src="content/y6-11.js?v=20261223c"></script>
+<script src="content/y6-12.js?v=20261223c"></script>
+<script src="content/y6-13.js?v=20261223c"></script>
+<script src="content/y7-01.js?v=20261223c"></script>
+<script src="content/y7-02.js?v=20261223c"></script>
+<script src="content/y7-03.js?v=20261223c"></script>
+<script src="content/y7-04.js?v=20261223c"></script>
+<script src="content/y7-05.js?v=20261223c"></script>
+<script src="content/y7-06.js?v=20261223c"></script>
+<script src="content/y7-07.js?v=20261223c"></script>
+<script src="content/y7-08.js?v=20261223c"></script>
+<script src="content/y7-09.js?v=20261223c"></script>
+<script src="content/y7-10.js?v=20261223c"></script>
+<script src="content/y7-11.js?v=20261223c"></script>
+<script src="content/y7-12.js?v=20261223c"></script>
+<script src="content/y7-13.js?v=20261223c"></script>
+<script src="content/y7-14.js?v=20261223c"></script>
+<script src="content/y7-15.js?v=20261223c"></script>
+<script src="content/y7-16.js?v=20261223c"></script>
+<script src="content/y7-17.js?v=20261223c"></script>
+<script src="content/y7-18.js?v=20261223c"></script>
+<script src="content/y7-19.js?v=20261223c"></script>
+<script src="content/y8-01.js?v=20261223c"></script>
+<script src="content/y8-02.js?v=20261223c"></script>
+<script src="content/y8-03.js?v=20261223c"></script>
+<script src="content/y8-04.js?v=20261223c"></script>
+<script src="content/y8-05.js?v=20261223c"></script>
+<script src="content/y8-06.js?v=20261223c"></script>
+<script src="content/y8-07.js?v=20261223c"></script>
+<script src="content/y8-08.js?v=20261223c"></script>
+<script src="links.js?v=20261223c"></script>
+<script src="js/play.js?v=20261223c"></script>
+<script src="js/figure.js?v=20261223c"></script>
+<script src="play/index.js?v=20261223c"></script>
+<script src="js/app.js?v=20261223c"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
-/* Quick test and Spot the mistake · Year 7 · Unit 7.14 Ratio and Proportion */
+/* Quick test and Spot the mistake · Year 7 · Unit 7.14 Ratio and Proportion
+   Calculators: 7.14.02, 7.14.05 and 7.14.06 have the calculator switch. Off: friendly numbers, done on paper. On (calc): awkward numbers and rounding. */
 (function () {
   const { play, maybe, fmt: F } = RS;
   const n = F.n, gcd = F.gcd, lcm = F.lcm;
@@ -17,6 +18,29 @@
   /** pence → "45p" or "£1.05" */
   const pm = (p) => (p < 100 ? n(p) + 'p' : F.money(p / 100));
   const isInt = Number.isInteger;
+
+  /* ---------- helpers for the calculator-on games ---------- */
+  const TWO = '\nGive n to 2 decimal places.', PENNY = '\nGive your answer to the nearest penny.';
+  const rd = (v, d) => Math.round(v * 10 ** d + 1e-7) / 10 ** d, fx = (v, d) => rd(v, d).toFixed(d);
+  /** 1 : 6.43 */
+  const oneTo = (v) => `1 : ${fx(v, 2)}`, d1p = (v) => `${fx(v, 1)}p`, gbp = (v) => F.money(rd(v, 2));
+  /** what the calculator shows: all of a short decimal, otherwise three decimal places (more for tiny numbers) and … */
+  const show = (v) => { if (Math.abs(v * 1e5 - Math.round(v * 1e5)) < 1e-6) return n(rd(v, 5)); const d = v < 0.01 ? 5 : v < 0.1 ? 4 : 3; return (Math.floor(v * 10 ** d + 1e-9) / 10 ** d).toFixed(d) + '…'; };
+  /** true when a value needs rounding to d decimal places and is not close to half way */
+  const messy = (v, d) => { const k = v * 10 ** d, f = k - Math.floor(k); return f > 0.03 && f < 0.97 && Math.abs(f - 0.5) > 0.03; };
+  /** a value rounded wrongly at the end: 6.857… cut off to 6.85, or 6.428… rounded up to 6.43 when it is 6.42… */
+  const wrongly = (v, d, f) => { const cut = Math.floor(v * 10 ** d) / 10 ** d, up = rd(v, d) > v; return ['rounded-wrongly', up ? cut : cut + 1 / 10 ** d, up ? `This cuts off the digits at the end. ${show(v)} is nearer to ${f(v)}.` : `This rounds up, but ${show(v)} is nearer to ${f(v)}.`]; };
+  /** two wrong answers from a list of [tag, value, feedback]. First choose if the right answer is the smallest, the middle or the biggest.
+      Never two far-off values (more than lim times too big or too small), two equal ones, two from the same mistake, or two with the right answer half way between.
+      Never a wrongly rounded answer with one that is exactly 1 more: the right answer would share a part with both. f writes a value to d decimal places. */
+  const choose = (r, v, d, f, list, lim = 3) => {
+    const L = r.shuffle(list.filter((o) => o && o[1] > 0 && rd(o[1], d) > 0 && f(o[1]) !== f(v))), far = (o) => o[1] > lim * v || o[1] < v / lim, pairs = [];
+    L.forEach((a, i) => L.slice(i + 1).forEach((b) => { if (f(a[1]) !== f(b[1]) && a[0] !== b[0] && [a[0], b[0]].sort().join() !== 'rounded-wrongly,used-the-total' && !(far(a) && far(b)) && Math.abs(rd(a[1], d) + rd(b[1], d) - 2 * rd(v, d)) > 1e-9) pairs.push([a, b]); }));
+    for (const w of r.shuffle([0, 1, 2])) { const p = pairs.find((x) => x.filter((o) => o[1] < v).length === w); if (p) return p.map(([t, x, note]) => [t, f(x), note]); }
+    return null;
+  };
+  /** a shop price in pence close to x, ending in 5 or 9 */
+  const tag = (r, x) => Math.round(x / 10) * 10 + r.pick([-1, -5, 5]);
 
   /* ---------- 7.14.01 Simplifying ratios ---------- */
   /** small unit, big unit, true factor, the factor pupils often use instead */
@@ -109,6 +133,9 @@
   /** a : b where b ÷ a is a decimal, and a ÷ b also stops */
   const PAIRS = [[2, 5], [4, 10], [5, 8], [4, 25], [8, 20], [10, 25], [8, 50], [16, 40], [20, 32], [20, 50], [10, 16], [20, 25], [4, 5], [8, 10], [25, 40], [16, 20], [8, 25], [40, 50]];
   const D = (a, b) => n(F.round(a / b, 6));
+  /** a map: cm on the map (1 decimal place), km in real life, scale 1 : N */
+  const mapOf = (r) => { const N = r.pick([20000, 25000, 30000, 40000, 50000, 60000, 75000, 80000, 125000, 150000, 250000]), c = r.int(21, 98) / 10, km = F.round((c * N) / 100000, 6); return isInt(c) || !isInt(F.round(km * 100, 4)) || isInt(km) ? null : { N, c, km }; };
+  const hm = (h, m) => `${h} ${h === 1 ? 'hour' : 'hours'} ${m} minutes`;
   play('7.14.02', {
     quick: {
       'one-to-n': (r) => {
@@ -187,6 +214,80 @@
         const [y, x] = r.pick(PAIRS);
         return { q: `Write ${rat(x, y)} in the form n : 1.`, lines: [maybe(r, 'The second part must be 1'), [`Divide both parts by ${x}`], `${y} ÷ ${x} = ${D(y, x)}`, `Answer: ${D(y, x)} : 1`], got: `${D(y, x)} : 1`, a: `${D(x, y)} : 1`,
           why: `The ${y} must become 1, so divide both parts by ${y}, not by ${x}.`, fix: [`${y} ÷ ${y} = 1 and ${x} ÷ ${y} = ${D(x, y)}`, `Answer: ${D(x, y)} : 1`] };
+      },
+    },
+    calc: {
+      quick: {
+        'one-to-n-calc': (r) => {
+          const [a, b] = r.shuffle([r.int(6, 38), r.int(11, 95)]), v = b / a; if (v < 0.25 || Math.abs(v - 1) < 0.1 || !messy(v, 2)) return null;
+          const x = choose(r, v, 2, oneTo, [['divided-wrong-way', a / b, `This is ${a} ÷ ${b}. The second part should be ${b} ÷ ${a}.`], ['used-the-total', (a + b) / a, `This is ${a + b} ÷ ${a}. Divide the second part, ${b}, not the total.`], wrongly(v, 2, (z) => fx(z, 2))]); if (!x) return null;
+          return { calc: true, q: `Write ${rat(a, b)} in the form 1 : n.${TWO}`, a: oneTo(v), x, why: `Divide both parts by ${a}. ${b} ÷ ${a} = ${show(v)}, which is ${fx(v, 2)} to 2 decimal places.` };
+        },
+        'n-to-one-calc': (r) => {
+          const x0 = r.int(12, 98) / 10, y = r.int(12, 98) / 10, v = x0 / y, f = (z) => `${fx(z, 2)} : 1`; if (isInt(x0) || isInt(y) || v < 0.25 || v > 6 || Math.abs(v - 1) < 0.1 || !messy(v, 2)) return null;
+          const x = choose(r, v, 2, f, [['divided-wrong-way', y / x0, `This is ${y} ÷ ${x0}. The first part should be ${x0} ÷ ${y}.`], ['used-the-total', (x0 + y) / y, `This is ${n(F.round(x0 + y, 1))} ÷ ${y}. Divide the first part, ${x0}, not the total.`], wrongly(v, 2, (z) => fx(z, 2))]); if (!x) return null;
+          return { calc: true, q: `Write ${x0} : ${y} in the form **n : 1**.${TWO}`, a: f(v), x, why: `The second part must be 1, so divide both parts by ${y}. ${x0} ÷ ${y} = ${show(v)}, which is ${fx(v, 2)} to 2 decimal places.` };
+        },
+        'different-units-calc': (r) => {
+          const [s, b, f, wf] = r.pick([['cm', 'm', 100, [10, 1000]], ['g', 'kg', 1000, [100]], ['ml', 'litres', 1000, [100]]]), A = f === 100 ? r.int(12, 95) : r.int(13, 95) * 10, B = r.int(12, 68) / 10, T = Math.round(B * f), v = T / A; if (isInt(B) || v < 1.3 || !messy(v, 2)) return null;
+          const x = choose(r, v, 2, oneTo, [f === 100 ? ['units-not-changed', B / A, `This is ${B} ÷ ${A}. Change ${B} ${b} to ${s} first.`] : null, ...wf.map((w) => ['wrong-conversion', (B * w) / A, `The units were changed with ${w}, but 1 ${b === 'litres' ? 'litre' : b} is ${f} ${s}.`]), ['divided-wrong-way', A / T, `This is ${A} ÷ ${T}. The second part should be ${T} ÷ ${A}.`], ['used-the-total', (A + T) / A, `This is ${A + T} ÷ ${A}. Divide the second part, ${T}, not the total.`], wrongly(v, 2, (z) => fx(z, 2))]); if (!x) return null;
+          return { calc: true, q: `Write ${A} ${s} : ${B} ${b} in the form 1 : n.${TWO}`, a: oneTo(v), x, why: `${B} ${b} is ${T} ${s}. Then ${T} ÷ ${A} = ${show(v)}, which is ${fx(v, 2)} to 2 decimal places.` };
+        },
+        'minutes-and-hours-calc': (r) => {
+          const A = r.int(12, 55), h = r.int(1, 3), m = r.int(11, 55), T = 60 * h + m, v = T / A, dec = h + m / 100; if (m === 30 || m === 20 || m === 40 || !messy(v, 2)) return null;
+          const x = choose(r, v, 2, oneTo, [['used-100-minutes', (100 * h + m) / A, `This uses ${100 * h + m} minutes. There are 60 minutes in 1 hour, not 100.`], ['typed-minutes-as-decimal', (dec * 60) / A, `This uses ${n(dec)} hours, but ${hm(h, m)} is not ${n(dec)} hours. It is ${T} minutes.`], ['divided-wrong-way', A / T, `This is ${A} ÷ ${T}. The second part should be ${T} ÷ ${A}.`], wrongly(v, 2, (z) => fx(z, 2))]); if (!x) return null;
+          return { calc: true, q: `Write ${A} minutes : ${hm(h, m)} in the form 1 : n.${TWO}`, a: oneTo(v), x, why: `${hm(h, m)} is ${60 * h} + ${m} = ${T} minutes. Then ${T} ÷ ${A} = ${show(v)}, which is ${fx(v, 2)} to 2 decimal places.` };
+        },
+        'map-scale-calc': (r) => {
+          const t = mapOf(r); if (!t) return null; const { N, c, km } = t, L = Math.round(km * 100000), f = (z) => `1 : ${big(Math.round(z))}`;
+          const x = choose(r, N, 0, f, [['changed-km-to-m', N / 100, `${n(km)} km is ${big(L / 100)} **metres**. Change to centimetres, to match the ${c} cm.`], ['wrong-cm-in-km', N / 10, `This uses 10 000 cm in 1 km. There are 100 cm in 1 m and 1000 m in 1 km, so 1 km is 100 000 cm.`], ['wrong-cm-in-km', N * 10, `This uses ${big(1000000)} cm in 1 km. There are 100 cm in 1 m and 1000 m in 1 km, so 1 km is 100 000 cm.`], ['did-not-divide', L, `This is for ${c} cm. Divide by ${c} to find what 1 cm stands for.`]], 11); if (!x) return null;
+          return { calc: true, q: `On a map, ${c} cm stands for ${n(km)} km.\nWrite the scale in the form 1 : n.`, a: f(N), x, why: `${n(km)} km = ${big(L)} cm. Then ${big(L)} ÷ ${c} = ${big(N)}.` };
+        },
+        'map-distance-calc': (r) => {
+          const t = mapOf(r); if (!t) return null; const { N, c, km } = t, L = Math.round(km * 100000), f = (z) => `${n(F.round(z, 6))} km`;
+          const x = choose(r, km, 6, f, [['divided-by-1000', km * 100, `This divides by 1000, but ${big(L)} is in centimetres. There are 100 000 cm in 1 km.`], ['wrong-cm-in-km', km * 10, 'This uses 10 000 cm in 1 km. There are 100 000 cm in 1 km.'], ['wrong-cm-in-km', km / 10, `This uses ${big(1000000)} cm in 1 km. There are 100 000 cm in 1 km.`], ['distance-for-1-cm', N / 100000, `This is what 1 cm stands for. Multiply it by ${c}.`]], 11); if (!x) return null;
+          return { calc: true, q: `A map has the scale 1 : ${big(N)}.\nTwo villages are ${c} cm apart on the map.\nHow far apart are they in real life?`, a: f(km), x, why: `${c} × ${big(N)} = ${big(L)} cm. There are 100 000 cm in 1 km, so this is ${n(km)} km.` };
+        },
+        'compare-calc': (r) => {
+          const most = r.chance(0.5), J = ['A', 'B', 'C'].map((k) => { const s = r.int(5, 18) * 5, w = Math.round((s * r.dec(5.5, 8, 2)) / 10) * 10; return { k: `Jug ${k}`, s, w, v: w / s }; }), O = J.slice().sort((p, q) => (most ? q.v - p.v : p.v - q.v)), [b] = O;
+          if (new Set(J.map((j) => j.s)).size < 3 || new Set(J.map((j) => j.w)).size < 3 || Math.abs(O[1].v - b.v) < 0.08 || J.some((j) => !messy(j.v, 2))) return null;
+          const top = (key, up) => J.reduce((p, q) => ((up ? q[key] > p[key] : q[key] < p[key]) ? q : p));
+          const why = (j) => (j === top('w', most) ? [most ? 'most-water' : 'least-water', `It has the ${most ? 'most' : 'least'} water, but it has a different amount of squash too.`] : j === top('s', !most) ? [most ? 'least-squash' : 'most-squash', `It has the ${most ? 'least' : 'most'} squash, but it has a different amount of water too.`] : ['wrong-ratio', 'Work out water ÷ squash for every jug.']);
+          return { calc: true, q: `${J.map((j) => `${j.k}: ${j.s} ml squash and ${j.w} ml water`).join('\n')}\nWhich jug has the **${most ? 'most' : 'least'} water for each ml of squash**?`, a: b.k, x: O.slice(1).map((j) => { const [t, note] = why(j); return [t, j.k, `${note} Its ratio of squash to water is ${oneTo(j.v)}.`]; }),
+            why: `Divide water by squash. The ratios to 2 decimal places are ${J.map((j) => `${oneTo(j.v)} for ${j.k}`).join(', ')}. The ${most ? 'biggest' : 'smallest'} n is ${fx(b.v, 2)}.` };
+        },
+      },
+      spot: {
+        'divided-wrong-way-calc': (r) => {
+          const a = r.int(6, 38), b = r.int(11, 95), v = b / a, w = a / b; if (Math.max(v, w) < 1.3 || Math.min(v, w) < 0.1 || !messy(v, 2) || !messy(w, 2)) return null;
+          return { calc: true, q: `Write ${rat(a, b)} in the form 1 : n. Give n to 2 decimal places.`, lines: [maybe(r, 'The first part must be 1'), [`n = ${a} ÷ ${b}`], `n = ${show(w)}`, `Answer: ${oneTo(w)}`], got: oneTo(w), a: oneTo(v),
+            why: `To make the first part 1, divide both parts by ${a}. So n is ${b} ÷ ${a}.`, fix: [`n = ${b} ÷ ${a} = ${show(v)}`, `Answer: ${oneTo(v)}`] };
+        },
+        'rounded-wrongly-calc': (r) => {
+          const a = r.int(6, 38), b = r.int(11, 95), v = b / a, cut = Math.floor(v * 100) / 100; if (v < 0.25 || !messy(v, 2) || rd(v, 2) < v) return null;
+          return { calc: true, q: `Write ${rat(a, b)} in the form 1 : n. Give n to 2 decimal places.`, lines: [`Divide both parts by ${a}`, maybe(r, `${a} ÷ ${a} = 1`), `${b} ÷ ${a} = ${show(v)}`, [`Answer: ${oneTo(cut)}`]], got: oneTo(cut), a: oneTo(v),
+            why: `The third decimal place is ${Math.floor(v * 1000 + 1e-9) % 10}, so round up. Do not just cut off the digits.`, fix: [`${b} ÷ ${a} = ${show(v)}`, `Answer: ${oneTo(v)}`] };
+        },
+        'typed-minutes-as-decimal-calc': (r) => {
+          const A = r.int(12, 55), h = r.int(1, 3), m = r.int(11, 55), T = 60 * h + m, v = T / A, dec = h + m / 100, B = F.round(dec * 60, 2); if (m === 30 || m % 10 === 0 || !messy(v, 2) || !messy(B / A, 2)) return null;
+          return { calc: true, q: `Write ${A} minutes : ${hm(h, m)} in the form 1 : n. Give n to 2 decimal places.`, lines: [maybe(r, 'Change both parts to minutes'), [`${hm(h, m)} = ${n(dec)} hours`], `${n(dec)} × 60 = ${n(B)} minutes`, `${n(B)} ÷ ${A} = ${show(B / A)}`, `Answer: ${oneTo(B / A)}`], got: oneTo(B / A), a: oneTo(v),
+            why: `There are 60 minutes in 1 hour, not 100, so ${m} minutes is not ${n(m / 100)} hours.`, fix: [`${hm(h, m)} = ${60 * h} + ${m} = ${T} minutes`, `${T} ÷ ${A} = ${show(v)}`, `Answer: ${oneTo(v)}`] };
+        },
+        'm-to-cm-calc': (r) => {
+          const t = mapOf(r); if (!t) return null; const { N, c, km } = t, L = Math.round(km * 100000);
+          return { calc: true, q: `On a map, ${c} cm stands for ${n(km)} km. Write the scale in the form 1 : n.`, lines: [`${n(km)} km = ${big(L / 100)} m`, [`${big(L / 100)} m = ${big(L / 10)} cm`], `${big(L / 10)} ÷ ${c} = ${big(N / 10)}`, `Scale: 1 : ${big(N / 10)}`], got: `1 : ${big(N / 10)}`, a: `1 : ${big(N)}`,
+            why: '1 m is 100 cm, so multiply by 100, not by 10.', fix: [`${big(L / 100)} m = ${big(L)} cm`, `${big(L)} ÷ ${c} = ${big(N)}`, `Scale: 1 : ${big(N)}`] };
+        },
+        'cm-to-km-calc': (r) => {
+          const t = mapOf(r); if (!t) return null; const { N, c, km } = t, L = Math.round(km * 100000), bad = n(L / 1000);
+          return { calc: true, q: `A map has the scale 1 : ${big(N)}. Two villages are ${c} cm apart on the map. How far apart are they in real life, in km?`, lines: [maybe(r, `1 cm stands for ${big(N)} cm`), `${c} × ${big(N)} = ${big(L)} cm`, [`${big(L)} cm = ${bad} km`], `Answer: ${bad} km`], got: `${bad} km`, a: `${n(km)} km`,
+            why: `There are 1000 m in 1 km, but ${big(L)} is in centimetres. There are 100 000 cm in 1 km.`, fix: [`${big(L)} cm = ${big(L / 100)} m`, `${big(L / 100)} m = ${n(km)} km`, `Answer: ${n(km)} km`] };
+        },
+        'rounded-too-soon-calc': (r) => {
+          const J = ['A', 'B'].map((k) => { const s = r.int(5, 18) * 5, w = Math.round((s * r.dec(5, 9, 2)) / 10) * 10; return { k: `Jug ${k}`, s, w, v: w / s }; }), [A, B] = J, R = Math.round(A.v); if (A.s === B.s || Math.round(B.v) !== R || Math.abs(A.v - B.v) < 0.12 || !messy(A.v, 2) || !messy(B.v, 2)) return null; const b = A.v > B.v ? A : B;
+          return { calc: true, q: `${J.map((j) => `${j.k}: ${j.s} ml squash and ${j.w} ml water.`).join('\n')}\nWhich jug has more water for each ml of squash?`, lines: [...J.map((j) => `${j.k}: ${j.w} ÷ ${j.s} = ${show(j.v)}`), [`Both ratios are equal to 1 : ${R}`], 'Answer: they are the same'], got: 'the same', a: b.k,
+            why: `${show(A.v)} and ${show(B.v)} are different. Rounding to a whole number hides the difference.`, fix: [`${J.map((j) => `${j.k} is ${oneTo(j.v)}`).join(' and ')}`, `${show(b.v)} is bigger, so the answer is ${b.k}`] };
+        },
       },
     },
   });
@@ -345,6 +446,17 @@
   const EGGS = [[4, 2, 6], [4, 2, 10], [6, 4, 9], [6, 2, 9], [6, 3, 8], [6, 3, 10], [6, 4, 15], [8, 4, 10], [8, 4, 12], [8, 6, 12], [8, 2, 12], [4, 3, 12], [10, 4, 15], [10, 6, 15], [4, 6, 10], [6, 4, 3], [8, 6, 4], [12, 8, 9]];
   const rateOf = (r) => { const [rate, step] = r.pick([[1.25, 20], [1.2, 30]]); return [rate, step * r.int(1, 8)]; };
   const ITEM = ['pens', 'rulers', 'cakes', 'pencils', 'notebooks'];
+  /** things sold one at a time, and foods sold by weight with their price in pence per gram */
+  const THINGS2 = ['tickets', 'plants', 'mugs', 'candles'], WEIGHED = [['cheese', 0.6, 1.4], ['ham', 0.9, 1.9], ['sweets', 0.6, 1.4], ['dried fruit', 0.6, 1.6]];
+  /** g0 grams cost p pence; how much for g1 grams? u = pence for 1 g, R = u rounded to a whole penny */
+  const weighed = (r) => { const [w, lo, hi] = r.pick(WEIGHED), g0 = r.int(13, 48) * 10, g1 = r.int(130, 720), p = tag(r, g0 * r.dec(lo, hi, 3)), u = p / g0, R = Math.round(u); return g0 % 100 === 0 || Math.abs(g1 - g0) < 40 || Math.abs(u - R) < 0.08 || R < 1 || !messy(u * g1, 0) ? null : { w, g0, g1, p, u, R, v: (u * g1) / 100 }; };
+  const RECIPE = [['flour', 'g', 45, 90], ['rice', 'g', 60, 90], ['pasta', 'g', 75, 110], ['milk', 'ml', 60, 140]];
+  /** a recipe for p0 people that uses T, wanted for p1 people */
+  const recipeOf = (r) => { const [w, un, lo, hi] = r.pick(RECIPE), p0 = r.pick([4, 6, 7, 8, 9, 12]), p1 = r.not(3, 23, [p0]), T = Math.round((p0 * r.int(lo, hi)) / 5) * 5, u = T / p0; return Math.abs(p1 - p0) < 2 || p1 % p0 === 0 || p0 % p1 === 0 || isInt(u) || !messy(u * p1, 0) ? null : { w, un, p0, p1, T, u, v: u * p1 }; };
+  const nearest = (un) => `to the nearest ${un === 'g' ? 'gram' : 'ml'}`;
+  const FX = (r) => r.pick([['euros', r.pick([1.13, 1.14, 1.16, 1.17, 1.18, 1.19])], ['US dollars', r.pick([1.24, 1.26, 1.27, 1.28, 1.32, 1.34])]]);
+  /** flour: T grams for p0 people, H grams in the cupboard */
+  const cupboard = (r) => { const p0 = r.pick([4, 6, 8, 9, 12]), T = Math.round((p0 * r.int(35, 95)) / 5) * 5, H = r.pick([1.2, 1.25, 1.4, 1.5, 1.6, 1.75, 1.8, 2.2, 2.4, 2.5]) * 1000, u = T / p0, q = H / u; return isInt(u) || !messy(u, 3) && !isInt(u * 1000) || q % 1 < 0.2 || q % 1 > 0.95 ? null : { p0, T, H, u, q, most: Math.floor(q) }; };
   play('7.14.05', {
     quick: {
       'cost': (r) => {
@@ -421,6 +533,69 @@
           why: `${most + 1} people need ${most + 1} × ${f} = ${(most + 1) * f} g, but there is only ${H} g. Round down here.`, fix: [`${most} × ${f} = ${most * f}, which is less than ${H}`, `So there is enough for ${most} people`] };
       },
     },
+    calc: {
+      quick: {
+        'cost-calc': (r) => {
+          const k = r.int(3, 14), m = r.not(3, 16, [k]), u = r.int(215, 985), T = (k * u) / 100, v = (m * u) / 100, d = Math.abs(m - k), it = r.pick(THINGS2); if (d < 2 || (m * u) % 100 === 0 || u % 100 === 0) return null;
+          const x = choose(r, v, 2, gbp, [['numbers-swapped', (T / m) * k, `This is ${gbp(T)} ÷ ${m} × ${k}. The ${gbp(T)} is for ${k}, so divide by ${k} first.`], ['added-the-difference', m > k ? T + d : T - d, `This ${m > k ? 'adds' : 'takes off'} £${d} for ${d} ${m > k ? 'more' : 'fewer'}, but each one does not cost £1.`], m > k ? ['added-both-amounts', T + v, `This is the cost of ${k + m}. The ${m} already include the first ${k}.`] : ['stopped-at-one', u / 100, `This is the cost of only 1. Multiply it by ${m}.`],
+            (m * u) % 10 === 0 ? ['read-the-display-wrong', Math.floor(v) + (v - Math.floor(v)) / 10, `The display shows ${n(v)}. That means ${gbp(v)}, because the 1st decimal place is tens of pence.`] : null]); if (!x) return null;
+          return { calc: true, q: `${k} ${it} cost ${gbp(T)}.\nHow much do ${m} ${it} cost?`, a: gbp(v), x, why: `1 costs ${gbp(T)} ÷ ${k} = ${gbp(u / 100)}. Then ${m} × ${gbp(u / 100)} = ${gbp(v)}.` };
+        },
+        'cost-by-weight-calc': (r) => {
+          const t = weighed(r); if (!t) return null; const { w, g0, g1, p, u, R, v } = t, P = gbp(p / 100), d = Math.abs(g1 - g0), up = g1 > g0;
+          const x = choose(r, v, 2, gbp, [['rounded-too-soon', (R * g1) / 100, `This rounds the price of 1 g to £0.0${R}. The display shows ${show(u / 100)}, so keep the full number and round only at the end.`], ['numbers-swapped', ((p / g1) * g0) / 100, `This is ${P} ÷ ${g1} × ${g0}. The ${P} is for ${g0} g, so divide by ${g0} first.`], ['added-the-difference', (p + g1 - g0) / 100, `This ${up ? 'adds' : 'takes off'} ${pm(d)} for ${d} g ${up ? 'more' : 'less'}, but 1 g does not cost 1p.`]]); if (!x) return null;
+          return { calc: true, q: `${g0} g of ${w} costs ${P}.\nHow much does ${g1} g cost?${PENNY}`, a: gbp(v), x, why: `1 g costs ${P} ÷ ${g0} = £${show(u / 100)} and the full number × ${g1} = ${show(v)}, which is ${gbp(v)} to the nearest penny.` };
+        },
+        'recipe-calc': (r) => {
+          const t = recipeOf(r); if (!t) return null; const { w, un, p0, p1, T, u, v } = t, up = p1 > p0, d = Math.abs(p1 - p0), c = Math.ceil(p1 / p0), f = (z) => `${big(rd(z, 0))} ${un}`;
+          const x = choose(r, v, 0, f, [['rounded-too-soon', Math.round(u) * p1, `This rounds the amount for 1 person to ${Math.round(u)} ${un}. The display shows ${show(u)}, so round only at the end.`], ['numbers-swapped', (T / p1) * p0, `This is ${T} ÷ ${p1} × ${p0}. The recipe is for ${p0} people, so divide by ${p0} first.`], ['added-the-difference', up ? T + d : T - d, `This ${up ? 'adds' : 'takes off'} ${d} ${un} for ${d} ${up ? 'more' : 'fewer'} people. Multiply or divide instead.`], up ? ['whole-recipes', c * T, `This makes the recipe ${c} times. That is enough for ${c * p0} people, not ${p1}.`] : null]); if (!x) return null;
+          return { calc: true, q: `A recipe for ${p0} people uses ${T} ${un} of ${w}.\nHow much ${w} is needed for ${p1} people?\nGive your answer ${nearest(un)}.`, a: f(v), x, why: `${T} ÷ ${p0} × ${p1} = ${show(v)}, which is ${f(v)} ${nearest(un)}.` };
+        },
+        'pounds-to-euros-calc': (r) => {
+          const [cur, rate] = FX(r), P = r.int(1200, 28900) / 100, v = P * rate, R = rd(rate, 1), f = (z) => `${fx(z, 2)} ${cur}`; if (isInt(P * 10) || !messy(v, 2)) return null;
+          const x = choose(r, v, 2, f, [['divided-by-rate', P / rate, `This divides by the rate. Each pound is worth more than 1 ${cur === 'euros' ? 'euro' : 'US dollar'}, so multiply.`], ['rounded-the-rate', P * R, `This rounds the rate to ${R}. Use all of ${rate}.`], ['added-rate', P + rate, 'This adds the rate once. Multiply, because every pound changes.'], wrongly(v, 2, (z) => fx(z, 2))]); if (!x) return null;
+          return { calc: true, q: `£1 = ${rate} ${cur}.\nChange ${gbp(P)} into ${cur}.\nGive your answer to 2 decimal places.`, a: f(v), x, why: `Every pound gives ${rate} ${cur}. ${fx(P, 2)} × ${rate} = ${show(v)}, which is ${fx(v, 2)} to 2 decimal places.` };
+        },
+        'euros-to-pounds-calc': (r) => {
+          const [cur, rate] = FX(r), E = r.int(23, 480), v = E / rate, R = rd(rate, 1); if (!messy(v, 2)) return null;
+          const x = choose(r, v, 2, gbp, [['multiplied-by-rate', E * rate, `This multiplies by the rate. That changes pounds into ${cur}.`], ['rounded-the-rate', E / R, `This rounds the rate to ${R}. Use all of ${rate}.`], ['subtracted-rate', E - rate, 'This takes the rate away once. Divide to change the whole amount.'], wrongly(v, 2, gbp)]); if (!x) return null;
+          return { calc: true, q: `£1 = ${rate} ${cur}.\nChange ${E} ${cur} into pounds.${PENNY}`, a: gbp(v), x, why: `Divide by the rate to change back to pounds: ${E} ÷ ${rate} = ${show(v)}, which is ${gbp(v)} to the nearest penny.` };
+        },
+        'greatest-number-calc': (r) => {
+          const t = cupboard(r); if (!t) return null; const { p0, T, H, u, q, most } = t, k = Math.floor(H / T), nm = r.name(), f = (z) => `${z} people`; if (k < 2) return null;
+          const x = choose(r, most, 0, f, [['rounded-up', most + 1, `${H} ÷ ${show(u)} is ${show(q)}, so there is not enough for ${most + 1} people. Round down.`], ['whole-recipes', k * p0, `This makes the whole recipe ${k} times. There is enough flour left for more people.`], ['counted-recipes', k, `This is how many times the whole recipe fits. Each recipe feeds ${p0} people.`], ['rounded-up-recipes', (k + 1) * p0, `This makes the whole recipe ${k + 1} times. That needs ${big((k + 1) * T)} g, which is more than ${H} g.`]]); if (!x) return null;
+          return { calc: true, q: `A recipe for ${p0} people uses ${T} g of flour. ${nm} has ${n(H / 1000)} kg of flour.\nWhat is the **greatest** number of people the recipe can be made for?`, a: f(most), x, why: `1 person needs ${T} ÷ ${p0} = ${show(u)} g. ${n(H / 1000)} kg is ${H} g, and ${H} ÷ ${show(u)} = ${show(q)}, so round down to ${most}.` };
+        },
+        'which-calculation': true,
+      },
+      spot: {
+        'multiplied-by-rate-calc': (r) => {
+          const [cur, rate] = FX(r), E = r.int(23, 480), v = E / rate, b = E * rate; if (!messy(v, 2) || isInt(F.round(b * 10, 4))) return null;
+          return { calc: true, q: `£1 = ${rate} ${cur}. Change ${E} ${cur} into pounds, to the nearest penny.`, lines: [maybe(r, `Each pound is worth ${rate} ${cur}`), [`Number of pounds = ${E} × ${rate}`], `${E} × ${rate} = ${n(F.round(b, 2))}`, `Answer: ${gbp(b)}`], got: gbp(b), a: gbp(v),
+            why: `Multiplying changes pounds into ${cur}. To go back to pounds, divide by ${rate}.`, fix: [`${E} ÷ ${rate} = ${show(v)}`, `Answer: ${gbp(v)}`] };
+        },
+        'rounded-too-soon-calc': (r) => {
+          const t = weighed(r); if (!t) return null; const { w, g0, g1, p, u, R, v } = t, P = gbp(p / 100), b = gbp((R * g1) / 100);
+          return { calc: true, q: `${g0} g of ${w} costs ${P}. How much does ${g1} g cost, to the nearest penny?`, lines: [maybe(r, 'Find the cost of 1 g first'), [`1 g costs ${P} ÷ ${g0} = £0.0${R}`], `${g1} × £0.0${R} = ${b}`, `Answer: ${b}`], got: b, a: gbp(v),
+            why: `The display shows ${show(u / 100)}, so this was rounded too soon. Keep the full number and round only at the end.`, fix: [`1 g costs ${P} ÷ ${g0} = £${show(u / 100)}`, `${P} ÷ ${g0} × ${g1} = ${show(v)}`, `Answer: ${gbp(v)}`] };
+        },
+        'read-the-display-wrong-calc': (r) => {
+          const k = r.int(3, 14), m = r.not(3, 16, [k]), u = r.int(215, 985), c = m * u, v = c / 100, it = r.pick(THINGS2); if (c % 10 || c % 100 === 0 || u % 10 === 0) return null; const b = `£${Math.floor(v)}.0${(c / 10) % 10}`;
+          return { calc: true, q: `${k} ${it} cost ${gbp((k * u) / 100)}. How much do ${m} ${it} cost?`, lines: [`1 costs ${gbp((k * u) / 100)} ÷ ${k} = ${gbp(u / 100)}`, maybe(r, `Multiply by ${m} to find the cost of ${m}`), `${m} × ${n(u / 100)} = ${n(v)}`, [`Answer: ${b}`]], got: b, a: gbp(v),
+            why: `The 1st decimal place is tens of pence. ${n(v)} means ${Math.floor(v)} pounds and ${((c / 10) % 10) * 10} pence.`, fix: [`${m} × ${n(u / 100)} = ${n(v)}`, `Answer: ${gbp(v)}`] };
+        },
+        'divided-by-new-number-calc': (r) => {
+          const t = recipeOf(r); if (!t) return null; const { w, un, p0, p1, T, v } = t, b = (T / p1) * p0; if (!messy(b, 0) || !messy(T / p1, 2)) return null;
+          return { calc: true, q: `A recipe for ${p0} people uses ${T} ${un} of ${w}. How much ${w} is needed for ${p1} people, ${nearest(un)}?`, lines: [[`1 person needs ${T} ÷ ${p1} = ${show(T / p1)} ${un}`], `${show(T / p1)} × ${p0} = ${show(b)}`, `Answer: ${big(rd(b, 0))} ${un}`], got: `${big(rd(b, 0))} ${un}`, a: `${big(rd(v, 0))} ${un}`,
+            why: `${T} ${un} is for ${p0} people, so divide by ${p0}. Also, ${p1 > p0 ? 'more people need more' : 'fewer people need less'} ${w}.`, fix: [`1 person needs ${T} ÷ ${p0} = ${show(T / p0)} ${un}`, `${T} ÷ ${p0} × ${p1} = ${show(v)}`, `Answer: ${big(rd(v, 0))} ${un}`] };
+        },
+        'rounded-up-calc': (r) => {
+          const t = cupboard(r); if (!t || t.q - t.most < 0.5) return null; const { p0, T, H, u, q, most } = t, nm = r.name();
+          return { calc: true, q: `A recipe for ${p0} people uses ${T} g of flour. ${nm} has ${n(H / 1000)} kg of flour. What is the greatest number of people it can be made for?`, lines: [`1 person needs ${T} ÷ ${p0} = ${show(u)} g`, maybe(r, `${n(H / 1000)} kg = ${H} g`), `${H} ÷ ${show(u)} = ${show(q)}`, [`So there is enough flour for ${most + 1} people`]], got: `${most + 1} people`, a: `${most} people`,
+            why: `There is not enough flour for ${most + 1} whole portions. Round down here.`, fix: [`${H} ÷ ${show(u)} = ${show(q)}`, `So there is enough flour for ${most} people`] };
+        },
+      },
+    },
   });
 
   /* ---------- 7.14.06 Best buys ---------- */
@@ -434,6 +609,25 @@
     : x === t.o[0] ? ['lowest-price', name(x), `It costs the least money, but you get less. This one costs ${pm(x.v)} ${unit}.`] : ['wrong-unit-price', name(x), `This one costs ${pm(x.v)} ${unit}, which is not the lowest. Check the price ${unit === 'each' ? 'of one' : unit} for every pack.`]));
   const wt = (s) => (s >= 10 ? n(s / 10) + ' kg' : s * 100 + ' g'); // s in hundreds of grams
   const FOOD = ['cereal', 'pasta', 'rice', 'flour'];
+  /** foods and things with a sensible price in pence, per 100 g or each */
+  const SHOP = [['pasta', 15, 32], ['rice', 18, 40], ['cereal', 32, 75], ['biscuits', 40, 95], ['cheese', 80, 135], ['coffee', 120, 240]], BULK = [['pasta', 15, 32], ['rice', 18, 40], ['flour', 10, 22], ['cereal', 32, 60], ['cat food', 25, 60]];
+  const EACH = [['batteries', 45, 95, [4, 6, 8, 9, 12, 16]], ['tea bags', 2.5, 6, [40, 60, 80, 120, 160, 240]], ['pencils', 18, 45, [6, 8, 9, 12, 15, 24]], ['washing tablets', 17, 35, [12, 18, 26, 34, 45, 60]]];
+  const gr = (g) => (g >= 1000 ? `${n(g / 1000)} kg` : `${g} g`), lots = (g) => n(g / 100);
+  /** packs with sizes S and a price near lo to hi pence for each unit of per. v = the true unit price. null if a bigger pack costs less, if two unit prices are too close,
+      or if the best is not clearly the best: at least 4% lower, and still lower when a pupil rounds unit prices of 10p or more to the nearest penny */
+  const shelf = (r, S, lo, hi, per) => {
+    const base = r.dec(lo, hi, 2), o = S.map((s) => { const p = tag(r, (s / per) * base * r.dec(0.88, 1.12, 3)); return { s, p, v: (p * per) / s }; }), V = o.map((x) => x.v).sort((a, b) => a - b);
+    if (o.some((x, i) => x.p < 60 || !messy(x.v, 1) || (i && x.p <= o[i - 1].p + 20)) || V.some((v, i) => i && (v / V[i - 1] < 1.015 || rd(v, 1) - rd(V[i - 1], 1) < 0.15)) || V[V.length - 1] > 1.3 * V[0] || V[1] < 1.04 * V[0] || (V[0] >= 10 && Math.round(V[1]) === Math.round(V[0]))) return null;
+    return { o, best: o.find((x) => x.v === V[0]) };
+  };
+  const others = (t, name, unit) => t.o.filter((x) => x !== t.best).map((x) => (x === t.o[2] ? ['biggest-pack', name(x), `The biggest pack is not always the best value. This one costs ${d1p(x.v)} ${unit}.`]
+    : x === t.o[0] ? ['lowest-price', name(x), `It costs the least money, but you get less. This one costs ${d1p(x.v)} ${unit}.`] : ['wrong-unit-price', name(x), `This one costs ${d1p(x.v)} ${unit}, which is not the lowest. Work out the price ${unit === 'each' ? 'of one' : unit} for every pack.`]));
+  const odd100 = (r, lo, hi) => { let g; do { g = r.int(lo, hi) * 10; } while (g % 100 === 0); return g; };
+  /** two packs of the same food, small and big */
+  const twoPacks = (r, kg) => { const [w, lo, hi] = r.pick(kg ? BULK : SHOP), S = [odd100(r, 17, 48), kg ? r.pick([1050, 1150, 1200, 1250, 1350, 1400, 1600, 1750, 1800, 2250, 2400]) : odd100(r, 52, 95)], t = shelf(r, S, lo, hi, 100); return t && { w, A: t.o[0], B: t.o[1], best: t.best, bad: t.o.find((x) => x !== t.best) }; };
+  const per100 = (x) => `${gr(x.s)}: ${x.p} ÷ ${lots(x.s)} = ${show(x.v)}`; // price in pence ÷ lots of 100 g
+  const CARE = [['shampoo', 55, 130, [250, 300, 350, 400]], ['hand soap', 40, 90, [225, 240, 250, 350]], ['orange juice', 18, 40, [330, 750, 850, 900]]];
+  const FREE = [[2, 3], [2, 3], [3, 4]];
   play('7.14.06', {
     quick: {
       'packs-of-items': (r) => {
@@ -504,6 +698,72 @@
         const u = r.int(5, 15) * 6, o = (2 * u) / 3, v = o + r.int(1, u - o - 1), item = r.pick(['pens', 'yoghurts', 'cookies', 'badges']);
         return { q: `Shop A: ${item} are ${u}p each. Buy 2, get 1 free.\nShop B: ${item} are ${v}p each.\nWhich shop is better value for 3 ${item}?`, lines: r.shuffle([[`Shop A: 3 × ${u}p = ${pm(3 * u)}`], `Shop B: 3 × ${v}p = ${pm(3 * v)}`]).concat(`Shop B is better value`), got: 'Shop B', a: 'Shop A',
           why: `One is free in Shop A, so you pay for only 2.`, fix: [`Shop A: 2 × ${u}p = ${pm(2 * u)}`, `Shop A is better value`] };
+      },
+    },
+    calc: {
+      quick: {
+        'price-per-100g-calc': (r) => {
+          const [w, lo, hi] = r.pick(SHOP), g = odd100(r, 17, 85), p = tag(r, (g / 100) * r.dec(lo, hi, 1)), v = (100 * p) / g, k = Math.round(g / 100), P = gbp(p / 100); if (p < 100 || !messy(v, 1)) return null;
+          const x = choose(r, v, 1, d1p, [['rounded-the-amount', p / k, `This divides by ${k}, but ${g} g is ${lots(g)} lots of 100 g. Divide by ${lots(g)}.`], ['divided-wrong-way', g / (p / 100), `This is ${g} ÷ ${fx(p / 100, 2)}, which is amount ÷ price. Find price ÷ amount.`], ['pounds-as-pence', v / 100, `${P} ÷ ${lots(g)} = ${show(v / 100)} is in **pounds**. Multiply by 100 to change it to pence.`], wrongly(v, 1, d1p)]); if (!x) return null;
+          return { calc: true, q: `${g} g of ${w} costs ${P}.\nWhat is the price per 100 g?\nGive your answer in pence, to 1 decimal place.`, a: d1p(v), x, why: `${g} g is ${lots(g)} lots of 100 g. ${p}p ÷ ${lots(g)} = ${show(v)}, which is ${d1p(v)} to 1 decimal place.` };
+        },
+        'kilograms-calc': (r) => {
+          const [w, lo, hi] = r.pick(BULK), g = r.int(11, 28) * 100 + 50, p = tag(r, (g / 100) * r.dec(lo, hi, 1)), v = (100 * p) / g, k = Math.floor(g / 100), P = gbp(p / 100), kg = n(g / 1000); if (!messy(v, 1)) return null;
+          const lot = (j) => ['rounded-the-amount', p / j, `This divides by ${j}, but ${kg} kg is ${lots(g)} lots of 100 g. Divide by ${lots(g)}.`];
+          const x = choose(r, v, 1, d1p, [lot(k), lot(k + 1), ['price-per-kg', v * 10, `This divides by ${kg}, so it is the price of 1 kg. There are 10 lots of 100 g in 1 kg.`], ['pounds-as-pence', v / 100, `${P} ÷ ${lots(g)} = ${show(v / 100)} is in **pounds**. Multiply by 100 to change it to pence.`], wrongly(v, 1, d1p)]); if (!x) return null;
+          return { calc: true, q: `${kg} kg of ${w} costs ${P}.\nWhat is the price per 100 g?\nGive your answer in pence, to 1 decimal place.`, a: d1p(v), x, why: `${kg} kg is ${g} g, which is ${lots(g)} lots of 100 g. ${p}p ÷ ${lots(g)} = ${show(v)}, which is ${d1p(v)} to 1 decimal place.` };
+        },
+        'packs-of-items-calc': (r) => {
+          const [w, lo, hi, S] = r.pick(EACH), t = shelf(r, r.shuffle(S).slice(0, 3).sort((a, b) => a - b), lo, hi, 1), want = r.int(0, 2); if (!t || t.best !== t.o[want]) return null; const name = (x) => `${x.s} for ${pm(x.p)}`;
+          return { calc: true, q: `A shop sells ${w} in three packs.\nWhich pack is the best value?`, a: name(t.best), x: others(t, name, 'each'), why: `The price of one, to 1 decimal place, is ${t.o.map((x) => `${d1p(x.v)} in the pack of ${x.s}`).join(', ')}. The lowest is best.` };
+        },
+        'packs-by-weight-calc': (r) => {
+          const [w, lo, hi] = r.pick(BULK), S = [odd100(r, 25, 48), odd100(r, 52, 95), r.pick([1050, 1150, 1200, 1250, 1350, 1400, 1600, 1750, 1800, 2250, 2400])], t = shelf(r, S, lo, hi, 100), want = r.int(0, 2); if (!t || t.best !== t.o[want]) return null; const name = (x) => `${gr(x.s)} for ${pm(x.p)}`;
+          return { calc: true, q: `A shop sells three packs of ${w}.\nWhich pack is the best value?`, a: name(t.best), x: others(t, name, 'per 100 g'), why: `The price per 100 g, to 1 decimal place, is ${t.o.map((x) => `${d1p(x.v)} in the ${gr(x.s)} pack`).join(', ')}. The lowest is best.` };
+        },
+        'offer-calc': (r) => {
+          const [w, lo, hi, S] = r.pick(CARE), ml = r.pick(S), [b, c] = r.pick(FREE), p = tag(r, (ml / 100) * r.dec(lo, hi, 1)), v = (100 * b * p) / (c * ml), P = gbp(p / 100); if (p < 100 || !messy(v, 1)) return null;
+          const x = choose(r, v, 1, d1p, [['ignored-the-offer', (100 * p) / ml, `This is the price per 100 ml without the offer. You pay for ${b} but you get ${c}.`], ['paid-for-one', (100 * p) / (c * ml), `This uses the price of 1 bottle, but you pay for ${b}.`], wrongly(v, 1, d1p)]); if (!x) return null;
+          return { calc: true, q: `${String(ml)[0] === '8' ? 'An' : 'A'} ${ml} ml bottle of ${w} costs ${P}.\nOffer: ${c} bottles for the price of ${b}.\nWith the offer, what is the price per 100 ml?\nGive your answer in pence, to 1 decimal place.`, a: d1p(v), x, why: `You pay ${b} × ${P} = ${gbp((b * p) / 100)} and you get ${c} × ${ml} = ${c * ml} ml. ${b * p}p ÷ ${lots(c * ml)} = ${show(v)}, which is ${d1p(v)} to 1 decimal place.` };
+        },
+        'same-value-calc': (r) => {
+          const [w, lo, hi] = r.pick(SHOP), g0 = odd100(r, 17, 60), g1 = odd100(r, 17, 95), p = tag(r, (g0 / 100) * r.dec(lo, hi, 1)), u = (100 * p) / g0, v = (p * g1) / g0 / 100, U = Math.round(u), P = gbp(p / 100), d = Math.abs(g1 - g0); if (p < 100 || d < 50 || !messy(v, 2)) return null;
+          const x = choose(r, v, 2, gbp, [['rounded-too-soon', (U * g1) / 10000, `This rounds the price per 100 g to ${pm(U)}. The display shows ${show(u)} pence. Round only at the end.`], ['numbers-swapped', ((p / g1) * g0) / 100, `This is ${P} ÷ ${g1} × ${g0}. The ${P} is for ${g0} g, so divide by ${g0} first.`], ['added-the-difference', (p + g1 - g0) / 100, `This ${g1 > g0 ? 'adds' : 'takes off'} ${pm(d)} for ${d} g ${g1 > g0 ? 'more' : 'less'}, but 1 g does not cost 1p.`]]); if (!x) return null;
+          return { calc: true, q: `${g0} g of ${w} costs ${P}.\nWhat must ${g1} g cost to be the **same value**?${PENNY}`, a: gbp(v), x, why: `${P} ÷ ${g0} × ${g1} = ${show(v)}, which is ${gbp(v)} to the nearest penny.` };
+        },
+        'which-comparison': true,
+      },
+      spot: {
+        'divided-wrong-way-calc': (r) => {
+          const t = twoPacks(r, false); if (!t) return null; const { w, A, B, best, bad } = t, q = (x) => (100 * x.s) / x.p; if (fx(q(A), 1) === fx(q(B), 1)) return null;
+          return { calc: true, q: `Which is better value: ${gr(A.s)} of ${w} for ${pm(A.p)} or ${gr(B.s)} for ${pm(B.p)}?`, lines: [maybe(r, 'The lower price for 1 g is better value'), ['Price for 1 g = amount ÷ price'], ...[A, B].map((x) => `${gr(x.s)}: ${x.s} ÷ ${fx(x.p / 100, 2)} = ${show(q(x))}`), `Lower number: the ${gr(bad.s)} pack`], got: `${gr(bad.s)} pack`, a: `${gr(best.s)} pack`,
+            why: 'The price for 1 g is price ÷ amount. Amount ÷ price tells you how many grams you get for £1.', fix: [...[A, B].map((x) => `${per100(x)}, so ${d1p(x.v)} per 100 g`), `Better value: the ${gr(best.s)} pack`] };
+        },
+        'chose-higher-calc': (r) => {
+          const t = twoPacks(r, r.chance(0.5)); if (!t) return null; const { w, A, B, best, bad } = t;
+          return { calc: true, q: `Which is better value: ${gr(A.s)} of ${w} for ${pm(A.p)} or ${gr(B.s)} for ${pm(B.p)}?`, lines: [maybe(r, 'Find the price per 100 g in pence'), ...[A, B].map((x) => per100(x)), [`Better value: the ${gr(bad.s)} pack`]], got: `${gr(bad.s)} pack`, a: `${gr(best.s)} pack`,
+            why: `The ${gr(bad.s)} pack has the higher price per 100 g. A lower price for the same amount is better value.`, fix: [`${d1p(best.v)} per 100 g is less than ${d1p(bad.v)} per 100 g`, `Better value: the ${gr(best.s)} pack`] };
+        },
+        'kg-to-g-calc': (r) => {
+          const t = twoPacks(r, true); if (!t || t.best !== t.B || Math.abs(t.A.s - t.B.s / 10) < 30) return null; const { w, A, B } = t, s = B.s / 10, first = r.chance(0.5), L = `${per100(A)}p per 100 g`;
+          return { calc: true, q: `Which is better value: ${gr(A.s)} of ${w} for ${pm(A.p)} or ${gr(B.s)} for ${pm(B.p)}?`, lines: [first ? L : null, [`${gr(B.s)} = ${n(s)} g`], `${n(s)} g: ${B.p} ÷ ${n(s / 100)} = ${show(10 * B.v)}p per 100 g`, first ? null : L, `Better value: the ${gr(A.s)} pack`], got: `${gr(A.s)} pack`, a: `${gr(B.s)} pack`,
+            why: `1 kg is 1000 g, so ${gr(B.s)} is ${B.s} g.`, fix: [`${per100(A)}, so ${d1p(A.v)} per 100 g`, `${B.s} g: ${B.p} ÷ ${lots(B.s)} = ${show(B.v)}, so ${d1p(B.v)} per 100 g`, `Better value: the ${gr(B.s)} pack`] };
+        },
+        'pounds-as-pence-calc': (r) => {
+          const t = twoPacks(r, true); if (!t || t.best !== t.A || t.A.p > 99 || t.B.p < 100) return null; const { w, A, B } = t;
+          return { calc: true, q: `Which is better value: ${gr(A.s)} of ${w} for ${A.p}p or ${gr(B.s)} for ${pm(B.p)}?`, lines: [`${gr(A.s)}: ${A.p} ÷ ${lots(A.s)} = ${show(A.v)}p per 100 g`, maybe(r, `${gr(B.s)} is ${lots(B.s)} lots of 100 g`), [`${gr(B.s)}: ${fx(B.p / 100, 2)} ÷ ${lots(B.s)} = ${show(B.v / 100)}p per 100 g`], `Better value: the ${gr(B.s)} pack`], got: `${gr(B.s)} pack`, a: `${gr(A.s)} pack`,
+            why: `${gbp(B.p / 100)} was typed in pounds, so ${show(B.v / 100)} is in pounds, not pence.`, fix: [`${gr(B.s)}: ${B.p} ÷ ${lots(B.s)} = ${show(B.v)}, so ${d1p(B.v)} per 100 g`, `${d1p(A.v)} is less than ${d1p(B.v)}`, `Better value: the ${gr(A.s)} pack`] };
+        },
+        'ignored-the-offer-calc': (r) => {
+          const [w, lo, hi, S] = r.pick(CARE), ml = r.pick(S), [b, c] = r.pick(FREE), p = tag(r, (ml / 100) * r.dec(lo, hi, 1)), v = (100 * b * p) / (c * ml), full = (100 * p) / ml, M2 = r.pick([400, 500, 600, 750, 950, 1200].filter((z) => z > ml)), p2 = tag(r, (M2 / 100) * v * r.dec(1.04, 1.25, 2)), v2 = (100 * p2) / M2; if (p < 100 || p2 < p + 30 || v2 < v * 1.04 || v2 > full * 0.95 || !messy(v, 1) || !messy(v2, 1) || !messy(full, 1)) return null; const T = c * ml;
+          return { calc: true, q: `Shop A: ${ml} ml of ${w} for ${gbp(p / 100)}. Offer: ${c} bottles for the price of ${b}.\nShop B: ${M2} ml for ${gbp(p2 / 100)}.\nWhich shop is better value if you buy ${c} bottles in Shop A?`, lines: [[`Shop A: you pay ${c} × ${gbp(p / 100)} = ${gbp((c * p) / 100)}`], `Shop A: ${c * p} ÷ ${lots(T)} = ${show(full)}p per 100 ml`, `Shop B: ${p2} ÷ ${lots(M2)} = ${show(v2)}p per 100 ml`, 'Better value: Shop B'], got: 'Shop B', a: 'Shop A',
+            why: `With the offer you get ${c} bottles but you pay for only ${b}.`, fix: [`Shop A: you pay ${b} × ${gbp(p / 100)} = ${gbp((b * p) / 100)}`, `Shop A: ${b * p} ÷ ${lots(T)} = ${show(v)}, so ${d1p(v)} per 100 ml`, `${d1p(v)} is less than ${d1p(v2)}, so Shop A is better value`] };
+        },
+        'rounded-too-soon-calc': (r) => {
+          const [w, lo, hi] = r.pick(SHOP), S = [odd100(r, 17, 48), odd100(r, 52, 95)], base = r.dec(lo, hi, 2), [A, B] = S.map((s) => { const p = tag(r, (s / 100) * base); return { s, p, v: (100 * p) / s }; }), R = Math.round(A.v); if (A.p < 100 || Math.round(B.v) !== R || Math.abs(rd(A.v, 1) - rd(B.v, 1)) < 0.45 || !messy(A.v, 1) || !messy(B.v, 1)) return null; const best = A.v < B.v ? A : B;
+          return { calc: true, q: `Which is better value: ${gr(A.s)} of ${w} for ${pm(A.p)} or ${gr(B.s)} for ${pm(B.p)}?`, lines: [...[A, B].map((x) => per100(x)), [`Both are ${R}p, so the price per 100 g is the same`], 'Answer: they are the same value'], got: 'the same value', a: `${gr(best.s)} pack`,
+            why: `${show(A.v)} and ${show(B.v)} are different. Rounding to the nearest penny hides the difference.`, fix: [`${d1p(best.v)} per 100 g is less than ${d1p(best === A ? B.v : A.v)} per 100 g`, `Better value: the ${gr(best.s)} pack`] };
+        },
       },
     },
   });
