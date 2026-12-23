@@ -182,9 +182,10 @@
     $('randomMsg').textContent = ok ? '' : 'These units need drawing on a printed sheet at this level. Choose more units or another level.';
   });
   /** a practice PDF of one page per topic, made from the end of the randomiser; the ticked topics are left alone */
-  RS.makeSheetFor = (codes, tier, btn, box) => {
+  // few: instead, questions only, 2 on each topic
+  RS.makeSheetFor = (codes, tier, btn, box, few = false) => {
     const topics = RS.sortTopics(codes.map((code) => ({ code, pages: 1 })));
-    return make(topics, tier, RS.makeSheetCode({ topics, tier, notes: true }), true, { btn, box, label: btn.textContent });
+    return make(topics, tier, RS.makeSheetCode({ topics, tier, notes: !few, few }), !few, { btn, box, label: btn.textContent }, few);
   };
 
   /* ready to recall: topics played on this device whose gap is over */
@@ -275,18 +276,18 @@
     await make(topics, tier, sheetCode, notesOn());
   });
 
-  async function make(topics, tier, sheetCode, notes = true, out = { btn: $('make'), box: $('result'), label: 'Make my PDFs' }) {
+  async function make(topics, tier, sheetCode, notes = true, out = { btn: $('make'), box: $('result'), label: 'Make my PDFs' }, few = false) {
     const btn = out.btn, result = out.box; btn.disabled = true; btn.textContent = 'Making your PDFs…';
     try {
       const mode = ansMode(), oneFile = mode === 'one', qr = mode === 'qr';
       const qrUrl = qr ? location.origin + location.pathname + '#a=' + sheetCode : null;
-      const { sheet, answers } = await RS.buildPDFs({ topics, tier, sheetCode, notes, oneFile, qrUrl, compact: compactOn(), pupil: $('pupil').value.trim() });
+      const { sheet, answers } = await RS.buildPDFs({ topics, tier, sheetCode, notes, few, oneFile, qrUrl, compact: compactOn(), pupil: $('pupil').value.trim() });
       urls.forEach(URL.revokeObjectURL);
       const sUrl = URL.createObjectURL(sheet.output('blob')), aUrl = answers && !qr ? URL.createObjectURL(answers.output('blob')) : null;
       urls = [sUrl, aUrl].filter(Boolean);
       const sName = oneFile ? `Practice sheet and answers ${sheetCode}.pdf` : `Practice sheet ${sheetCode}.pdf`, aName = `Practice answers ${sheetCode}.pdf`;
       const remake = location.href.split('#')[0] + '#c=' + sheetCode;
-      const pages = topics.reduce((a, x) => a + x.pages, 0);
+      const pages = few ? Math.ceil(topics.length / 2) : topics.reduce((a, x) => a + x.pages, 0);
       result.innerHTML = `Sheet code <span class="code">${sheetCode}</span> · ${pages} page${pages > 1 ? 's' : ''}<br>
         ${aUrl ? `<a href="${sUrl}" download="${sName}">⬇ Practice sheet</a><a href="${aUrl}" download="${aName}">⬇ Answers</a>` : `<a href="${sUrl}" download="${sName}">⬇ ${oneFile ? 'Sheet and answers' : 'Practice sheet'}</a>`}<br>
         <span style="color:var(--muted)">${qr ? 'Scan the QR code on page 1 to see the answers. Don’t scan it' : oneFile ? 'The answers are on the last pages. Don’t look at them' : 'Keep the answers PDF closed'} until you have tried the questions. To make this sheet again, type its code in the search box.</span><br>
@@ -307,6 +308,12 @@
   function fromCode(text) {
     const d = RS.decodeSheet(text);
     if (d.error) { $('found').textContent = d.error; return false; }
+    if (d.few) { // not a sheet the topic list can show, so leave the ticked topics alone
+      $('search').value = '';
+      $('found').textContent = `Sheet ${d.code}: 2 questions each on ${d.topics.map((t) => t.code).join(', ')} · ${RS.TIERS[d.tier].name}.`;
+      make(d.topics, d.tier, d.code, false, undefined, true);
+      return true;
+    }
     selected.length = 0;
     d.topics.forEach((t) => selected.push({ ...t }));
     document.querySelector(`input[name=tier][value=${d.tier}]`).checked = true;
@@ -329,7 +336,7 @@
     if (d.error) { box.textContent = d.error; return; }
     box.innerHTML = 'Making the answers…';
     try {
-      const { answers } = await RS.buildPDFs({ topics: d.topics, tier: d.tier, sheetCode: d.code, notes: d.notes, pupil: '' });
+      const { answers } = await RS.buildPDFs({ topics: d.topics, tier: d.tier, sheetCode: d.code, notes: d.notes, few: d.few, pupil: '' });
       const url = URL.createObjectURL(answers.output('blob')), name = `Practice answers ${d.code}.pdf`;
       urls.push(url);
       box.innerHTML = `<strong>Answers for sheet <span class="code">${d.code}</span></strong><br>

@@ -176,7 +176,8 @@
 
   RS.MAX_TOPIC_PAGES = 8; // pages of one topic (more would repeat questions); there is no limit on the whole sheet
 
-  RS.encodeSheet = function ({ topics, tier, notes }, seed10) {
+  // few: the questions-only sheet of 2 questions a topic, made after a game (version 0; every other new sheet is version 3)
+  RS.encodeSheet = function ({ topics, tier, notes, few }, seed10) {
     const ts = RS.sortTopics(topics);
     if (!ts.length) throw new Error('A sheet code needs at least 1 topic');
     const idx = ts.map((t) => {
@@ -187,7 +188,7 @@
     const pages = ts.map((t) => Math.min(RS.MAX_TOPIC_PAGES, Math.max(1, t.pages || 1)));
     const build = (gapMode) => {
       const w = writer();
-      w.put(3, 2); w.put(Math.max(0, TIER_IDS.indexOf(tier)), 3); w.put(notes ? 1 : 0, 1); w.put(seed10 & 1023, 10);
+      w.put(few ? 0 : 3, 2); w.put(Math.max(0, TIER_IDS.indexOf(tier)), 3); w.put(notes ? 1 : 0, 1); w.put(seed10 & 1023, 10);
       w.gamma(ts.length); w.put(gapMode ? 1 : 0, 1);
       idx.forEach((v, i) => (gapMode && i ? w.gamma(v - idx[i - 1]) : w.put(v, 9)));
       const multi = pages.some((n) => n > 1);
@@ -227,18 +228,19 @@
       if (version === 1) {
         get(16);
         while (bits.length - p >= 12) topics.push({ code: topicAt(get(9)), pages: get(3) + 1 });
-      } else if (version === 2 || version === 3) {
+      } else {
         get(10);
         const n = version === 2 ? get(3) + 1 : gamma(), gapMode = get(1) === 1;
         let prev = -1;
         for (let i = 0; i < n; i++) { prev = gapMode && i ? prev + gamma() : get(9); topics.push({ code: topicAt(prev), pages: 1 }); }
         if (get(1)) for (const t of topics) { t.pages = gamma(); if (t.pages > RS.MAX_TOPIC_PAGES) throw BAD; }
         if (bits.length - p >= 5) throw BAD;
-      } else throw BAD;
+      }
+      if (version === 0 && (notes || topics.some((t) => t.pages > 1))) throw BAD;
       if (!topics.length || bits.slice(p).some((b) => b)) throw BAD;
       if (version < 3 && topics.reduce((a, t) => a + t.pages, 0) > 8) throw BAD;
       if (new Set(topics.map((t) => t.code)).size !== topics.length) throw BAD;
-      return { topics, tier, notes, code: raw.match(/.{1,4}/g).join('-') };
+      return { topics, tier, notes, few: version === 0, code: raw.match(/.{1,4}/g).join('-') };
     } catch (e) {
       if (e === BAD) return BAD;
       throw e;

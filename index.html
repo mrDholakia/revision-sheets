@@ -196,10 +196,14 @@
   .pclose { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: rgba(255,255,255,.16); color: #fff; font-size: 17px; }
   .pbody { padding: 18px 22px 22px; }
   .pbars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-bottom: 16px; }
-  .pbars span { height: 18px; border-radius: 6px; background: #e4e7ec; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
-  .pbars .now { background: #fff; box-shadow: inset 0 0 0 2px var(--ycol, var(--accent)); }
-  .pbars .yes { background: var(--ok); } .pbars .no { background: #c62f2f; }
-  .pbars .dk { background: #c96a00; }
+  .pbars > * { position: relative; height: 18px; min-width: 0; padding: 0; border: 0; border-radius: 6px; background: #e4e7ec; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+  .pbars > button::before { content: ''; position: absolute; inset: -11px -3px; } /* a taller target for fingers */
+  .pbars > .now { background: #fff; box-shadow: inset 0 0 0 2px var(--ycol, var(--accent)); }
+  .pbars > .yes, .mlights .yes { background: var(--ok); } .pbars > .no, .mlights .no { background: #c62f2f; } .pbars > .dk, .mlights .dk { background: #c96a00; }
+  .pbars > .fixed, .mlights .fixed { box-shadow: 0 0 0 1px #fff, 0 0 0 3.5px var(--ok); }
+  .pbars > .at::after { content: ''; position: absolute; left: 15%; right: 15%; bottom: -8px; height: 3px; border-radius: 2px; background: var(--ink); }
+  .pbars > button:focus-visible, .mlights button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .pagain { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #eef4f6; font-size: 15px; } .ptip { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
   .ppaper { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
   .pcalc { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: #1f2430; color: #fff; font-weight: 600; font-size: 13px; }
   .pswitch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 10px; color: var(--muted); font-size: 14px; }
@@ -240,7 +244,7 @@
   .pnext button { min-height: 46px; padding: 10px 20px; font-size: 16px; }
   .ptopic { color: var(--muted); font-size: 14px; }
   .mlist { list-style: none; margin: 14px 0; padding: 0; } .mlist li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--line); }
-  .mlights { flex: none; display: flex; gap: 4px; } .mlights span { width: 24px; height: 18px; border-radius: 5px; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; } .mlights .yes { background: var(--ok); } .mlights .no { background: #c62f2f; } .mlights .dk { background: #c96a00; }
+  .mlights { flex: none; display: flex; gap: 7px; } .mlist .mlights button { position: relative; width: 26px; height: 20px; padding: 0; border: 0; border-radius: 5px; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; } .mlights button::before { content: ''; position: absolute; inset: -10px -3px; }
   .mname { flex: 1; min-width: 0; font-size: 15px; } .mlist button { flex: none; font-size: 14px; padding: 8px 12px; }
   .pend h3 { margin: 6px 0; font-size: 21px; outline: 0; }
   @media (max-width: 620px) {
@@ -334,71 +338,71 @@
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="catalogue.js?v=20261223c"></script>
-<script src="js/engine.js?v=20261223c"></script>
-<script src="js/codebook.js?v=20261223c"></script>
-<script src="js/mathtext.js?v=20261223c"></script>
-<script src="js/pdf.js?v=20261223c"></script>
-<script src="content/y5-01.js?v=20261223c"></script>
-<script src="content/y5-02.js?v=20261223c"></script>
-<script src="content/y5-03.js?v=20261223c"></script>
-<script src="content/y5-04.js?v=20261223c"></script>
-<script src="content/y5-05.js?v=20261223c"></script>
-<script src="content/y5-06.js?v=20261223c"></script>
-<script src="content/y5-07.js?v=20261223c"></script>
-<script src="content/y5-08.js?v=20261223c"></script>
-<script src="content/y5-09.js?v=20261223c"></script>
-<script src="content/y5-10.js?v=20261223c"></script>
-<script src="content/y5-11.js?v=20261223c"></script>
-<script src="content/y5-12.js?v=20261223c"></script>
-<script src="content/y5-13.js?v=20261223c"></script>
-<script src="content/y5-14.js?v=20261223c"></script>
-<script src="content/y5-15.js?v=20261223c"></script>
-<script src="content/y5-16.js?v=20261223c"></script>
-<script src="content/y6-01.js?v=20261223c"></script>
-<script src="content/y6-02.js?v=20261223c"></script>
-<script src="content/y6-03.js?v=20261223c"></script>
-<script src="content/y6-04.js?v=20261223c"></script>
-<script src="content/y6-05.js?v=20261223c"></script>
-<script src="content/y6-06.js?v=20261223c"></script>
-<script src="content/y6-07.js?v=20261223c"></script>
-<script src="content/y6-08.js?v=20261223c"></script>
-<script src="content/y6-09.js?v=20261223c"></script>
-<script src="content/y6-10.js?v=20261223c"></script>
-<script src="content/y6-11.js?v=20261223c"></script>
-<script src="content/y6-12.js?v=20261223c"></script>
-<script src="content/y6-13.js?v=20261223c"></script>
-<script src="content/y7-01.js?v=20261223c"></script>
-<script src="content/y7-02.js?v=20261223c"></script>
-<script src="content/y7-03.js?v=20261223c"></script>
-<script src="content/y7-04.js?v=20261223c"></script>
-<script src="content/y7-05.js?v=20261223c"></script>
-<script src="content/y7-06.js?v=20261223c"></script>
-<script src="content/y7-07.js?v=20261223c"></script>
-<script src="content/y7-08.js?v=20261223c"></script>
-<script src="content/y7-09.js?v=20261223c"></script>
-<script src="content/y7-10.js?v=20261223c"></script>
-<script src="content/y7-11.js?v=20261223c"></script>
-<script src="content/y7-12.js?v=20261223c"></script>
-<script src="content/y7-13.js?v=20261223c"></script>
-<script src="content/y7-14.js?v=20261223c"></script>
-<script src="content/y7-15.js?v=20261223c"></script>
-<script src="content/y7-16.js?v=20261223c"></script>
-<script src="content/y7-17.js?v=20261223c"></script>
-<script src="content/y7-18.js?v=20261223c"></script>
-<script src="content/y7-19.js?v=20261223c"></script>
-<script src="content/y8-01.js?v=20261223c"></script>
-<script src="content/y8-02.js?v=20261223c"></script>
-<script src="content/y8-03.js?v=20261223c"></script>
-<script src="content/y8-04.js?v=20261223c"></script>
-<script src="content/y8-05.js?v=20261223c"></script>
-<script src="content/y8-06.js?v=20261223c"></script>
-<script src="content/y8-07.js?v=20261223c"></script>
-<script src="content/y8-08.js?v=20261223c"></script>
-<script src="links.js?v=20261223c"></script>
-<script src="js/play.js?v=20261223c"></script>
-<script src="js/figure.js?v=20261223c"></script>
-<script src="play/index.js?v=20261223c"></script>
-<script src="js/app.js?v=20261223c"></script>
+<script src="catalogue.js?v=20261223e"></script>
+<script src="js/engine.js?v=20261223e"></script>
+<script src="js/codebook.js?v=20261223e"></script>
+<script src="js/mathtext.js?v=20261223e"></script>
+<script src="js/pdf.js?v=20261223e"></script>
+<script src="content/y5-01.js?v=20261223e"></script>
+<script src="content/y5-02.js?v=20261223e"></script>
+<script src="content/y5-03.js?v=20261223e"></script>
+<script src="content/y5-04.js?v=20261223e"></script>
+<script src="content/y5-05.js?v=20261223e"></script>
+<script src="content/y5-06.js?v=20261223e"></script>
+<script src="content/y5-07.js?v=20261223e"></script>
+<script src="content/y5-08.js?v=20261223e"></script>
+<script src="content/y5-09.js?v=20261223e"></script>
+<script src="content/y5-10.js?v=20261223e"></script>
+<script src="content/y5-11.js?v=20261223e"></script>
+<script src="content/y5-12.js?v=20261223e"></script>
+<script src="content/y5-13.js?v=20261223e"></script>
+<script src="content/y5-14.js?v=20261223e"></script>
+<script src="content/y5-15.js?v=20261223e"></script>
+<script src="content/y5-16.js?v=20261223e"></script>
+<script src="content/y6-01.js?v=20261223e"></script>
+<script src="content/y6-02.js?v=20261223e"></script>
+<script src="content/y6-03.js?v=20261223e"></script>
+<script src="content/y6-04.js?v=20261223e"></script>
+<script src="content/y6-05.js?v=20261223e"></script>
+<script src="content/y6-06.js?v=20261223e"></script>
+<script src="content/y6-07.js?v=20261223e"></script>
+<script src="content/y6-08.js?v=20261223e"></script>
+<script src="content/y6-09.js?v=20261223e"></script>
+<script src="content/y6-10.js?v=20261223e"></script>
+<script src="content/y6-11.js?v=20261223e"></script>
+<script src="content/y6-12.js?v=20261223e"></script>
+<script src="content/y6-13.js?v=20261223e"></script>
+<script src="content/y7-01.js?v=20261223e"></script>
+<script src="content/y7-02.js?v=20261223e"></script>
+<script src="content/y7-03.js?v=20261223e"></script>
+<script src="content/y7-04.js?v=20261223e"></script>
+<script src="content/y7-05.js?v=20261223e"></script>
+<script src="content/y7-06.js?v=20261223e"></script>
+<script src="content/y7-07.js?v=20261223e"></script>
+<script src="content/y7-08.js?v=20261223e"></script>
+<script src="content/y7-09.js?v=20261223e"></script>
+<script src="content/y7-10.js?v=20261223e"></script>
+<script src="content/y7-11.js?v=20261223e"></script>
+<script src="content/y7-12.js?v=20261223e"></script>
+<script src="content/y7-13.js?v=20261223e"></script>
+<script src="content/y7-14.js?v=20261223e"></script>
+<script src="content/y7-15.js?v=20261223e"></script>
+<script src="content/y7-16.js?v=20261223e"></script>
+<script src="content/y7-17.js?v=20261223e"></script>
+<script src="content/y7-18.js?v=20261223e"></script>
+<script src="content/y7-19.js?v=20261223e"></script>
+<script src="content/y8-01.js?v=20261223e"></script>
+<script src="content/y8-02.js?v=20261223e"></script>
+<script src="content/y8-03.js?v=20261223e"></script>
+<script src="content/y8-04.js?v=20261223e"></script>
+<script src="content/y8-05.js?v=20261223e"></script>
+<script src="content/y8-06.js?v=20261223e"></script>
+<script src="content/y8-07.js?v=20261223e"></script>
+<script src="content/y8-08.js?v=20261223e"></script>
+<script src="links.js?v=20261223e"></script>
+<script src="js/play.js?v=20261223e"></script>
+<script src="js/figure.js?v=20261223e"></script>
+<script src="play/index.js?v=20261223e"></script>
+<script src="js/app.js?v=20261223e"></script>
 </body>
 </html>

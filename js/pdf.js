@@ -148,7 +148,8 @@
   }
 
   /* ---------- bottom half: two questions with working space ---------- */
-  function drawQuestion(doc, q, idx, y0, y1, col) {
+  // topic: printed beside the label when the questions on a page are on different topics
+  function drawQuestion(doc, q, idx, y0, y1, col, topic) {
     const lvlName = RS.LEVEL_NAMES[q.level] || q.level;
     const label = 'Q' + (idx + 1) + '  ·  ' + lvlName;
     font(doc, true, 9.5);
@@ -156,6 +157,12 @@
     const lc = q.level === 'support' ? [22, 135, 90] : q.level === 'core' ? col : [190, 70, 20];
     doc.setFillColor(...lc); doc.roundedRect(L, y0, lw, 6.2, 3.1, 3.1, 'F');
     font(doc, true, 9.5, [255, 255, 255]); doc.text(label, L + 3, y0 + 4.4);
+    if (topic) {
+      font(doc, false, 8, GREY);
+      const room = R - (q.calc != null ? 34 : 0) - (L + lw + 3);
+      let t = topic; while (doc.getTextWidth(t) > room) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…';
+      doc.text(t, L + lw + 3, y0 + 4.4);
+    }
     if (q.calc != null) { font(doc, false, 8, GREY); doc.text(q.calc ? 'Calculator allowed' : 'No calculator', R, y0 + 4.4, { align: 'right' }); }
     // diagram.under: true puts the diagram on the left under the question text, so a drawing panel can use the full height
     const under = !!(q.diagram && q.diagram.under && q.parts);
@@ -264,6 +271,9 @@
     for (let y = y0 + 2; y <= y1; y += 5) for (let x = x0 + 2; x <= x1; x += 5) doc.circle(x, y, 0.22, 'F');
   }
 
+  // many printers cannot print the top 4 to 5 mm of the page, so the QR code starts below that
+  const QR_TOP = 6;
+
   /* QR code: a white square at the right of the header band. size in mm, quiet zone included. */
   function drawQR(doc, text, x, y, size) {
     const q = window.qrcode(0, 'M'); q.addData(text); q.make();
@@ -282,7 +292,7 @@
 
   // qr: { url, label } to put a QR code at the right of the band (first page only)
   function header(doc, topRight, title, kicker, col, sub, qr) {
-    const band = 30, qs = qr ? 26 : 0, rx = qr ? R - qs - 3 : R;
+    const band = 30, qs = qr ? 22.5 : 0, rx = qr ? R - qs - 3 : R;
     doc.setFillColor(...col); doc.rect(0, 0, W, band, 'F');
     font(doc, false, 8.5, tint(col, 0.75)); doc.text(kicker, L, 10);
     const tw = qr ? 100 : 120;
@@ -293,7 +303,7 @@
     font(doc, false, 8, tint(col, 0.75));
     doc.text(doc.splitTextToSize(sub, qr ? 44 : 58).slice(0, 3), rx, 14.5, { align: 'right' });
     if (qr) {
-      drawQR(doc, qr.url, R - qs, 2, qs);
+      drawQR(doc, qr.url, R - qs, QR_TOP, qs);
       font(doc, true, 7, [255, 255, 255]); doc.text(qr.label, rx, 27, { align: 'right' });
     }
   }
@@ -302,7 +312,7 @@
   function plainTitle(t) { return String(t).replace(/\^2\b/g, '²').replace(/\^3\b/g, '³').replace(/\*\*/g, ''); }
 
   function slimHeader(doc, topRight, title, kicker, col, qr) {
-    const qs = qr ? 18 : 0, rx = qr ? R - qs - 3 : R;
+    const qs = qr ? 17.5 : 0, rx = qr ? R - qs - 3 : R;
     doc.setFillColor(...col); doc.rect(0, 0, W, 20, 'F');
     font(doc, false, 8, tint(col, 0.75)); doc.text(kicker, L, 7.5);
     const tw = qr ? 112 : 140;
@@ -310,7 +320,7 @@
     font(doc, true, fs, [255, 255, 255]); doc.text(doc.splitTextToSize(title, tw)[0], L, 15);
     font(doc, true, 8.5, [255, 255, 255]); doc.text(topRight, rx, 7.5, { align: 'right' });
     if (qr) {
-      drawQR(doc, qr.url, R - qs, 1, qs);
+      drawQR(doc, qr.url, R - qs, QR_TOP, qs);
       font(doc, true, 7, [255, 255, 255]); doc.text(qr.label, rx, 15, { align: 'right' });
     }
   }
@@ -318,13 +328,14 @@
   /* Every printed page says how the sheets were made (RS.DISCLAIMER). A topic with a known issue (RS.KNOWN) also
      gets one amber line above the footer rule on each of its sheet pages. */
   function footer(doc, sheetCode, page, pages, note, known) {
-    if (known) {
-      const txt = 'Known issue: ' + known;
+    const issues = [].concat(known || []);
+    issues.forEach((one, k) => {
+      const txt = 'Known issue: ' + one;
       let size = 7; font(doc, true, size, [176, 84, 0]);
       while (doc.getTextWidth(txt) > CW && size > 5.6) { size -= 0.2; font(doc, true, size, [176, 84, 0]); }
       if (doc.getTextWidth(txt) > CW) warn('known-issue note is too long for one line');
-      doc.text(txt, L, 283.4);
-    }
+      doc.text(txt, L, 283.4 - 2.6 * (issues.length - 1 - k));
+    });
     doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.line(L, 284.8, R, 284.8);
     font(doc, false, 7.5, GREY);
     doc.text('Unstuck, mistakes.cool  ·  ' + note, L, 288.2);
@@ -337,17 +348,18 @@
   /* ---------- public: build both PDFs ----------
      topics: [{ code, pages }] (or codes: ['7.03.01', …] for one page each). notes: true puts the notes, worked
      example and tips on each topic's first page with 2 questions; every other page is question-only with 4. */
-  RS.buildPDFs = async function ({ codes, topics, tier, sheetCode, pupil, notes = true, oneFile = false, countOnly = false, compact = false, qrUrl = null }) {
+  // few: 2 questions on each topic and no notes, 4 questions to a page whatever their topics, numbered straight through
+  RS.buildPDFs = async function ({ codes, topics, tier, sheetCode, pupil, few = false, notes = !few, oneFile = false, countOnly = false, compact = false, qrUrl = null }) {
     const fonts = await loadFonts();
     const tierName = (RS.TIERS[tier] || RS.TIERS.SC).name;
     const list = topics || codes.map((code) => ({ code, pages: 1 }));
     const items = list.map(({ code, pages }) => {
       const cat = RS.catalogueByCode[code];
       const t = RS.topics[code];
-      const n = RS.questionCount(pages || 1, notes);
+      const n = few ? 2 : RS.questionCount(pages || 1, notes);
       return { code, cat, t, pages: pages || 1, title: t.title || cat.title, qs: RS.questionsFor(code, tier, sheetCode, n) };
     });
-    const totalPages = items.reduce((a, it) => a + it.pages, 0);
+    const totalPages = few ? Math.ceil(items.length / 2) : items.reduce((a, it) => a + it.pages, 0);
     const dateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
     // countOnly: lay out just the answers, to say how many pages they need before the PDFs are made
@@ -360,7 +372,28 @@
     const doc = newDoc(fonts, 'Practice sheet ' + sheetCode);
     let pageNo = 0;
     const dashed = (y) => { doc.setDrawColor(...FAINT); doc.setLineWidth(0.3); doc.setLineDashPattern([1.5, 1.5], 0); doc.line(L, y, R, y); doc.setLineDashPattern([], 0); };
-    for (const it of countOnly ? [] : items) {
+    // question-only page: slim header and a name line, then four questions, each a quarter of the space
+    const nameLine = (left) => {
+      font(doc, false, 8.5, GREY); doc.text('Name', 142, 26.5);
+      doc.setDrawColor(...GREY); doc.setLineWidth(0.25); doc.line(151, 27.1, R - 2, 27.1);
+      if (pupil) { font(doc, false, 9, INK); doc.text(pupil, 152, 26.2); }
+      font(doc, false, 8.5, GREY); doc.text(left, L, 26.5);
+    };
+    const QTOP = 32, QSTEP = (Q_END + 2 - QTOP) / 4;
+    for (let p = 0; few && !countOnly && p < totalPages; p++) {
+      if (pageNo++) doc.addPage();
+      const two = items.slice(p * 2, p * 2 + 2);
+      slimHeader(doc, tierName, 'Questions to practise', 'QUESTIONS ONLY', [40, 48, 64], qrFor(pageNo));
+      nameLine('2 questions on each topic');
+      two.forEach((it, a) => it.qs.forEach((q, b) => {
+        curCode = it.code;
+        const k = a * 2 + b, y0 = QTOP + k * QSTEP;
+        if (k) dashed(y0 - 2.5);
+        drawQuestion(doc, q, p * 4 + k, y0, y0 + QSTEP - 3, YEAR_COL[it.cat.year] || YEAR_COL[7], it.code + '  ' + plainTitle(it.title));
+      }));
+      footer(doc, sheetCode, pageNo, totalPages, ansNote, two.filter((it) => RS.KNOWN[it.code]).map((it) => it.code + ' ' + RS.KNOWN[it.code]));
+    }
+    for (const it of countOnly || few ? [] : items) {
       curCode = it.code;
       const col = YEAR_COL[it.cat.year] || YEAR_COL[7];
       let qi = 0;
@@ -369,18 +402,12 @@
         const withNotes = notes && pg === 0;
         const kicker = (withNotes ? 'PRACTICE SHEET' : 'RECALL PRACTICE') + '  ·  ' + it.code;
         if (!withNotes) {
-          // question-only page: slim header and a name line, then four questions,
-          // each a quarter of the space (a little taller than a question on a notes page)
           slimHeader(doc, 'Year ' + it.cat.year + '  ·  ' + tierName, it.title, kicker, col, qrFor(pageNo));
-          font(doc, false, 8.5, GREY); doc.text('Name', 142, 26.5);
-          doc.setDrawColor(...GREY); doc.setLineWidth(0.25); doc.line(151, 27.1, R - 2, 27.1);
-          if (pupil) { font(doc, false, 9, INK); doc.text(pupil, 152, 26.2); }
-          font(doc, false, 8.5, GREY); doc.text(it.cat.code + '  ' + (it.pages > 1 ? 'Practice page ' + (pg + 1) + ' of ' + it.pages : 'Practice page'), L, 26.5);
-          const top = 32, step = (Q_END + 2 - top) / 4;
+          nameLine(it.cat.code + '  ' + (it.pages > 1 ? 'Practice page ' + (pg + 1) + ' of ' + it.pages : 'Practice page'));
           for (let k = 0; k < 4; k++) {
-            const y0 = top + k * step;
+            const y0 = QTOP + k * QSTEP;
             if (k) dashed(y0 - 2.5);
-            drawQuestion(doc, it.qs[qi], qi, y0, y0 + step - 3, col); qi++;
+            drawQuestion(doc, it.qs[qi], qi, y0, y0 + QSTEP - 3, col); qi++;
           }
           footer(doc, sheetCode, pageNo, totalPages, ansNote, RS.KNOWN[it.code]);
           continue;
@@ -432,7 +459,7 @@
     const COLW = (CW - 6) / 2; // compact: two columns with a 6 mm gap
     for (const it of items) {
       const col = YEAR_COL[it.cat.year] || YEAR_COL[7];
-      const blocks = it.qs.map((q, i) => answerBlock(ans, q, i, compact, compact ? COLW : CW));
+      const blocks = it.qs.map((q, i) => answerBlock(ans, q, few ? items.indexOf(it) * 2 + i : i, compact, compact ? COLW : CW));
       const need = 9 + blocks.reduce((a, b) => a + b.h, 0) / (compact ? 2 : 1);
       // never leave a topic heading alone at the foot of a page
       if (y + Math.max(10 + blocks[0].h, Math.min(need, compact ? 40 : 60)) > 280) newPage();
