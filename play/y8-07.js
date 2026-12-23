@@ -11,6 +11,21 @@
   const br = (a, v = 'x') => `(${ex([[1, v], [a, '']])})`;
 
   /* ---------- 8.07.01 Solving x^2 = a ---------- */
+  /* calculator on: roots that do not stop, rounded to 1 d.p. at the end */
+  const f1 = (v) => n(F.round(v, 1), { dp: 1 });
+  const pm1 = (v) => `x = ±${f1(v)}`;
+  /** v as the display shows it: exact if it stops within 3 d.p., otherwise cut off with dots */
+  const cut = (v) => (whole(v * 1000) ? n(F.round(v, 3)) : n(Math.floor(v * 1000) / 1000, { dp: 3 }) + '…');
+  /** the same at the end of a sentence */
+  const cutS = (v) => cut(v).replace(/(\d)$/, '$1.');
+  /** the square root of v never stops, and its 1 d.p. value is not a close call */
+  const roots = (v) => v > 0 && !whole(Math.sqrt(v) * 1000) && Math.abs(((Math.sqrt(v) * 10) % 1) - 0.5) > 0.03;
+  const second = (v) => Math.floor(Math.sqrt(v) * 100) % 10;
+  /** the root of v rounded the wrong way */
+  const wrongWay = (v) => (second(v) >= 5 ? Math.floor(Math.sqrt(v) * 10) : Math.ceil(Math.sqrt(v) * 10)) / 10;
+  const rounding = (v) => ['rounded-the-wrong-way', pm1(wrongWay(v)), `The display shows ${cut(Math.sqrt(v))} The 2nd decimal place is ${second(v)}, so round ${second(v) >= 5 ? 'up' : 'down'}.`];
+  const pick2 = (r, a, list) => { const o = [], seen = [a]; for (const c of r.shuffle(list)) if (o.length < 2 && !seen.includes(c[1])) { o.push(c); seen.push(c[1]); } return o.length === 2 ? o : null; };
+  const DP1 = 'Give your answers to 1 decimal place.';
   play('8.07.01', {
     quick: {
       'both-solutions': (r) => {
@@ -75,6 +90,71 @@
         const s = r.int(2, 9), m = r.int(1, 20), k = m + s * s;
         return { q: `Solve x^2 + ${k} = ${m}.`, form: true, lines: [`Subtract ${k} from both sides`, `x^2 = ${m} − ${k} = −${s * s}`, [`(−${s})^2 = −${s * s}, so x = −${s}`]], got: `x = −${s}`, a: 'no solution',
           why: `(−${s})^2 = ${s * s}, because a negative times a negative is positive. A square cannot be negative.`, fix: [`x^2 = −${s * s}, but a square cannot be negative`, 'There is no solution'] };
+      },
+    },
+    calc: {
+      quick: {
+        'solve-1dp': (r) => {
+          const v = r.chance(0.5) ? r.int(11, 150) : r.int(101, 999) / 10; if (!roots(v)) return null; const a = pm1(Math.sqrt(v));
+          const x = pick2(r, a, [['halved', pm1(v / 2), `This is ${n(v)} ÷ 2. The opposite of squaring is square rooting.`], ['only-positive', `x = ${f1(Math.sqrt(v))}`, `This is only one solution. The negative one works too.`], ...(second(v) > 2 ? [rounding(v)] : [])]); if (!x) return null;
+          return { q: `Find **all** the solutions of x^2 = ${n(v)}. ${DP1}`, calc: true, a, x, why: `√${n(v)} = ${cut(Math.sqrt(v))} There is a positive and a negative solution, so ${a}.` };
+        },
+        'divide-then-root': (r) => {
+          const k = r.int(2, 9), b = r.int(20, 400), v = b / k; if (v < 5 || v > 150 || !roots(v)) return null; const a = pm1(Math.sqrt(v));
+          const x = pick2(r, a, [['rooted-before-dividing', pm1(Math.sqrt(b) / k), `This is √${b} ÷ ${k}. Only the x is squared, so divide by ${k} before you square root.`], ['halved', pm1(v / 2), `This halves ${b} ÷ ${k}. The opposite of squaring is square rooting.`], ['multiplied-instead', pm1(Math.sqrt(b * k)), `This multiplies by ${k}. To undo ${k} × x^2, divide by ${k}.`], ['rounded-too-soon', pm1(Math.sqrt(Math.round(v))), `This rounds ${b} ÷ ${k} to ${Math.round(v)} first. Keep the whole display and round at the end.`]]); if (!x) return null;
+          return { q: `Solve ${k}x^2 = ${b}. ${DP1}`, calc: true, a, x, why: `Divide by ${k}: x^2 = ${cutS(v)} Then square root: x = ±${cut(Math.sqrt(v))} This is ±${f1(Math.sqrt(v))} to 1 decimal place.` };
+        },
+        'two-step-1dp': (r) => {
+          const k = r.int(2, 6), c = r.int(4, 40), neg = r.chance(0.5), e = neg ? -c : c, d = r.int(30, 300), b = d - e, v = b / k, w = (d + e) / k, u = d / k - e; if (v < 5 || !roots(v) || w < 2) return null; const a = pm1(Math.sqrt(v));
+          const list = [['undid-the-wrong-way', pm1(Math.sqrt(w)), neg ? `To remove − ${c}, add ${c} to both sides.` : `To remove + ${c}, subtract ${c} from both sides.`], ['rooted-before-dividing', pm1(Math.sqrt(b) / k), `This is √${b} ÷ ${k}. Divide by ${k} before you square root.`]];
+          if (u > 2) list.push(['did-not-divide-every-term', pm1(Math.sqrt(u)), `The ${c} was not divided by ${k}. ${neg ? 'Add' : 'Subtract'} ${c} first, then divide by ${k}.`]);
+          const x = pick2(r, a, list); if (!x) return null;
+          return { q: `Solve ${ex([[k, 'x^2'], [e, '']])} = ${d}. ${DP1}`, calc: true, a, x, why: `${neg ? 'Add' : 'Subtract'} ${c}: ${k}x^2 = ${b}. Divide by ${k}: x^2 = ${cutS(v)} Square root: x = ±${cut(Math.sqrt(v))} This is ±${f1(Math.sqrt(v))} to 1 decimal place.` };
+        },
+        'x-squared-over-1dp': (r) => {
+          const k = r.int(2, 9), b = r.int(6, 40), v = b * k; if (!roots(v)) return null; const a = pm1(Math.sqrt(v));
+          const x = pick2(r, a, [['divided-instead', pm1(Math.sqrt(b / k)), `This divides ${b} by ${k}. x^2 is divided by ${k}, so multiply both sides by ${k}.`], ['rooted-before-multiplying', pm1(Math.sqrt(b) * k), `This is √${b} × ${k}. Multiply by ${k} before you square root.`], ['forgot-the-number-underneath', pm1(Math.sqrt(b)), `This is √${b}. x^2 is divided by ${k}, so multiply by ${k} first.`]]); if (!x) return null;
+          return { q: `Solve {x^2|${k}} = ${b}. ${DP1}`, calc: true, a, x, why: `Multiply by ${k}: x^2 = ${v}. Then square root: x = ±${cut(Math.sqrt(v))} This is ±${f1(Math.sqrt(v))} to 1 decimal place.` };
+        },
+        'which-root-keys': (r) => {
+          const k = r.int(2, 9), c = r.int(3, 40), neg = r.chance(0.5), e = neg ? -c : c, d = r.int(50, 300), b = d - e, o = neg ? '+' : '−', p = neg ? '−' : '+'; if (b < 10 || d + e < 10 || !roots(b / k)) return null;
+          return { q: `Which keys give the positive solution of ${ex([[k, 'x^2'], [e, '']])} = ${d}?`, a: `√((${d} ${o} ${c}) ÷ ${k})`,
+            x: pick2(r, '', [['rooted-before-dividing', `√(${d} ${o} ${c}) ÷ ${k}`, `This square roots before dividing by ${k}. The ÷ ${k} must be inside the root.`], ['no-brackets', `√(${d} ${o} ${c} ÷ ${k})`, `The calculator divides only ${c} by ${k}. Put brackets round ${d} ${o} ${c}.`], ['undid-the-wrong-way', `√((${d} ${p} ${c}) ÷ ${k})`, `To remove ${p} ${c}, ${neg ? 'add' : 'subtract'} ${c}.`]]),
+            why: `${neg ? 'Add' : 'Subtract'} ${c}, then divide by ${k}, then square root the whole answer.` };
+        },
+        'side-of-a-square-1dp': (r) => {
+          const k = r.int(2, 6), A = r.int(40, 500), v = A / k; if (v < 8 || v > 160 || !roots(v)) return null; const g = (y) => `${f1(y)} cm`, a = g(Math.sqrt(v));
+          const x = pick2(r, a, [['rooted-before-dividing', g(Math.sqrt(A) / k), `This is √${A} ÷ ${k}. Divide by ${k} first to find the area of one square.`], ['divided-by-four', g(v / 4), 'This divides the area of one square by 4. That works for a perimeter, not for an area.'], ['forgot-the-number-of-squares', g(Math.sqrt(A)), `This is √${A}. There are ${k} squares, so divide by ${k} first.`]]); if (!x) return null;
+          return { q: `${k} identical squares have a total area of ${A} cm^2.\nHow long is one side of a square, to 1 decimal place?`, calc: true, a, x, why: `One square has area ${A} ÷ ${k} = ${cut(v)} cm^2. Square root: ${cut(Math.sqrt(v))} This is ${a} to 1 decimal place.` };
+        },
+        'no-solution': true,
+      },
+      spot: {
+        'rooted-before-dividing': (r) => {
+          const k = r.int(2, 9), b = r.int(20, 400), v = b / k, R = Math.sqrt(b); if (v < 5 || !roots(v) || !roots(b)) return null;
+          return { q: `Solve ${k}x^2 = ${b}. ${DP1}`, calc: true, lines: [maybe(r, `√${b} = ${cut(R)}`), [`Square root both sides: ${k}x = ±${cut(R)}`], `Divide by ${k}: x = ±${cut(R / k)}`, pm1(R / k)], got: pm1(R / k), a: pm1(Math.sqrt(v)),
+            why: `Only the x is squared, not the ${k}. Divide by ${k} before you square root.`, fix: [`Divide by ${k}:  x^2 = ${cut(v)}`, `Square root:  x = ±${cut(Math.sqrt(v))}`, pm1(Math.sqrt(v))] };
+        },
+        'halved-not-rooted': (r) => {
+          const c = r.int(5, 60), neg = r.chance(0.5), e = neg ? -c : c, v = r.int(15, 150), d = v + e; if (d < 1 || !roots(v)) return null;
+          return { q: `Solve ${ex([[1, 'x^2'], [e, '']])} = ${d}. ${DP1}`, calc: true, lines: [`${neg ? 'Add' : 'Subtract'} ${c} ${neg ? 'to' : 'from'} both sides`, `x^2 = ${v}`, [`The opposite of squaring is ÷ 2, so x = ±(${v} ÷ 2)`], pm1(v / 2)], got: pm1(v / 2), a: pm1(Math.sqrt(v)),
+            why: 'The opposite of squaring is square rooting. Use the √ key.', fix: [`x = ±√${v} = ±${cut(Math.sqrt(v))}`, pm1(Math.sqrt(v))] };
+        },
+        'only-the-display': (r) => {
+          const k = r.int(2, 6), v = r.int(11, 150); if (!roots(v)) return null; const R = Math.sqrt(v);
+          return { q: `Find **all** the solutions of ${k}x^2 = ${k * v}. ${DP1}`, calc: true, lines: [`x^2 = ${k * v} ÷ ${k} = ${v}`, maybe(r, 'Use the √ key'), `√${v} = ${cut(R)}`, [`The only solution is x = ${f1(R)}`]], got: `x = ${f1(R)}`, a: pm1(R),
+            why: `The √ key shows only the positive root. The negative one works too.`, fix: [`x = ${f1(R)} or x = −${f1(R)}`, `So ${pm1(R)}`] };
+        },
+        'rounded-too-soon': (r) => {
+          const k = r.int(3, 9), b = r.int(20, 300), v = b / k, w = Math.round(v); if (v < 5 || v > 40 || b % k === 0 || !roots(v) || !roots(w) || f1(Math.sqrt(w)) === f1(Math.sqrt(v))) return null;
+          return { q: `Solve ${k}x^2 = ${b}. ${DP1}`, calc: true, lines: [maybe(r, `Divide both sides by ${k}`), [`x^2 = ${b} ÷ ${k} = ${w}`], `√${w} = ${cut(Math.sqrt(w))}`, pm1(Math.sqrt(w))], got: pm1(Math.sqrt(w)), a: pm1(Math.sqrt(v)),
+            why: `${b} ÷ ${k} is not exactly ${w}. Keep the whole display and round only at the end.`, fix: [`x^2 = ${b} ÷ ${k} = ${cut(v)}`, `√(${b} ÷ ${k}) = ${cut(Math.sqrt(v))}`, pm1(Math.sqrt(v))] };
+        },
+        'rooted-each-term': (r) => {
+          const c = r.int(5, 60), neg = r.chance(0.4), e = neg ? -c : c, d = r.int(30, 150), v = d - e, R = Math.sqrt(d), Q = Math.sqrt(c), g = neg ? R + Q : R - Q, o = neg ? '+' : '−'; if (v < 10 || g < 1 || !roots(v) || !roots(d) || !roots(c) || Math.abs(((g * 10) % 1) - 0.5) < 0.03) return null;
+          return { q: `Solve ${ex([[1, 'x^2'], [e, '']])} = ${d}. ${DP1}`, calc: true, lines: [maybe(r, `√${d} = ${cut(R)} and √${c} = ${cut(Q)}`), [`Square root each number: x = ±(√${d} ${o} √${c})`], `The display shows ${cut(g)}`, pm1(g)], got: pm1(g), a: pm1(Math.sqrt(v)),
+            why: `You cannot square root each number on its own. ${neg ? 'Add' : 'Subtract'} ${c} first, then square root.`, fix: [`x^2 = ${d} ${o} ${c} = ${v}`, `√${v} = ${cut(Math.sqrt(v))}`, pm1(Math.sqrt(v))] };
+        },
       },
     },
   });

@@ -201,6 +201,12 @@
   .pbars .dk { background: #c96a00; }
   .ppaper { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
   .pcalc { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: #1f2430; color: #fff; font-weight: 600; font-size: 13px; }
+  .pswitch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  .pswitch button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px 6px 10px; font-size: 15px; font-weight: 600; background: #fff; }
+  .ptrack { width: 40px; height: 24px; border-radius: 999px; background: #6b7480; position: relative; flex: none; transition: background .15s; }
+  .ptrack::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  [aria-checked="true"] > .ptrack { background: var(--ok); } [aria-checked="true"] > .ptrack::after { transform: translateX(16px); }
+  @media (prefers-reduced-motion: reduce) { .ptrack, .ptrack::after { transition: none; } }
   .pdk { display: block; margin-top: 12px; min-height: 44px; font-size: 15px; font-weight: 500; border: 1.5px solid #c96a00; color: #a35400; background: #fff; }
   .pdk:hover { background: #fff5e8; } .pdkmsg { color: #a35400; font-weight: 500; }
   .pdk:focus-visible { outline: 3px solid #f0b56b; outline-offset: 2px; }
@@ -326,71 +332,71 @@
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="catalogue.js?v=20261223a"></script>
-<script src="js/engine.js?v=20261223a"></script>
-<script src="js/codebook.js?v=20261223a"></script>
-<script src="js/mathtext.js?v=20261223a"></script>
-<script src="js/pdf.js?v=20261223a"></script>
-<script src="content/y5-01.js?v=20261223a"></script>
-<script src="content/y5-02.js?v=20261223a"></script>
-<script src="content/y5-03.js?v=20261223a"></script>
-<script src="content/y5-04.js?v=20261223a"></script>
-<script src="content/y5-05.js?v=20261223a"></script>
-<script src="content/y5-06.js?v=20261223a"></script>
-<script src="content/y5-07.js?v=20261223a"></script>
-<script src="content/y5-08.js?v=20261223a"></script>
-<script src="content/y5-09.js?v=20261223a"></script>
-<script src="content/y5-10.js?v=20261223a"></script>
-<script src="content/y5-11.js?v=20261223a"></script>
-<script src="content/y5-12.js?v=20261223a"></script>
-<script src="content/y5-13.js?v=20261223a"></script>
-<script src="content/y5-14.js?v=20261223a"></script>
-<script src="content/y5-15.js?v=20261223a"></script>
-<script src="content/y5-16.js?v=20261223a"></script>
-<script src="content/y6-01.js?v=20261223a"></script>
-<script src="content/y6-02.js?v=20261223a"></script>
-<script src="content/y6-03.js?v=20261223a"></script>
-<script src="content/y6-04.js?v=20261223a"></script>
-<script src="content/y6-05.js?v=20261223a"></script>
-<script src="content/y6-06.js?v=20261223a"></script>
-<script src="content/y6-07.js?v=20261223a"></script>
-<script src="content/y6-08.js?v=20261223a"></script>
-<script src="content/y6-09.js?v=20261223a"></script>
-<script src="content/y6-10.js?v=20261223a"></script>
-<script src="content/y6-11.js?v=20261223a"></script>
-<script src="content/y6-12.js?v=20261223a"></script>
-<script src="content/y6-13.js?v=20261223a"></script>
-<script src="content/y7-01.js?v=20261223a"></script>
-<script src="content/y7-02.js?v=20261223a"></script>
-<script src="content/y7-03.js?v=20261223a"></script>
-<script src="content/y7-04.js?v=20261223a"></script>
-<script src="content/y7-05.js?v=20261223a"></script>
-<script src="content/y7-06.js?v=20261223a"></script>
-<script src="content/y7-07.js?v=20261223a"></script>
-<script src="content/y7-08.js?v=20261223a"></script>
-<script src="content/y7-09.js?v=20261223a"></script>
-<script src="content/y7-10.js?v=20261223a"></script>
-<script src="content/y7-11.js?v=20261223a"></script>
-<script src="content/y7-12.js?v=20261223a"></script>
-<script src="content/y7-13.js?v=20261223a"></script>
-<script src="content/y7-14.js?v=20261223a"></script>
-<script src="content/y7-15.js?v=20261223a"></script>
-<script src="content/y7-16.js?v=20261223a"></script>
-<script src="content/y7-17.js?v=20261223a"></script>
-<script src="content/y7-18.js?v=20261223a"></script>
-<script src="content/y7-19.js?v=20261223a"></script>
-<script src="content/y8-01.js?v=20261223a"></script>
-<script src="content/y8-02.js?v=20261223a"></script>
-<script src="content/y8-03.js?v=20261223a"></script>
-<script src="content/y8-04.js?v=20261223a"></script>
-<script src="content/y8-05.js?v=20261223a"></script>
-<script src="content/y8-06.js?v=20261223a"></script>
-<script src="content/y8-07.js?v=20261223a"></script>
-<script src="content/y8-08.js?v=20261223a"></script>
-<script src="links.js?v=20261223a"></script>
-<script src="js/play.js?v=20261223a"></script>
-<script src="js/figure.js?v=20261223a"></script>
-<script src="play/index.js?v=20261223a"></script>
-<script src="js/app.js?v=20261223a"></script>
+<script src="catalogue.js?v=20261223b"></script>
+<script src="js/engine.js?v=20261223b"></script>
+<script src="js/codebook.js?v=20261223b"></script>
+<script src="js/mathtext.js?v=20261223b"></script>
+<script src="js/pdf.js?v=20261223b"></script>
+<script src="content/y5-01.js?v=20261223b"></script>
+<script src="content/y5-02.js?v=20261223b"></script>
+<script src="content/y5-03.js?v=20261223b"></script>
+<script src="content/y5-04.js?v=20261223b"></script>
+<script src="content/y5-05.js?v=20261223b"></script>
+<script src="content/y5-06.js?v=20261223b"></script>
+<script src="content/y5-07.js?v=20261223b"></script>
+<script src="content/y5-08.js?v=20261223b"></script>
+<script src="content/y5-09.js?v=20261223b"></script>
+<script src="content/y5-10.js?v=20261223b"></script>
+<script src="content/y5-11.js?v=20261223b"></script>
+<script src="content/y5-12.js?v=20261223b"></script>
+<script src="content/y5-13.js?v=20261223b"></script>
+<script src="content/y5-14.js?v=20261223b"></script>
+<script src="content/y5-15.js?v=20261223b"></script>
+<script src="content/y5-16.js?v=20261223b"></script>
+<script src="content/y6-01.js?v=20261223b"></script>
+<script src="content/y6-02.js?v=20261223b"></script>
+<script src="content/y6-03.js?v=20261223b"></script>
+<script src="content/y6-04.js?v=20261223b"></script>
+<script src="content/y6-05.js?v=20261223b"></script>
+<script src="content/y6-06.js?v=20261223b"></script>
+<script src="content/y6-07.js?v=20261223b"></script>
+<script src="content/y6-08.js?v=20261223b"></script>
+<script src="content/y6-09.js?v=20261223b"></script>
+<script src="content/y6-10.js?v=20261223b"></script>
+<script src="content/y6-11.js?v=20261223b"></script>
+<script src="content/y6-12.js?v=20261223b"></script>
+<script src="content/y6-13.js?v=20261223b"></script>
+<script src="content/y7-01.js?v=20261223b"></script>
+<script src="content/y7-02.js?v=20261223b"></script>
+<script src="content/y7-03.js?v=20261223b"></script>
+<script src="content/y7-04.js?v=20261223b"></script>
+<script src="content/y7-05.js?v=20261223b"></script>
+<script src="content/y7-06.js?v=20261223b"></script>
+<script src="content/y7-07.js?v=20261223b"></script>
+<script src="content/y7-08.js?v=20261223b"></script>
+<script src="content/y7-09.js?v=20261223b"></script>
+<script src="content/y7-10.js?v=20261223b"></script>
+<script src="content/y7-11.js?v=20261223b"></script>
+<script src="content/y7-12.js?v=20261223b"></script>
+<script src="content/y7-13.js?v=20261223b"></script>
+<script src="content/y7-14.js?v=20261223b"></script>
+<script src="content/y7-15.js?v=20261223b"></script>
+<script src="content/y7-16.js?v=20261223b"></script>
+<script src="content/y7-17.js?v=20261223b"></script>
+<script src="content/y7-18.js?v=20261223b"></script>
+<script src="content/y7-19.js?v=20261223b"></script>
+<script src="content/y8-01.js?v=20261223b"></script>
+<script src="content/y8-02.js?v=20261223b"></script>
+<script src="content/y8-03.js?v=20261223b"></script>
+<script src="content/y8-04.js?v=20261223b"></script>
+<script src="content/y8-05.js?v=20261223b"></script>
+<script src="content/y8-06.js?v=20261223b"></script>
+<script src="content/y8-07.js?v=20261223b"></script>
+<script src="content/y8-08.js?v=20261223b"></script>
+<script src="links.js?v=20261223b"></script>
+<script src="js/play.js?v=20261223b"></script>
+<script src="js/figure.js?v=20261223b"></script>
+<script src="play/index.js?v=20261223b"></script>
+<script src="js/app.js?v=20261223b"></script>
 </body>
 </html>

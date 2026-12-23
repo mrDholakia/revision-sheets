@@ -32,6 +32,13 @@
   /* ---------- 6.13.01 Using a calculator ---------- */
   /** T pence shared by k people, where the display never ends: what it shows */
   const share = (r) => { const k = r.pick([3, 6, 7, 9]), T = r.int(20, 95) * 50; if (!(T % k)) return null; const s = (T / 100 / k).toFixed(9).slice(0, -5) + '…', nx = Math.floor((T * 10) / k) % 10, lo = Math.floor(T / k); return { k, T, s, nx, lo, a: nx >= 5 ? lo + 1 : lo }; };
+  /* calculator on */
+  /** T pence ÷ k in pounds as the display starts: cut off, never rounded */
+  const shown = (T, k) => { const v = Math.floor((T * 100) / k); return fd(v, 4) + '…'; };
+  /** two costs in pence shared by k people; the display never ends */
+  const twoCosts = (r) => { const k = r.pick([3, 6, 7, 9]), A = r.int(2400, 7900), B = r.int(620, 2300), T = A + B; if (A % 10 === 0 || B % 10 === 0 || T % 10 === 0 || !(T % 3) || !(T % k) || 2 * (T % k) === k) return null; const lo = Math.floor(T / k), nx = Math.floor((T * 10) / k) % 10; return { k, A, B, T, lo, nx, good: nx >= 5 ? lo + 1 : lo }; };
+  /** k things at p pence each, paid for with £N */
+  const shopping = (r) => { const k = r.int(3, 9), p = r.int(125, 985), N = r.pick([20, 50]); return p % 10 === 0 || k * p > N * 100 - 100 || k * p < N * 30 || k * 100 + p > N * 100 - 100 ? null : { k, p, N, it: r.pick(['books', 'mugs', 'plants', 'sandwiches']), nm: r.name() }; };
   play('6.13.01', {
     quick: {
       'money-on-the-display': (r) => {
@@ -42,9 +49,11 @@
         const h = r.int(1, 8), t = r.int(1, 5), a = `${hrs(h)} ${mins(t * 6)}`;
         return { q: `A calculator shows ${h}.${t} for a time in hours.\nWhat is this time?`, a, x: [['read-the-decimal-as-minutes', `${hrs(h)} ${mins(t * 10)}`, `There are 60 minutes in an hour, not 100. 0.${t} × 60 = ${t * 6}.`], ['used-the-digit-as-minutes', `${hrs(h)} ${mins(t)}`, `0.${t} is part of an hour, not a number of minutes. 0.${t} × 60 = ${t * 6}.`]], why: `0.${t} of an hour is 0.${t} × 60 = ${t * 6} minutes.` };
       },
-      'minutes-to-a-decimal': (r) => {
-        const h = r.int(1, 8), m = r.pick([15, 21, 27, 33, 39, 45, 51]), a = n(F.round(h + m / 60, 4)); // answers with 2 decimal places, like the wrong ones
-        return { q: `Write ${hrs(h)} ${m} minutes in hours, as a decimal.`, calc: true, a: `${a} hours`, x: two(r, `${a} hours`, [['minutes-as-the-decimal', `${h}.${m} hours`, `There are 60 minutes in an hour, not 100. Work out ${m} ÷ 60.`], ['divided-all-the-minutes-by-100', `${n(F.round((60 * h + m) / 100, 4))} hours`, `This changes the time to ${60 * h + m} minutes, then divides by 100. There are 60 minutes in an hour, so divide by 60.`], ...(m < 16 ? [['divided-the-wrong-way', `${h}.${60 / m} hours`, `This works out 60 ÷ ${m} = ${60 / m}. Divide the minutes by 60: ${m} ÷ 60.`]] : [])]), why: `${m} ÷ 60 = ${n(F.round(m / 60, 4))}, so the time is ${a} hours.` };
+      'quarter-hours-to-a-decimal': (r) => {
+        const h = r.int(1, 9), m = r.pick([15, 30, 45]), q = m / 15, d = { 15: '25', 30: '5', 45: '75' }[m], a = `${h}.${d} hours`;
+        /* the main mistake is always offered, so the right answer is never the only one with 2 decimal places */
+        const x = [['minutes-as-the-decimal', `${h}.${m} hours`, `There are 60 minutes in an hour, not 100. ${m} minutes is ${['a quarter', 'half', 'three quarters'][q - 1]} of an hour.`], r.pick([...(m === 30 ? [] : [['quarters-as-tenths', `${h}.${q} hours`, `${h}.${q} means ${pl(q, 'tenths')} of an hour, not ${pl(q, 'quarters')}.`]]), ...(m === 45 ? [] : [['divided-the-wrong-way', `${h}.${60 / m} hours`, `This works out 60 ÷ ${m} = ${60 / m}. Think of ${m} minutes as part of an hour.`]]), ['moved-the-point', `${n(F.round(10 * h + q * 2.5, 4))} hours`, `This is 10 times too big. The time is between ${h} and ${hrs(h + 1)}.`]])];
+        return { q: `Write ${hrs(h)} ${m} minutes in hours, as a decimal.`, a, x, why: `${m} minutes is ${['a quarter', 'half', 'three quarters'][q - 1]} of an hour, which is 0.${d}. So the time is ${a}.` };
       },
       'bracket-keys': (r) => {
         const c = r.int(3, 9), a = r.int(12, 89), b = r.int(12, 89), under = r.chance(0.5), op = r.pick(['+', '−']); if (a <= b + 9 || a % 10 === 0 || b % 10 === 0) return null;
@@ -52,14 +61,6 @@
         return { q: `Which keys work out {${under ? `${c}|${a} ${op} ${b}` : `${a} ${op} ${b}|${c}`}}?`, a: under ? bot : top,
           x: [['no-brackets', under ? `${c} ÷ ${a} ${op} ${b}` : `${a} ${op} ${b} ÷ ${c}`, `Without brackets the calculator does the ÷ first. It ${under ? `divides by ${a} only` : `divides only ${b} by ${c}`}.`], ['divided-the-wrong-way', under ? top : bot, `The number on the bottom of the fraction comes after the ÷ sign.`]],
           why: `The whole ${under ? 'bottom' : 'top'} is ${a} ${op} ${b}, so it needs brackets.` };
-      },
-      'work-out-a-fraction': (r) => {
-        if (r.chance(0.5)) {
-          const c = r.int(6, 18), i = r.int(12, 39), j = r.int(12, 39); if (i === j) return null; const a = c * i, b = c * j;
-          return { q: `Use a calculator to work out {${a} + ${b}|${c}}.`, calc: true, a: String(i + j), x: [['no-brackets', String(a + j), `The calculator divided only ${b} by ${c}. Put brackets round ${a} + ${b}.`], ['divided-one-number', String(i + b), `Only ${a} was divided by ${c}. Divide the whole top.`]], why: `(${a} + ${b}) ÷ ${c} = ${a + b} ÷ ${c} = ${i + j}.` };
-        }
-        const a = r.int(14, 36), b = r.int(5, a - 5), d = a - b, k = r.int(2, 6), T = a * d * k, good = a * k, none = d * k - b; if (none < 1 || T > 6000 || none === good) return null;
-        return { q: `Use a calculator to work out {${big(T)}|${a} − ${b}}.`, calc: true, a: big(good), x: two(r, big(good), [['no-brackets', big(none), `The calculator divided by ${a}, then took away ${b}. Put brackets round ${a} − ${b}.`], ['divided-by-one-number', big(d * k), `This divides by ${a} only. The bottom is ${a} − ${b}.`]]), why: `${big(T)} ÷ (${a} − ${b}) = ${big(T)} ÷ ${d} = ${big(good)}.` };
       },
       'nearest-penny': (r) => {
         const s = share(r); if (!s) return null; const a = pound(s.a), other = s.a === s.lo ? s.lo + 1 : s.lo;
@@ -91,6 +92,59 @@
       'wrong-penny': (r) => {
         const s = share(r); if (!s) return null; const up = s.nx >= 5, bad = up ? s.lo : s.lo + 1;
         return { q: `${s.k} friends share ${pound(s.T)} equally. How much does each pay, to the nearest penny?`, lines: [`${dn(s.T, 2)} ÷ ${s.k} shows ${s.s}`, maybe(r, 'Money has 2 decimal places'), maybe(r, `The 3rd decimal place is ${s.nx}`), [`${s.nx} means ${up ? 'the pence stay the same' : 'the pence round up'}`], `Each pays ${pound(bad)}`], got: pound(bad), a: pound(s.a), why: `The 3rd decimal place is ${s.nx}. ${ud(s.nx)}`, fix: [`${s.nx} means ${up ? 'the pence round up' : 'the pence stay the same'}`, `Each pays ${pound(s.a)}`] };
+      },
+    },
+    calc: {
+      quick: {
+        'minutes-to-a-decimal': (r) => {
+          const h = r.int(1, 8), m = r.pick([21, 27, 33, 39, 51, 57]), a = n(F.round(h + m / 60, 4)); // answers with 2 decimal places, like the wrong ones
+          return { q: `Write ${hrs(h)} ${m} minutes in hours, as a decimal.`, calc: true, a: `${a} hours`, x: two(r, `${a} hours`, [['minutes-as-the-decimal', `${h}.${m} hours`, `There are 60 minutes in an hour, not 100. Work out ${m} ÷ 60.`], ['divided-all-the-minutes-by-100', `${n(F.round((60 * h + m) / 100, 4))} hours`, `This changes the time to ${60 * h + m} minutes, then divides by 100. There are 60 minutes in an hour, so divide by 60.`], ['moved-the-point', `${n(F.round(10 * h + m / 6, 4))} hours`, `This is 10 times too big. The time is between ${h} and ${hrs(h + 1)}.`]]), why: `${m} ÷ 60 = ${n(F.round(m / 60, 4))}, so the time is ${a} hours.` };
+        },
+        'work-out-a-fraction': (r) => {
+          if (r.chance(0.5)) {
+            const c = r.int(6, 18), i = r.int(12, 39), j = r.int(12, 39); if (i === j) return null; const a = c * i, b = c * j;
+            return { q: `Use a calculator to work out {${a} + ${b}|${c}}.`, calc: true, a: String(i + j), x: [['no-brackets', String(a + j), `The calculator divided only ${b} by ${c}. Put brackets round ${a} + ${b}.`], ['divided-one-number', String(i + b), `Only ${a} was divided by ${c}. Divide the whole top.`]], why: `(${a} + ${b}) ÷ ${c} = ${a + b} ÷ ${c} = ${i + j}.` };
+          }
+          const a = r.int(14, 36), b = r.int(5, a - 5), d = a - b, k = r.int(2, 6), T = a * d * k, good = a * k, none = d * k - b; if (none < 1 || T > 6000 || none === good) return null;
+          return { q: `Use a calculator to work out {${big(T)}|${a} − ${b}}.`, calc: true, a: big(good), x: two(r, big(good), [['no-brackets', big(none), `The calculator divided by ${a}, then took away ${b}. Put brackets round ${a} − ${b}.`], ['divided-by-one-number', big(d * k), `This divides by ${a} only. The bottom is ${a} − ${b}.`]]), why: `${big(T)} ÷ (${a} − ${b}) = ${big(T)} ÷ ${d} = ${big(good)}.` };
+        },
+        'awkward-decimal-hours': (r) => {
+          const h = r.int(1, 8), t = r.pick([15, 35, 45, 55]), g = (m) => `${hrs(h)} ${mins(m)}`, a = g((t * 3) / 5), f = Math.floor(t / 10);
+          /* never both rounding mistakes together: the answer would be halfway between them */
+          const x = [['read-the-decimal-as-minutes', g(t), `There are 60 minutes in an hour, not 100. Work out 0.${t} × 60.`], r.pick([['used-one-decimal-place', g(f * 6), `This is 0.${f} × 60. Use all of the decimal: 0.${t} × 60.`], ['rounded-too-soon', g((f + 1) * 6), `This rounds 0.${t} to 0.${f + 1} first. Use all of the decimal: 0.${t} × 60.`]])];
+          return { q: `A calculator shows ${h}.${t} for a time in hours.\nWhat is this time in hours and minutes?`, calc: true, a, x, why: `There are ${h} whole hours. 0.${t} of an hour is 0.${t} × 60 = ${(t * 3) / 5} minutes.`.replace('are 1 whole hours', 'is 1 whole hour') };
+        },
+        'share-two-costs': (r) => {
+          const v = twoCosts(r); if (!v) return null; const { k, A, B, T, lo, nx, good } = v, a = pound(good), other = good === lo ? lo + 1 : lo;
+          const x = two(r, a, [...(nx > 2 ? [['rounded-the-wrong-way', pound(other), `The 3rd decimal place is ${nx}. ${ud(nx)}`]] : []), ['no-brackets', pound(Math.round(A + B / k)), `The calculator divided only ${fd(B, 2)} by ${k}. Add the two costs first.`], ['shared-one-cost', pound(Math.round(A / k)), `This shares only the cost of the food. Add the drinks first.`]]); if (!x) return null;
+          return { q: `Food costs ${pound(A)} and drinks cost ${pound(B)}.\n${k} friends share the total cost equally. How much does each friend pay, to the nearest penny?`, calc: true, a, x, why: `(${fd(A, 2)} + ${fd(B, 2)}) ÷ ${k} = ${shown(T, k)} The 3rd decimal place is ${nx}. ${ud(nx)}` };
+        },
+        'work-out-the-change': (r) => {
+          const v = shopping(r), under = r.chance(0.6); if (!v || (v.k * v.p < v.N * 50) !== under) return null; const { k, p, N, it, nm } = v, C = k * p, a = pound(100 * N - C);
+          const x = [['gave-the-cost', pound(C), `This is the cost of the ${it}. Take it away from £${N} to find the change.`], r.pick([['only-one-item', pound(100 * N - p), `This takes away the cost of 1, not ${k}.`], ['added-instead', pound(100 * N - k * 100 - p), `This takes away ${k} and then ${fd(p, 2)}. Multiply ${k} by ${fd(p, 2)} first.`]])];
+          return { q: `${nm} buys ${k} ${it} at ${pound(p)} each and pays with £${N}.\nHow much change does ${nm} get?`, calc: true, a, x, why: `${k} × ${fd(p, 2)} = ${dn(C, 2)} and ${N} − ${dn(C, 2)} = ${dn(100 * N - C, 2)}. ${C % 10 ? 'The change' : 'As money this'} is ${a}.` };
+        },
+        'bracket-keys': true,
+        'money-on-the-display': true,
+      },
+      spot: {
+        'minutes-from-the-decimal': (r) => {
+          const h = r.int(1, 5), t = r.pick([15, 35, 45, 55]), m = (t * 3) / 5, M = 60 * h + m, g = `${hrs(h)} ${t} minutes`, a = `${hrs(h)} ${m} minutes`, w = r.pick(['walk', 'film', 'train journey', 'football match']); if ((w === 'football match' && M > 130) || (w === 'film' && M > 200)) return null;
+          return { q: `A ${w} lasts ${M} minutes. Write this in hours and minutes.`, calc: true, lines: [`${M} ÷ 60 = ${h}.${t}`, maybe(r, `This is ${hrs(h)} and 0.${t} of an hour`), [`0.${t} of an hour = ${t} minutes`], `The ${w} lasts ${g}`], got: g, a, why: 'There are 60 minutes in an hour, not 100. Multiply the decimal part by 60.', fix: [`0.${t} of an hour = 0.${t} × 60 = ${m} minutes`, `The ${w} lasts ${a}`] };
+        },
+        'no-brackets-underneath': (r) => {
+          const a = r.int(14, 36), b = r.int(5, a - 5), d = a - b, k = r.int(2, 6), T = a * d * k, none = d * k - b; if (none < 1 || T > 6000 || none === a * k) return null;
+          return { q: `Work out {${big(T)}|${a} − ${b}} on a calculator.`, calc: true, lines: [maybe(r, 'The line in a fraction means divide'), [`The keys are ${big(T)} ÷ ${a} − ${b}`], maybe(r, `${big(T)} ÷ ${a} = ${d * k}`), `The calculator shows ${none}`], got: String(none), a: String(a * k), why: `The calculator does ÷ before −, so it divided by ${a} only. The whole bottom is ${a} − ${b}.`, fix: [`The keys are ${big(T)} ÷ (${a} − ${b})`, `The calculator shows ${a * k}`] };
+        },
+        'cut-off-the-pence': (r) => {
+          const v = twoCosts(r); if (!v || v.nx < 5) return null; const { k, A, B, T, lo, nx, good } = v;
+          return { q: `Food costs ${pound(A)} and drinks cost ${pound(B)}.\n${k} friends share the total cost equally. How much does each friend pay, to the nearest penny?`, calc: true, lines: [`${fd(A, 2)} + ${fd(B, 2)} = ${dn(T, 2)}`, maybe(r, `Share between ${k} friends`), `${dn(T, 2)} ÷ ${k} = ${shown(T, k)}`, [`To the nearest penny, each pays ${pound(lo)}`]], got: pound(lo), a: pound(good), why: `The extra digits were cut off. The 3rd decimal place is ${nx}. ${ud(nx)}`, fix: [`To the nearest penny, each pays ${pound(good)}`] };
+        },
+        'time-typed-as-a-decimal': (r) => {
+          const h = r.int(1, 5), m = r.pick([21, 27, 33, 39, 51, 57]), k = r.int(6, 18), bad = (100 * h + m) * k, good = ((60 * h + m) * k * 5) / 3, t = n(F.round(h + m / 60, 4)), w = r.pick(['a boat', 'a tennis court', 'a hall']);
+          return { q: `It costs £${k} an hour to hire ${w}. Find the cost of hiring it for ${hrs(h)} ${m} minutes.`, calc: true, lines: [maybe(r, 'Cost = time in hours × cost for 1 hour'), [`${hrs(h)} ${m} minutes = ${h}.${m} hours`], `${h}.${m} × ${k} = ${dn(bad, 2)}`, `The cost is ${pound(bad)}`], got: pound(bad), a: pound(good), why: `There are 60 minutes in an hour, not 100. Divide the minutes by 60.`, fix: [`${m} ÷ 60 = ${dn(Math.round((m * 100) / 60), 2)}, so the time is ${t} hours`, `${t} × ${k} = ${dn(good, 2)}`, `The cost is ${pound(good)}`] };
+        },
+        'misread-the-money': true,
       },
     },
   });

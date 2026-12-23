@@ -33,12 +33,23 @@
  *
  * Add calc: true to a question that needs a calculator (either game): the pupil is told before starting it.
  * Pupils have paper, so written methods are fine, but keep numbers friendly (denominators up to about 24).
+ *
+ * CALCULATOR SWITCH, for topics that work both ways: RS.play(code, { quick, spot, calc: { quick: {...}, spot: {...} } }).
+ *   quick and spot are then the "calculator off" game and must not contain calc: true. calc holds the "calculator on" game,
+ *   with numbers that make a calculator worth using. Write id: true there to use the same kind in both (for questions with
+ *   no sum to do, such as "which calculation?"). Any other id must be new, because the results tell questions apart by id.
+ *
  * If two options come out equal, the question is rolled again with the next number.
  */
 (function () {
   const RS = window.RS;
   RS.plays = {};
-  RS.play = (code, def) => { if (RS.plays[code]) console.warn('Duplicate play topic', code); RS.plays[code] = def; };
+  RS.play = (code, def) => { if (RS.plays[code]) console.warn('Duplicate play topic', code); 
+    for (const m of ['quick', 'spot']) { const on = def.calc && def.calc[m]; for (const id in on || {}) if (on[id] === true) on[id] = def[m][id]; else if (def[m][id]) console.warn('Question id used twice', code, m, id); }
+    RS.plays[code] = def; };
+  /** the question kinds of a game; on = with the calculator switched on, for topics that have both */
+  RS.playKinds = (code, mode, on) => { const d = RS.plays[code]; return (on && d.calc ? d.calc[mode] : d[mode]) || {}; };
+
   /* play/index.js lists which games each topic has, so a unit's questions are only fetched when a game is opened */
   RS.PLAY_INDEX = {};
   const V = (/\?.*$/.exec((document.currentScript && document.currentScript.src) || '') || [''])[0];
@@ -54,7 +65,7 @@
   };
   RS.canPlay = (code, mode) => (RS.PLAY_INDEX[code] || '').includes(mode[0]);
   /** lights in a round: one question of each kind, at least 3 and at most 7 */
-  RS.roundLength = (code, mode) => Math.max(3, Math.min(7, Object.keys(RS.plays[code][mode]).length));
+  RS.roundLength = (code, mode, on) => Math.max(3, Math.min(7, Object.keys(RS.playKinds(code, mode, on)).length));
   RS.maybe = (r, line) => (r.chance(0.5) ? line : null);
 
   /* ---------- making questions ---------- */
@@ -74,7 +85,7 @@
   };
   /** Build one question. Returns null if no good version is found (tools/checkplay.js looks for that). */
   RS.makePlay = function (code, mode, id, seed) {
-    const make = RS.plays[code][mode][id];
+    const make = RS.playKinds(code, mode)[id] || RS.playKinds(code, mode, true)[id];
     for (let k = 0; k < 300; k++) {
       const r = RS.rng(['play', code, mode, id, seed, k].join('|'));
       const q = make(r);
@@ -145,7 +156,7 @@
     sending = false;
   }
 
-  const COLS = ['when', 'who', 'game', 'event', 'topic', 'question', 'seed', 'text', 'options', 'right', 'chosen', 'chosenText', 'correct', 'seconds'];
+  const COLS = ['when', 'who', 'game', 'event', 'topic', 'question', 'seed', 'text', 'options', 'right', 'chosen', 'chosenText', 'correct', 'seconds', 'calculator'];
   RS.playCsv = () => {
     const cell = (v) => { let s = v == null ? '' : String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     return '\ufeff' + [COLS, ...RS.playLog().map((e) => COLS.map((c) => e[c]))].map((r) => r.map(cell).join(',')).join('\r\n');
@@ -187,6 +198,7 @@
       else if (b.dataset.opt != null) answerQuick(+b.dataset.opt);
       else if (b.dataset.line != null) answerSpot(+b.dataset.line);
       else if (b.dataset.dk != null) (st.rand ? reveal : st.mode === 'quick' ? answerQuick : answerSpot)(-1);
+      else if (b.dataset.calc != null) flip();
       else if (b.dataset.show != null) reveal(false);
       else if (b.dataset.self) markSelf(b.dataset.self);
       else if (b.dataset.again != null) RS.startRandom(st.pick);
@@ -218,24 +230,35 @@
   }
   function light(r) { st.results.push(r); box.querySelector('.pbars').outerHTML = bars(); }
   const tools = (q) => `<p class="ppaper">Have paper or a whiteboard ready for your working out.${q.calc ? ' <span class="pcalc">You need a calculator</span>' : ''}</p>`;
+  /** the calculator switch, for topics with both versions. The choice is kept for the next topic; changing it starts a new round. */
+  const CKEY = 'rs-calc';
+  const calcOn = () => read(CKEY, false) === true;
+  const calcSwitch = () => (st.both ? `<div class="pswitch"><button type="button" role="switch" aria-checked="${st.on}" data-calc><span class="ptrack"></span>Calculator ${st.on ? 'on' : 'off'}</button><span role="status">${st.fresh ? 'New round started' : ''}</span></div>` : '');
+  function flip() {
+    write(CKEY, !st.on);
+    start(st.code, st.mode, null, st.results.length > 0);
+    box.querySelector('[data-calc]').focus({ preventScroll: true });
+  }
   const fig = (q) => (q.diagram ? `<div class="pfig">${RS.svg(q.diagram)}</div>` : '');
   const DONTKNOW = '<button type="button" class="pdk" data-dk>I don’t know</button>';
   const HONEST = '<p class="pdkmsg">Thanks for being honest. It’s better to say you don’t know than to guess, because now you can see what to learn next.</p>';
 
-  async function start(code, mode, from) {
+  async function start(code, mode, from, fresh) {
     if (!box) setup();
     if (!RS.plays[code]) {
       if (from) from.disabled = true;
       try { await load(code); } catch (e) { alert('Sorry, the questions did not load. Check your internet and try again.'); return; } finally { if (from) from.disabled = false; }
       if (box.open) return; // another game was opened while this one loaded
     }
-    const ids = Object.keys(RS.plays[code][mode]);
-    st = { code, mode, len: RS.roundLength(code, mode), from: from || (st && st.from), n: 0, results: [], seen: new Set(), queue: [], ids, r: RS.rng(rid()) };
-    record({ game: mode, event: 'start', topic: code });
+    const both = !!RS.plays[code].calc, on = both && calcOn(), ids = Object.keys(RS.playKinds(code, mode, on));
+    st = { code, mode, both, on, fresh, len: RS.roundLength(code, mode, on), from: from || (st && st.from), n: 0, results: [], seen: new Set(), queue: [], ids, r: RS.rng(rid()) };
+    record(Object.assign({ game: mode, event: 'start', topic: code }, used()));
     if (!box.open) { box.showModal(); document.body.style.overflow = 'hidden'; }
     next();
   }
   RS.startPlay = start;
+
+  const used = () => (st.both ? { calculator: st.on ? 'on' : 'off' } : {});
 
   /** Mixed quiz: Quick test questions from several topics, shuffled so the same topic never comes twice running.
       The topic is only named after the answer, because choosing the method is part of the practice. */
@@ -346,13 +369,14 @@
       q = RS.makePlay(st.code, st.mode, st.queue.shift(), rid().slice(0, 6));
       if (q && !st.seen.has(q.q)) break;
     }
+    if (st.n) st.fresh = false;
     st.q = q; st.n++; st.seen.add(q.q); st.t0 = Date.now(); st.done = false;
     if (st.mode === 'quick') {
-      frame(`${bars()}${tools(q)}<div class="pq" tabindex="-1">${RS.html(q.q)}</div>${fig(q)}
+      frame(`${bars()}${calcSwitch()}${tools(q)}<div class="pq" tabindex="-1">${RS.html(q.q)}</div>${fig(q)}
         <div class="popts${q.pics ? ' pics' : ''}">${q.options.map((o, i) => `<button type="button" class="popt" data-opt="${i}"><span class="pl">${'ABC'[i]}</span><span class="pt">${o.pic ? RS.svg(Object.assign({ alt: o.text }, o.pic)) : RS.html(o.text)}</span></button>`).join('')}</div>
         ${DONTKNOW}<div class="pfeed" role="status"></div>`);
     } else {
-      frame(`${bars()}${tools(q)}<div class="pq" tabindex="-1">${RS.html(q.q)}</div>${fig(q)}
+      frame(`${bars()}${calcSwitch()}${tools(q)}<div class="pq" tabindex="-1">${RS.html(q.q)}</div>${fig(q)}
         <p class="pstep">${esc(q.name)}’s working has one mistake. Tap the first line that is wrong.</p>
         <div class="paper">${q.lines.map((l, i) => `<button type="button" class="pline" data-line="${i}"><span class="pt">${RS.html(l)}</span></button>`).join('')}</div>
         ${DONTKNOW}<div class="pfeed" role="status"></div>`);
@@ -360,11 +384,11 @@
     box.querySelector('.pq').focus({ preventScroll: true });
   }
 
-  const log = (chosen, chosenText, correct, right) => record({
+  const log = (chosen, chosenText, correct, right) => record(Object.assign({
     game: st.mix ? 'mix' : st.mode, event: 'answer', topic: st.code, question: st.q.id, seed: st.q.seed, text: st.q.q,
     options: st.mode === 'quick' ? st.q.options.map((o) => o.text).join('  /  ') : st.q.lines.join('  /  '),
     right, chosen, chosenText, correct: correct ? 1 : 0, seconds: Math.round((Date.now() - st.t0) / 100) / 10,
-  });
+  }, used()));
   const mark = (el, cls, label) => { el.classList.add(cls); el.insertAdjacentHTML('beforeend', `<span class="pmark">${label}</span>`); };
   function feedback(html, button) {
     const f = box.querySelector('.pfeed');
@@ -429,7 +453,8 @@
     document.dispatchEvent(new Event('rs-played'));
     const alt = st.mode === 'quick' ? 'spot' : 'quick';
     const other = RS.canPlay(st.code, alt) ? `<button type="button" data-play="${alt}">${NAMES[alt]}</button>` : '';
-    frame(`${bars()}<div class="pend"><h3 tabindex="-1">That’s the end of this round.</h3><p>${st.results.every((x) => x === 'yes') ? 'You got every one.' : 'Now you know what to work on. Tick this topic to make a practice sheet and read its notes.'}${RS.canPlay(st.code, 'quick') ? ` It will be ready to recall ${inDays(back)}.` : ''}</p>
+    st.fresh = false;
+    frame(`${bars()}${calcSwitch()}<div class="pend"><h3 tabindex="-1">That’s the end of this round.</h3><p>${st.results.every((x) => x === 'yes') ? 'You got every one.' : 'Now you know what to work on. Tick this topic to make a practice sheet and read its notes.'}${RS.canPlay(st.code, 'quick') ? ` It will be ready to recall ${inDays(back)}.` : ''}</p>
       <div class="pnext"><button type="button" class="primary" data-play="${st.mode}">Play again</button>${other}<button type="button" data-close>Back to topics</button></div></div>`);
     box.querySelector('h3').focus({ preventScroll: true });
   }
