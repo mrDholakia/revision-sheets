@@ -15,7 +15,7 @@
  * The marks of the parts must add up to the marks of the slot. The numbers in the mark codes must add up to the part's marks. */
 (function () {
   const RS = window.RS;
-  RS.PAPER_VERSION = 1; // goes up by 1 when questions are added, so old paper codes still make the same paper
+  RS.PAPER_VERSION = 2; // goes up by 1 when questions are added, so old paper codes still make the same paper
   RS.PAPERS = {
     N: { name: 'Core: non-calculator', short: 'Non-calculator', calc: false, minutes: 60, slots: [
       ['N01', 5, 'Place value, ordering and number lines'], ['N02', 6, 'Adding, subtracting, multiplying and dividing decimals'], ['N03', 4, 'Using a given fact'], ['N04', 5, 'Order of operations'],
@@ -38,6 +38,16 @@
       ['D01', 6, 'Simplifying, expanding and factorising'], ['D02', 8, 'Solving equations'], ['D03', 6, 'Simultaneous equations'], ['D04', 6, 'Changing the subject of a formula'], ['D05', 7, 'Standard form'], ['D06', 7, 'Sequences and patterns'],
       ['D07', 7, 'Speed, distance and time'], ['D08', 7, 'Percentages and ratio'], ['D09', 6, 'Averages and algebra'], ['D10', 8, 'Angles and polygons'], ['D11', 8, 'Pythagoras'], ['D12', 7, 'Circles and cylinders'],
       ['D13', 6, 'Enlargement, area and perimeter'], ['D14', 7, 'Curves and lines'], ['D15', 4, 'Proof and reasoning']] },
+    E: { name: '11+: main paper', short: 'Main paper', top: '11+ ENTRANCE PRACTICE', calc: false, minutes: 60, since: 2, color: [24, 78, 138], slots: [
+      ['E01', 4, 'Adding, subtracting, multiplying and dividing'], ['E02', 3, 'Place value and rounding'], ['E03', 4, 'Fractions, decimals and percentages'], ['E04', 3, 'Order of operations'], ['E05', 4, 'Calculating with fractions'],
+      ['E06', 4, 'Calculating with decimals'], ['E07', 4, 'Factors, multiples and primes'], ['E08', 3, 'Using a given fact'], ['E09', 3, 'Sequences'], ['E10', 4, 'Money problems'],
+      ['E11', 4, 'Time and timetables'], ['E12', 4, 'Reading charts and graphs'], ['E13', 3, 'Negative numbers'], ['E14', 4, 'Units and scales'], ['E15', 5, 'Angles'],
+      ['E16', 3, 'Coordinates and shapes'], ['E17', 5, 'Area and perimeter'], ['E18', 4, 'Percentages and fractions of amounts'], ['E19', 4, 'Ratio and proportion'], ['E20', 4, 'Probability'],
+      ['E21', 5, 'Averages'], ['E22', 3, 'Symmetry and 3D shapes'], ['E23', 4, 'Missing numbers and formulas'], ['E24', 4, 'Volume and capacity'], ['E25', 4, 'Sorting and reasoning'], ['E26', 4, 'Number puzzle']] },
+    H: { name: '11+: problem solving', short: 'Problem solving', top: '11+ ENTRANCE PRACTICE', calc: false, minutes: 60, since: 2, rank: 2, color: [122, 45, 38], slots: [
+      ['H01', 3, 'Clever calculating'], ['H02', 4, 'Digits and place value'], ['H03', 4, 'Factors, primes and remainders'], ['H04', 4, 'Fractions of a whole'], ['H05', 4, 'Percentages and money'],
+      ['H06', 4, 'Averages'], ['H07', 4, 'Ratio and rates'], ['H08', 4, 'Time and calendars'], ['H09', 4, 'Angles'], ['H10', 4, 'Area and perimeter'],
+      ['H11', 4, 'Cubes and boxes'], ['H12', 4, 'Patterns and sequences'], ['H13', 4, 'Finding unknown numbers'], ['H14', 4, 'Listing and counting'], ['H15', 5, 'Using a new rule']] },
   };
   RS.paperBank = {};
   const SINCE = Object.fromEntries(Object.values(RS.PAPERS).flatMap((P) => P.slots.map((s) => [s[0], P.since || 0])));
@@ -59,7 +69,7 @@
   };
 
   /* questions too alike to be in the same paper: the later one is left out when the earlier one has been picked */
-  const ALIKE = { 'G16 two-way-table': 'G10 activity-day', 'G17 mixing-squash': 'G07 mixing-paint', 'D02 find-the-mistake': 'D01 two-squares', 'G18 grass-seed': 'G15 round-pond' };
+  const ALIKE = { 'G16 two-way-table': 'G10 activity-day', 'G17 mixing-squash': 'G07 mixing-paint', 'D02 find-the-mistake': 'D01 two-squares', 'G18 grass-seed': 'G15 round-pond', 'E06 halfway-numbers': 'E02 arrow-and-limits', 'E25 digit-card-targets': 'E20 card-game', 'H09 clock-hands': 'H08 wrong-watch' };
   /** the questions of a paper. only: { slot: id } picks a question by name (for testing) */
   RS.paperQuestions = function (code, only = {}) {
     const c = RS.readPaperCode(code); if (!c) throw new Error('Not a paper code: ' + code);
@@ -131,7 +141,7 @@
     for (const [type, P] of Object.entries(RS.PAPERS)) if (okCalc(P.calc)) for (const [slot] of P.slots) for (const b of RS.paperBank[slot] || []) {
       if (b.since > c.version) continue;
       const q = b.make(RS.rng(c.code + '|' + slot + '|' + b.id)), k = keepParts(q, q.parts.map((p, i) => (!p.solo && p.t.some((t) => want.has(t)) ? i : -1)).filter((i) => i >= 0));
-      if (k) pool.push(Object.assign(k, { id: slot + ' ' + b.id, calc: P.calc }, P.since ? { other: 1 } : {}));
+      if (k) pool.push(Object.assign(k, { id: slot + ' ' + b.id, calc: P.calc }, P.since ? { other: P.rank || 1 } : {}));
     }
     const got = Object.fromEntries(c.codes.map((t) => [t, 0])), tried = {}, out = [], seen = new Set(), share = Math.max(4, Math.ceil(c.marks / c.codes.length)); let left = c.marks;
     const has = (q, t) => q.parts.some((p) => p.t.includes(t));
@@ -250,7 +260,7 @@
 
     /* front of the paper: the top of page 1 */
     doc.setFillColor(...COL); doc.rect(0, 0, 210, 34, 'F');
-    K.font(doc, false, 9, K.tint(COL, 0.75)); doc.text(mini ? 'PRACTICE PAPER ON CHOSEN TOPICS' : '13+ COMMON ENTRANCE PRACTICE', L, 12);
+    K.font(doc, false, 9, K.tint(COL, 0.75)); doc.text(mini ? 'PRACTICE PAPER ON CHOSEN TOPICS' : P.top || '13+ COMMON ENTRANCE PRACTICE', L, 12);
     K.font(doc, true, 19, [255, 255, 255]); doc.text(P.name, L, 22);
     K.font(doc, false, 9.5, [255, 255, 255]); doc.text(P.minutes + ' minutes  ·  ' + total + ' marks  ·  ' + (mini && mini.calc === 'X' ? 'Each question says if you may use a calculator' : P.calc ? 'You may use a scientific calculator' : 'No calculator'), L, 29);
     K.font(doc, true, 9, [255, 255, 255]); doc.text('Paper ' + c.code, R, 12, { align: 'right' });
@@ -261,7 +271,7 @@
     y += 5;
     const angle = qs.some((q) => q.parts.some((p) => /protractor|measure (the )?angle/i.test((p.q || '') + (p.pre || '') + (q.q || '')))), tools = angle ? ['You need a pencil, a ruler and a protractor.'] : P.since ? ['You need a pencil and a ruler.'] : [];
     const rules = [...(c.version > 0 ? tools : []), 'Answer as many questions as you can. If you get stuck, move on and come back later.', 'Show your working in the boxes. You can get marks for it, even if your answer is wrong.', 'Give units where they are needed. Write fractions in their simplest form.',
-      'Diagrams are not drawn accurately unless the question says so.', ...(P.calc ? ['Write down what you typed into your calculator. Only round when the question tells you to.'] : [])];
+      P.top ? 'Shapes and angles are not drawn accurately unless the question says so. Charts, clocks and scales are accurate.' : 'Diagrams are not drawn accurately unless the question says so.', ...(P.calc ? ['Write down what you typed into your calculator. Only round when the question tells you to.'] : [])];
     const rl = rules.map((t) => lay(doc, t, CW - 12, 9)), rh = rl.reduce((a, m) => a + m.h + 0.6, 0) + 5;
     doc.setFillColor(...K.tint(COL, 0.93)); doc.roundedRect(L, y, CW, rh, 2, 2, 'F');
     let ry = y + 2.5; for (const m of rl) { doc.setFillColor(...COL); doc.circle(L + 4, ry + m.rows[0].base - 1.1, 0.6, 'F'); MT.draw(doc, m, L + 7, ry); ry += m.h + 0.6; }
@@ -271,14 +281,15 @@
       if (y + h > BOTTOM && y > 20) {
         // start on this page only if a good part of a long question fits; never leave a heading alone
         let fit = 0, k = 0; while (k < bl.length && y + fit + bl[k].h <= BOTTOM) fit += bl[k++].h;
-        if (!k || (fit < h * 0.3 && BOTTOM - y < 90)) { doc.addPage(); y = 16; }
+        const whole = P.top && h < BOTTOM - 16 && (q.q || q.diagram || P.rank === 2) && q.parts.some((p) => !p.own); // 11+: parts stay with the words and pictures they need
+        if (!k || whole || (fit < h * 0.3 && BOTTOM - y < 90)) { doc.addPage(); y = 16; }
       }
       for (const b of bl) { if (y + b.h > BOTTOM && y > 17) { doc.addPage(); y = 16; } if (y + b.h > BOTTOM + 3) warn('block taller than a page by ' + (y + b.h - BOTTOM).toFixed(0) + 'mm'); b.draw(y); y += b.h; }
       RS.warnings.splice(before, RS.warnings.length - before, ...RS.warnings.slice(before).map((m) => q.slot + ' ' + q.id + ': ' + m));
       y += GAPQ;
     }
-    if (y + 6 > BOTTOM + 3) { doc.addPage(); y = 16; }
-    K.font(doc, true, 9.5, GREY); doc.text('End of paper. Total: ' + total + ' marks. Now go back and check your answers.', 105, y + 3, { align: 'center' });
+    y = Math.min(y, Math.max(y - GAPQ, BOTTOM - 3)); // never a last page with only this line on it
+    K.font(doc, true, 9.5, GREY); if (y + 3 <= BOTTOM + 3) doc.text('End of paper. Total: ' + total + ' marks. Now go back and check your answers.', 105, y + 3, { align: 'center' });
     const n = doc.getNumberOfPages();
     const foot = (d, i, m, note) => K.footer(d, c.code, i, m, note);
     for (let i = 1; i <= n; i++) { doc.setPage(i); foot(doc, i, n, 'Practice paper, not an official exam paper'); }

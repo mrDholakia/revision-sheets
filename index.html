@@ -68,7 +68,7 @@
   .pshow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; } .pshow .pdk { margin-top: 0; } .pcalc.no { background: #e6ebed; color: var(--ink); }
   .self.yes { border: 2px solid var(--ok); color: var(--ok); } .self.no { border: 2px solid #c62f2f; color: #c62f2f; } .presult { margin: 12px 0; }
   .mix { width: 100%; padding: 11px; margin: 8px 0 4px; font-weight: 600; border: 1.5px solid var(--accent); color: var(--accent); } .mix:hover:not(:disabled) { background: var(--accent-soft); }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .random .two { margin-top: 12px; } .random .two .go { padding: 12px; } .random .plevel { font-size: 15px; margin: 14px 0 0; } .plevel small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 4px; } .random .plevel + .two { margin-top: 6px; } @media (max-width: 400px) { .random .two { grid-template-columns: 1fr; } }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .random .two { margin-top: 12px; } .random .two .go { padding: 12px; } .psize { font-size: 13px; color: var(--muted); margin: 6px 0 0; } .random .plevel { font-size: 15px; margin: 14px 0 0; } .plevel small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 4px; } .random .plevel + .two { margin-top: 6px; } @media (max-width: 400px) { .random .two { grid-template-columns: 1fr; } }
   .mix:disabled { border-color: var(--line); color: #63747b; cursor: not-allowed; } #mixHelp { font-size: 13px; }
 
   /* a code typed in the search box */
@@ -306,14 +306,18 @@
         <p class="rnote">Work on paper, then mark your own answers. Any topic you miss can have its own page in a practice PDF. Questions that need a printed grid are left out.</p><p class="rnote" id="randomMsg" role="status"></p>
       </details>
       <details class="card random" id="papers">
-        <summary><span><b>Practice papers</b> <span class="rsub">13+ Common Entrance: Foundation, Core and Additional</span></span><span class="chev" aria-hidden="true">›</span></summary>
-        <p class="rnote">Each paper is 60 minutes and 100 marks, and comes with a mark scheme. The questions are new every time.</p>
-        <h3 class="plevel">Foundation</h3>
+        <summary><span><b>Practice papers</b> <span class="rsub">11+ entrance and 13+ Common Entrance</span></span><span class="chev" aria-hidden="true">›</span></summary>
+        <p class="rnote">Every paper comes with a mark scheme. The questions are new every time.</p>
+        <h3 class="plevel">11+ <small>no calculator</small></h3>
+        <div class="two"><button type="button" class="go" data-paper="E" aria-label="11+ main paper, 60 minutes">Main paper</button><button type="button" class="go" data-paper="H" aria-label="11+ problem solving paper, 60 minutes">Problem solving</button></div>
+        <p class="psize">Both papers are 60 minutes. Main paper: 100 marks. Problem solving: 60 marks, harder questions.</p>
+        <h3 class="plevel">13+ Foundation</h3>
         <div class="two"><button type="button" class="go" data-paper="F" aria-label="Foundation non-calculator paper">Non-calculator</button><button type="button" class="go" data-paper="G" aria-label="Foundation calculator paper">Calculator</button></div>
-        <h3 class="plevel">Core</h3>
+        <h3 class="plevel">13+ Core</h3>
         <div class="two"><button type="button" class="go" data-paper="N" aria-label="Core non-calculator paper">Non-calculator</button><button type="button" class="go" data-paper="C" aria-label="Core calculator paper">Calculator</button></div>
-        <h3 class="plevel">Additional <small>harder, calculator allowed</small></h3>
+        <h3 class="plevel">13+ Additional <small>harder, calculator allowed</small></h3>
         <div class="two"><button type="button" class="go" data-paper="D" aria-label="Additional paper">Additional paper</button></div>
+        <p class="psize">Every 13+ paper is 60 minutes and 100 marks.</p>
         <p class="rnote">Want something shorter? Tick some topics, then choose <b>Mini paper</b> under your topics.</p>
         <div class="result" id="paperResult" role="status"></div>
       </details>
@@ -366,89 +370,97 @@
 </dialog>
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="catalogue.js?v=20261224b"></script>
-<script src="js/engine.js?v=20261224b"></script>
-<script src="js/codebook.js?v=20261224b"></script>
-<script src="js/mathtext.js?v=20261224b"></script>
-<script src="js/pdf.js?v=20261224b"></script>
-<script src="js/papers.js?v=20261224b"></script>
-<script src="content/y5-01.js?v=20261224b"></script>
-<script src="content/y5-02.js?v=20261224b"></script>
-<script src="content/y5-03.js?v=20261224b"></script>
-<script src="content/y5-04.js?v=20261224b"></script>
-<script src="content/y5-05.js?v=20261224b"></script>
-<script src="content/y5-06.js?v=20261224b"></script>
-<script src="content/y5-07.js?v=20261224b"></script>
-<script src="content/y5-08.js?v=20261224b"></script>
-<script src="content/y5-09.js?v=20261224b"></script>
-<script src="content/y5-10.js?v=20261224b"></script>
-<script src="content/y5-11.js?v=20261224b"></script>
-<script src="content/y5-12.js?v=20261224b"></script>
-<script src="content/y5-13.js?v=20261224b"></script>
-<script src="content/y5-14.js?v=20261224b"></script>
-<script src="content/y5-15.js?v=20261224b"></script>
-<script src="content/y5-16.js?v=20261224b"></script>
-<script src="content/y6-01.js?v=20261224b"></script>
-<script src="content/y6-02.js?v=20261224b"></script>
-<script src="content/y6-03.js?v=20261224b"></script>
-<script src="content/y6-04.js?v=20261224b"></script>
-<script src="content/y6-05.js?v=20261224b"></script>
-<script src="content/y6-06.js?v=20261224b"></script>
-<script src="content/y6-07.js?v=20261224b"></script>
-<script src="content/y6-08.js?v=20261224b"></script>
-<script src="content/y6-09.js?v=20261224b"></script>
-<script src="content/y6-10.js?v=20261224b"></script>
-<script src="content/y6-11.js?v=20261224b"></script>
-<script src="content/y6-12.js?v=20261224b"></script>
-<script src="content/y6-13.js?v=20261224b"></script>
-<script src="content/y7-01.js?v=20261224b"></script>
-<script src="content/y7-02.js?v=20261224b"></script>
-<script src="content/y7-03.js?v=20261224b"></script>
-<script src="content/y7-04.js?v=20261224b"></script>
-<script src="content/y7-05.js?v=20261224b"></script>
-<script src="content/y7-06.js?v=20261224b"></script>
-<script src="content/y7-07.js?v=20261224b"></script>
-<script src="content/y7-08.js?v=20261224b"></script>
-<script src="content/y7-09.js?v=20261224b"></script>
-<script src="content/y7-10.js?v=20261224b"></script>
-<script src="content/y7-11.js?v=20261224b"></script>
-<script src="content/y7-12.js?v=20261224b"></script>
-<script src="content/y7-13.js?v=20261224b"></script>
-<script src="content/y7-14.js?v=20261224b"></script>
-<script src="content/y7-15.js?v=20261224b"></script>
-<script src="content/y7-16.js?v=20261224b"></script>
-<script src="content/y7-17.js?v=20261224b"></script>
-<script src="content/y7-18.js?v=20261224b"></script>
-<script src="content/y7-19.js?v=20261224b"></script>
-<script src="content/y8-01.js?v=20261224b"></script>
-<script src="content/y8-02.js?v=20261224b"></script>
-<script src="content/y8-03.js?v=20261224b"></script>
-<script src="content/y8-04.js?v=20261224b"></script>
-<script src="content/y8-05.js?v=20261224b"></script>
-<script src="content/y8-06.js?v=20261224b"></script>
-<script src="content/y8-07.js?v=20261224b"></script>
-<script src="content/y8-08.js?v=20261224b"></script>
-<script src="papers/kit.js?v=20261224b"></script>
-<script src="papers/core-model.js?v=20261224b"></script>
-<script src="papers/core-n1.js?v=20261224b"></script>
-<script src="papers/core-n2.js?v=20261224b"></script>
-<script src="papers/core-n3.js?v=20261224b"></script>
-<script src="papers/core-c1.js?v=20261224b"></script>
-<script src="papers/core-c2.js?v=20261224b"></script>
-<script src="papers/core-c3.js?v=20261224b"></script>
-<script src="papers/found-f1.js?v=20261224b"></script>
-<script src="papers/found-f2.js?v=20261224b"></script>
-<script src="papers/found-f3.js?v=20261224b"></script>
-<script src="papers/found-g1.js?v=20261224b"></script>
-<script src="papers/found-g2.js?v=20261224b"></script>
-<script src="papers/found-g3.js?v=20261224b"></script>
-<script src="papers/add-d1.js?v=20261224b"></script>
-<script src="papers/add-d2.js?v=20261224b"></script>
-<script src="papers/add-d3.js?v=20261224b"></script>
-<script src="links.js?v=20261224b"></script>
-<script src="js/play.js?v=20261224b"></script>
-<script src="js/figure.js?v=20261224b"></script>
-<script src="play/index.js?v=20261224b"></script>
-<script src="js/app.js?v=20261224b"></script>
+<script src="catalogue.js?v=20261224c"></script>
+<script src="js/engine.js?v=20261224c"></script>
+<script src="js/codebook.js?v=20261224c"></script>
+<script src="js/mathtext.js?v=20261224c"></script>
+<script src="js/pdf.js?v=20261224c"></script>
+<script src="js/papers.js?v=20261224c"></script>
+<script src="content/y5-01.js?v=20261224c"></script>
+<script src="content/y5-02.js?v=20261224c"></script>
+<script src="content/y5-03.js?v=20261224c"></script>
+<script src="content/y5-04.js?v=20261224c"></script>
+<script src="content/y5-05.js?v=20261224c"></script>
+<script src="content/y5-06.js?v=20261224c"></script>
+<script src="content/y5-07.js?v=20261224c"></script>
+<script src="content/y5-08.js?v=20261224c"></script>
+<script src="content/y5-09.js?v=20261224c"></script>
+<script src="content/y5-10.js?v=20261224c"></script>
+<script src="content/y5-11.js?v=20261224c"></script>
+<script src="content/y5-12.js?v=20261224c"></script>
+<script src="content/y5-13.js?v=20261224c"></script>
+<script src="content/y5-14.js?v=20261224c"></script>
+<script src="content/y5-15.js?v=20261224c"></script>
+<script src="content/y5-16.js?v=20261224c"></script>
+<script src="content/y6-01.js?v=20261224c"></script>
+<script src="content/y6-02.js?v=20261224c"></script>
+<script src="content/y6-03.js?v=20261224c"></script>
+<script src="content/y6-04.js?v=20261224c"></script>
+<script src="content/y6-05.js?v=20261224c"></script>
+<script src="content/y6-06.js?v=20261224c"></script>
+<script src="content/y6-07.js?v=20261224c"></script>
+<script src="content/y6-08.js?v=20261224c"></script>
+<script src="content/y6-09.js?v=20261224c"></script>
+<script src="content/y6-10.js?v=20261224c"></script>
+<script src="content/y6-11.js?v=20261224c"></script>
+<script src="content/y6-12.js?v=20261224c"></script>
+<script src="content/y6-13.js?v=20261224c"></script>
+<script src="content/y7-01.js?v=20261224c"></script>
+<script src="content/y7-02.js?v=20261224c"></script>
+<script src="content/y7-03.js?v=20261224c"></script>
+<script src="content/y7-04.js?v=20261224c"></script>
+<script src="content/y7-05.js?v=20261224c"></script>
+<script src="content/y7-06.js?v=20261224c"></script>
+<script src="content/y7-07.js?v=20261224c"></script>
+<script src="content/y7-08.js?v=20261224c"></script>
+<script src="content/y7-09.js?v=20261224c"></script>
+<script src="content/y7-10.js?v=20261224c"></script>
+<script src="content/y7-11.js?v=20261224c"></script>
+<script src="content/y7-12.js?v=20261224c"></script>
+<script src="content/y7-13.js?v=20261224c"></script>
+<script src="content/y7-14.js?v=20261224c"></script>
+<script src="content/y7-15.js?v=20261224c"></script>
+<script src="content/y7-16.js?v=20261224c"></script>
+<script src="content/y7-17.js?v=20261224c"></script>
+<script src="content/y7-18.js?v=20261224c"></script>
+<script src="content/y7-19.js?v=20261224c"></script>
+<script src="content/y8-01.js?v=20261224c"></script>
+<script src="content/y8-02.js?v=20261224c"></script>
+<script src="content/y8-03.js?v=20261224c"></script>
+<script src="content/y8-04.js?v=20261224c"></script>
+<script src="content/y8-05.js?v=20261224c"></script>
+<script src="content/y8-06.js?v=20261224c"></script>
+<script src="content/y8-07.js?v=20261224c"></script>
+<script src="content/y8-08.js?v=20261224c"></script>
+<script src="papers/kit.js?v=20261224c"></script>
+<script src="papers/core-model.js?v=20261224c"></script>
+<script src="papers/core-n1.js?v=20261224c"></script>
+<script src="papers/core-n2.js?v=20261224c"></script>
+<script src="papers/core-n3.js?v=20261224c"></script>
+<script src="papers/core-c1.js?v=20261224c"></script>
+<script src="papers/core-c2.js?v=20261224c"></script>
+<script src="papers/core-c3.js?v=20261224c"></script>
+<script src="papers/found-f1.js?v=20261224c"></script>
+<script src="papers/found-f2.js?v=20261224c"></script>
+<script src="papers/found-f3.js?v=20261224c"></script>
+<script src="papers/found-g1.js?v=20261224c"></script>
+<script src="papers/found-g2.js?v=20261224c"></script>
+<script src="papers/found-g3.js?v=20261224c"></script>
+<script src="papers/add-d1.js?v=20261224c"></script>
+<script src="papers/add-d2.js?v=20261224c"></script>
+<script src="papers/add-d3.js?v=20261224c"></script>
+<script src="papers/eleven-e1.js?v=20261224c"></script>
+<script src="papers/eleven-e2.js?v=20261224c"></script>
+<script src="papers/eleven-e3.js?v=20261224c"></script>
+<script src="papers/eleven-e4.js?v=20261224c"></script>
+<script src="papers/eleven-e5.js?v=20261224c"></script>
+<script src="papers/eleven-h1.js?v=20261224c"></script>
+<script src="papers/eleven-h2.js?v=20261224c"></script>
+<script src="papers/eleven-h3.js?v=20261224c"></script>
+<script src="links.js?v=20261224c"></script>
+<script src="js/play.js?v=20261224c"></script>
+<script src="js/figure.js?v=20261224c"></script>
+<script src="play/index.js?v=20261224c"></script>
+<script src="js/app.js?v=20261224c"></script>
 </body>
 </html>
