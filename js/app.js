@@ -163,7 +163,7 @@
   $('mix').addEventListener('click', () => RS.startMix(quizable(), $('mix')));
   function showMix() {
     const n = quizable().length;
-    $('mix').disabled = n < 2;
+    $('mix').disabled = n < 2; $('mini').disabled = !selected.length;
     $('mixHelp').textContent = n >= 2 ? '' : selected.length > 1 ? 'A mixed quiz needs 2 topics that have a Quick test.' : 'Tick 2 or more topics for a mixed quiz.';
   }
 
@@ -242,13 +242,15 @@
       const said = [fresh.length ? `Found ${fresh.length === 1 ? RS.topics[fresh[0]].title || fresh[0] : fresh.length + ' topics'}.` : '', good.length && !fresh.length ? 'Already on your sheet.' : '', bad.length ? `Not recognised: ${bad.join(', ')}.` : ''].filter(Boolean).join(' ');
       box.innerHTML = `<span>${esc(said)}</span>` + (fresh.length ? `<button type="button" class="go" data-add="${fresh.join(' ')}">Add to your sheet</button>` : '');
     } else if (/^[a-z0-9]{2,}(-[a-z0-9]+)*$/i.test(text) && text.length > 5 && !document.querySelector('#units details')) {
-      const d = RS.decodeSheet(text);
-      if (!d.error) box.innerHTML = `<span>Sheet ${d.code}: ${d.topics.length} topic${d.topics.length === 1 ? '' : 's'}.</span><button type="button" class="go" data-remake="${d.code}">Make this sheet again</button>`;
+      const pc = paperCode(text), d = pc ? null : RS.decodeSheet(text);
+      if (pc) box.innerHTML = `<span>Paper ${pc}.</span><button type="button" class="go" data-paper-again="${pc}">Make this paper again</button>`;
+      else if (!d.error) box.innerHTML = `<span>Sheet ${d.code}: ${d.topics.length} topic${d.topics.length === 1 ? '' : 's'}.</span><button type="button" class="go" data-remake="${d.code}">Make this sheet again</button>`;
       else if (/\d|-/.test(text)) box.textContent = d.error;
     }
   }
   $('found').addEventListener('click', (e) => {
-    const add = e.target.closest('[data-add]'), again = e.target.closest('[data-remake]');
+    const add = e.target.closest('[data-add]'), again = e.target.closest('[data-remake]'), paper = e.target.closest('[data-paper-again]');
+    if (paper) return paperAgain(paper.dataset.paperAgain);
     if (add) {
       const codes = add.dataset.add.split(' ');
       codes.forEach((c) => { if (!has(c)) selected.push({ code: c, pages: 1 }); });
@@ -303,6 +305,41 @@
     } finally { btn.disabled = btn === $('make') && !selected.length; btn.textContent = out.label; }
   }
   function clickDownload(href, name) { const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+
+  /* ---------- practice papers and mini papers ---------- */
+  async function makePaper(code, btn, box) {
+    const label = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Making your paper…'; }
+    try {
+      const b = await RS.buildPaper(code, { pupil: $('pupil').value.trim() });
+      urls.forEach(URL.revokeObjectURL);
+      const p = URL.createObjectURL(b.sheet.output('blob')), m = URL.createObjectURL(b.answers.output('blob')); urls = [p, m];
+      const pn = `Practice paper ${b.code}.pdf`, mn = `Mark scheme ${b.code}.pdf`, n = b.missed.length;
+      box.innerHTML = `${esc(b.name)} <span class="code">${b.code}</span> · ${b.marks} marks · ${b.minutes} minutes<br>
+        <a href="${p}" download="${pn}">⬇ Paper</a><a href="${m}" download="${mn}">⬇ Mark scheme</a><br>
+        ${n ? `<span>Not in this paper: ${b.missed.join(', ')}. Choose more marks${/^M[NC]/.test(b.code) ? ' or a mixed paper' : ''} to include ${n > 1 ? 'them' : 'it'}.</span><br>` : ''}
+        <span style="color:var(--muted)">Keep the mark scheme closed until you have finished. To make this paper again, type its code in the search box.</span><br>
+        <a href="${location.href.split('#')[0]}#p=${b.code}" style="font-weight:400;font-size:12px">Link to make this exact paper again</a>`;
+      box.style.display = 'block'; box.scrollIntoView({ block: 'nearest' });
+      clickDownload(p, pn); setTimeout(() => clickDownload(m, mn), 600);
+    } catch (e) {
+      console.error(e); box.textContent = 'Sorry, something went wrong making the paper. Try again, or tell your teacher.'; box.style.display = 'block';
+    } finally { if (btn) { btn.disabled = false; btn.textContent = label; } }
+  }
+  $('papers').addEventListener('click', (e) => { const b = e.target.closest('[data-paper]'); if (b) makePaper(RS.newPaperCode(b.dataset.paper), b, $('paperResult')); });
+  $('miniSize').innerHTML = Object.entries(RS.MINI.sizes).map(([k, v]) => `<label><input type="radio" name="msize" value="${k}"${k === 'B' ? ' checked' : ''}><span>${v}</span></label>`).join('');
+  const miniPick = (name) => document.querySelector(`input[name=${name}]:checked`).value;
+  function showMini() {
+    const n = selected.length, marks = RS.MINI.sizes[miniPick('msize')], room = Math.floor(marks / 3);
+    $('miniTopics').textContent = `Questions only on your ${n === 1 ? 'topic' : n + ' topics'}, with a mark scheme.`;
+    $('miniNote').textContent = `About ${RS.miniMinutes(marks)} minutes.` + (n > room ? ` ${marks} marks has room for about ${room} topics, so some will be left out.` : '');
+  }
+  $('mini').addEventListener('click', () => { showMini(); $('miniBox').showModal(); });
+  $('miniBox').addEventListener('change', showMini);
+  $('miniClose').addEventListener('click', () => $('miniBox').close());
+  $('miniBox').addEventListener('click', (e) => { if (e.target === $('miniBox')) $('miniBox').close(); });
+  $('miniGo').addEventListener('click', () => { const code = RS.newMiniCode({ codes: selected.map((x) => x.code), size: miniPick('msize'), calc: miniPick('mcalc') }); $('miniBox').close(); makePaper(code, $('mini'), $('result')); });
+  const paperCode = (text) => { const c = RS.readPaperCode(text) || RS.readMiniCode(text); return c && c.code; };
+  function paperAgain(code) { const m = RS.readMiniCode(code); $('search').value = ''; if (m) $('found').textContent = `Mini paper on ${m.codes.join(', ')}.`; else $('papers').open = true; renderUnits(); makePaper(code, null, m ? $('qrAnswers') : $('paperResult')); }
 
   /* ---------- make a sheet again from its code ---------- */
   function fromCode(text) {
@@ -371,6 +408,7 @@
   }
   renderUnits(); renderSelected(); renderRecall();
   if (h.get('a')) showAnswers(h.get('a'));
+  if (h.get('p') && paperCode(h.get('p'))) paperAgain(paperCode(h.get('p')));
   if (location.hash === '#results') RS.showPlayResults(); // teacher view of what was played on this device
   window.__RS_make = make; // used by the test harness
 })();

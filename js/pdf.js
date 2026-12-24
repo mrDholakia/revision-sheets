@@ -88,6 +88,9 @@
     return d;
   }
 
+  /* the pieces js/papers.js needs to draw practice papers */
+  RS.kit = { loadFonts, newDoc, font, drawApi, tint, footer: (...a) => footer(...a), workSpace: (...a) => workSpace(...a), spaceKind: (p) => spaceKind(p), plainTitle: (t) => plainTitle(t), together: (t) => together(t), L, R, CW, INK, GREY, FAINT };
+
   /* ---------- top half: notes, worked example, tips ---------- */
   function measureTop(doc, t, s) {
     const nW = 88, eW = 83;
