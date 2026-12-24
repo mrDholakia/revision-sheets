@@ -2,6 +2,7 @@
 /* Maths text for jsPDF: superscripts (x^2, x^{10}), stacked fractions ({3|4}, {x^{10}|x^2}), **bold**,
  * column vectors ({#5|−2}), recurring dots over digits ({.3} draws a dot over 3; 0.{.6} = 0.6 recurring;
  * 0.{.1}4{.2} = 0.142 with dots over 1 and 2),
+ * a square root over a whole fraction ({√|7m − 5|2}),
  * word wrapping and explicit \n line breaks. Units are mm; sizes are pt. */
 (function () {
   const PT = 0.3528; // mm per pt
@@ -38,6 +39,11 @@
         }
         if (j > 0 && bar > 0) {
           flush();
+          if (str.slice(i + 1, bar) === '√') { // {√|top|bottom}
+            const rest = str.slice(bar + 1, j); let k2 = -1;
+            for (let m = 0, depth = 0; m < rest.length; m++) { if (rest[m] === '{') depth++; else if (rest[m] === '}') depth--; else if (rest[m] === '|' && depth === 0) { k2 = m; break; } }
+            if (k2 > 0) { atoms.push({ k: 'rt', n: inner(rest.slice(0, k2), bold), d: inner(rest.slice(k2 + 1), bold), b: bold }); i = j; continue; }
+          }
           const vec = str[i + 1] === '#';
           atoms.push({ k: vec ? 'vec' : 'fr', n: inner(str.slice(i + (vec ? 2 : 1), bar), bold), d: inner(str.slice(bar + 1, j), bold), b: bold });
           i = j;
@@ -64,6 +70,7 @@
     if (a.k === 'fr') {
       return Math.max(runWidth(doc, a.n, size * FR), runWidth(doc, a.d, size * FR)) + 1.0;
     }
+    if (a.k === 'rt') return Math.max(runWidth(doc, a.n, size * FR), runWidth(doc, a.d, size * FR)) + 1.0 + 0.62 * size * PT + 0.5;
     if (a.k === 'vec') {
       return Math.max(runWidth(doc, a.n, size * FR), runWidth(doc, a.d, size * FR)) + 0.6 + 2 * 0.25 * size * PT + 0.8;
     }
@@ -95,7 +102,7 @@
         if (a.k === 'sp') { cur = null; gap = a.n > 1 ? 3.5 : 1; continue; }
         if (!cur) { cur = { atoms: [], w: 0, frac: false, gap }; words.push(cur); gap = 1; }
         a.w = atomWidth(doc, a, size);
-        cur.atoms.push(a); cur.w += a.w; if (a.k === 'fr' || a.k === 'vec') cur.frac = true;
+        cur.atoms.push(a); cur.w += a.w; if (a.k === 'fr' || a.k === 'vec' || a.k === 'rt') cur.frac = true;
       }
       let row = { items: [], w: 0, frac: false };
       for (const w of words) {
@@ -112,6 +119,7 @@
     for (const r of rows) {
       r.h = r.frac ? 2.5 * sizeMm : lh * sizeMm;
       r.base = r.frac ? 1.45 * sizeMm : 1.0 * sizeMm;
+      if (r.items.some((i) => i.a.k === 'rt')) { r.h += 0.24 * sizeMm; r.base += 0.24 * sizeMm; } // room above the root sign
     }
     const h = rows.reduce((s, r) => s + r.h, 0);
     return { rows, h, size, maxW, w: Math.max(0, ...rows.map((r) => r.w)) };
@@ -146,6 +154,14 @@
           drawRun(doc, a.d, xl + (inW - dw) / 2, midY + 0.92 * sizeMm, fs, opts.bold);
         }
         else if (a.k === 'sup') { setF(doc, a.b || opts.bold, size * SUP); doc.text(a.s, px + 0.1, base - 0.42 * sizeMm); }
+        else if (a.k === 'rt') {
+          const fs = size * FR, tick = 0.62 * sizeMm, nw = runWidth(doc, a.n, fs), dw = runWidth(doc, a.d, fs), barY = base - 0.3 * sizeMm, xl = px + tick, xr = px + a.w - 0.3, topY = barY - 1.17 * sizeMm, botY = barY + 1.1 * sizeMm;
+          doc.setDrawColor(...color); doc.setLineWidth(0.25);
+          doc.lines([[0.14 * sizeMm, -0.12 * sizeMm], [0.22 * sizeMm, 0.62 * sizeMm], [0.26 * sizeMm, topY - botY], [xr - xl, 0]], px, botY - 0.5 * sizeMm, [1, 1], 'S', false);
+          doc.line(xl + 0.3, barY, xr - 0.3, barY);
+          drawRun(doc, a.n, xl + (xr - xl - nw) / 2, barY - 0.3 * sizeMm, fs, opts.bold);
+          drawRun(doc, a.d, xl + (xr - xl - dw) / 2, barY + 0.97 * sizeMm, fs, opts.bold);
+        }
         else if (a.k === 'fr') {
           const fs = size * FR;
           const nw = runWidth(doc, a.n, fs), dw = runWidth(doc, a.d, fs);

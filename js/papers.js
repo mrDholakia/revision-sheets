@@ -10,12 +10,13 @@
  *          w: [['M1', 'method line'], ['', 'more of the same step'], ['A1', 'last line']] (needed when marks > 1),
  *          space: mm of working space (default from the marks; 0 for a drawing on the printed grid), unit: 'cm' (printed after the answer line),
  *          lines: ['Mean', 'Median'] (one labelled answer line for each), note: 'advice to the marker' (optional),
+ *          s: ['S.02.05'] (scholarship papers: the scholarship topics this part tests),
  *          solo: true (no topic really covers this part, so mini papers leave it out; t is then the nearest topic),
  *          diagram: { w, h, draw } (belongs to this part), ad: { w, h, draw } (the finished drawing, for the mark scheme) }
  * The marks of the parts must add up to the marks of the slot. The numbers in the mark codes must add up to the part's marks. */
 (function () {
   const RS = window.RS;
-  RS.PAPER_VERSION = 2; // goes up by 1 when questions are added, so old paper codes still make the same paper
+  RS.PAPER_VERSION = 3; // goes up by 1 when questions are added, so old paper codes still make the same paper
   RS.PAPERS = {
     N: { name: 'Core: non-calculator', short: 'Non-calculator', calc: false, minutes: 60, slots: [
       ['N01', 5, 'Place value, ordering and number lines'], ['N02', 6, 'Adding, subtracting, multiplying and dividing decimals'], ['N03', 4, 'Using a given fact'], ['N04', 5, 'Order of operations'],
@@ -48,6 +49,15 @@
       ['H01', 3, 'Clever calculating'], ['H02', 4, 'Digits and place value'], ['H03', 4, 'Factors, primes and remainders'], ['H04', 4, 'Fractions of a whole'], ['H05', 4, 'Percentages and money'],
       ['H06', 4, 'Averages'], ['H07', 4, 'Ratio and rates'], ['H08', 4, 'Time and calendars'], ['H09', 4, 'Angles'], ['H10', 4, 'Area and perimeter'],
       ['H11', 4, 'Cubes and boxes'], ['H12', 4, 'Patterns and sequences'], ['H13', 4, 'Finding unknown numbers'], ['H14', 4, 'Listing and counting'], ['H15', 5, 'Using a new rule']] },
+    A: { name: '13+ scholarship: Paper 1', short: 'Paper 1', top: '13+ SCHOLARSHIP PRACTICE', calc: false, minutes: 90, since: 3, mini: false, color: [20, 83, 96], slots: [
+      ['A01', 4, 'Fractions and decimals'], ['A02', 4, 'Clever calculating'], ['A03', 5, 'Expanding and factorising'], ['A04', 5, 'Algebraic fractions'],
+      ['A05', 6, 'Equations with fractions'], ['A06', 4, 'Changing the subject'], ['A07', 5, 'Simultaneous equations'], ['A08', 5, 'Quadratic equations'],
+      ['A09', 4, 'Indices and surds'], ['A10', 4, 'Percentage changes'], ['A11', 4, 'Ratio and mixtures'], ['A12', 5, 'Speed and time'], ['A13', 4, 'Averages'],
+      ['A14', 4, 'Primes, factors and divisibility'], ['A15', 5, 'Angles and polygons'], ['A16', 5, 'Pythagoras and area'], ['A17', 5, 'Circles'], ['A18', 4, 'Volume and scale factors'],
+      ['A19', 4, 'Coordinates and transformations'], ['A20', 4, 'Counting'], ['A21', 5, 'Probability and groups'], ['A22', 5, 'Forming equations']] },
+    B: { name: '13+ scholarship: Paper 2', short: 'Paper 2', top: '13+ SCHOLARSHIP PRACTICE', calc: false, minutes: 90, since: 3, mini: false, long: true, color: [92, 33, 84], slots: [
+      ['B01', 8, 'Algebra: a new way in'], ['B02', 8, 'Proof with algebra'], ['B03', 8, 'An equation from a story'], ['B04', 8, 'Patterns and general rules'], ['B05', 8, 'New rules and functions'],
+      ['B06', 8, 'Geometry and proof'], ['B07', 8, 'Circles and exact lengths'], ['B08', 8, 'Whole-number solutions'], ['B09', 8, 'Rates, work and clocks'], ['B10', 8, 'Counting and chance']] },
   };
   RS.paperBank = {};
   const SINCE = Object.fromEntries(Object.values(RS.PAPERS).flatMap((P) => P.slots.map((s) => [s[0], P.since || 0])));
@@ -69,13 +79,13 @@
   };
 
   /* questions too alike to be in the same paper: the later one is left out when the earlier one has been picked */
-  const ALIKE = { 'G16 two-way-table': 'G10 activity-day', 'G17 mixing-squash': 'G07 mixing-paint', 'D02 find-the-mistake': 'D01 two-squares', 'G18 grass-seed': 'G15 round-pond', 'E06 halfway-numbers': 'E02 arrow-and-limits', 'E25 digit-card-targets': 'E20 card-game', 'H09 clock-hands': 'H08 wrong-watch' };
+  const ALIKE = { 'G16 two-way-table': 'G10 activity-day', 'G17 mixing-squash': 'G07 mixing-paint', 'D02 find-the-mistake': 'D01 two-squares', 'G18 grass-seed': 'G15 round-pond', 'E06 halfway-numbers': 'E02 arrow-and-limits', 'E25 digit-card-targets': 'E20 card-game', 'H09 clock-hands': 'H08 wrong-watch', 'A22 corner-cut-out': ['A03 corner-cut-from-a-square', 'A16 rhombus-algebra'], 'A11 same-to-both': 'A05 changing-a-fraction', 'A21 most-and-fewest': 'A13 greatest-and-least', 'A07 reciprocals': 'A06 three-reciprocals', 'A17 three-semicircles': 'A06 semicircle-shape', 'B09 filling-pools': 'B03 there-and-back', 'B08 two-squares-apart': 'B02 digits-reversed', 'B08 boxes-of-tiles': 'B04 grey-and-white-tiles', 'B04 rows-and-cubes': 'B02 find-the-flaw', 'B10 adding-every-number': 'B02 find-the-flaw' };
   /** the questions of a paper. only: { slot: id } picks a question by name (for testing) */
   RS.paperQuestions = function (code, only = {}) {
     const c = RS.readPaperCode(code); if (!c) throw new Error('Not a paper code: ' + code);
     const used = new Set(), had = new Set(), fresh = (r) => { const name = r.name; r.name = () => { let v = name(), n = 0; while (used.has(v) && ++n < 60) v = name(); used.add(v); return v; }; return r; }; // a new name in every question
     return RS.PAPERS[c.type].slots.map(([slot, marks, title], i) => {
-      const bank = RS.paperBank[slot].filter((b) => b.since <= c.version && !had.has(ALIKE[slot + ' ' + b.id]));
+      const bank = RS.paperBank[slot].filter((b) => b.since <= c.version && ![].concat(ALIKE[slot + ' ' + b.id] || []).some((x) => had.has(x)));
       const r = RS.rng(c.code + '|' + slot), pick = r.pick(bank), b = RS.paperBank[slot].find((x) => x.id === only[slot]) || pick; had.add(slot + ' ' + b.id);
       const q = b.make(fresh(r));
       return Object.assign({ n: i + 1, slot, id: b.id, marks, title, topics: [...new Set(q.parts.filter((p) => !p.solo).map((p) => p.t[0]))] }, q);
@@ -139,7 +149,7 @@
     const want = new Set(c.codes), r = RS.rng(c.code), okCalc = (v) => c.calc === 'X' || (c.calc === 'N' ? v !== true : v !== false);
     const pool = [];
     for (const [type, P] of Object.entries(RS.PAPERS)) if (okCalc(P.calc)) for (const [slot] of P.slots) for (const b of RS.paperBank[slot] || []) {
-      if (b.since > c.version) continue;
+      if (b.since > c.version || P.mini === false) continue;
       const q = b.make(RS.rng(c.code + '|' + slot + '|' + b.id)), k = keepParts(q, q.parts.map((p, i) => (!p.solo && p.t.some((t) => want.has(t)) ? i : -1)).filter((i) => i >= 0));
       if (k) pool.push(Object.assign(k, { id: slot + ' ' + b.id, calc: P.calc }, P.since ? { other: P.rank || 1 } : {}));
     }
@@ -271,17 +281,21 @@
     y += 5;
     const angle = qs.some((q) => q.parts.some((p) => /protractor|measure (the )?angle/i.test((p.q || '') + (p.pre || '') + (q.q || '')))), tools = angle ? ['You need a pencil, a ruler and a protractor.'] : P.since ? ['You need a pencil and a ruler.'] : [];
     const rules = [...(c.version > 0 ? tools : []), 'Answer as many questions as you can. If you get stuck, move on and come back later.', 'Show your working in the boxes. You can get marks for it, even if your answer is wrong.', 'Give units where they are needed. Write fractions in their simplest form.',
-      P.top ? 'Shapes and angles are not drawn accurately unless the question says so. Charts, clocks and scales are accurate.' : 'Diagrams are not drawn accurately unless the question says so.', ...(P.calc ? ['Write down what you typed into your calculator. Only round when the question tells you to.'] : [])];
+      P.top ? 'Shapes and angles are not drawn accurately unless the question says so. Charts, clocks and scales are accurate.' : 'Diagrams are not drawn accurately unless the question says so.', ...(P.mini === false ? ['Leave π and square roots in your answers unless the question says something else.'] : []), ...(P.long ? ['This paper is meant to be hard. You are not expected to finish. Full answers to some questions are better than a start on all of them.'] : []), ...(P.calc ? ['Write down what you typed into your calculator. Only round when the question tells you to.'] : [])];
     const rl = rules.map((t) => lay(doc, t, CW - 12, 9)), rh = rl.reduce((a, m) => a + m.h + 0.6, 0) + 5;
     doc.setFillColor(...K.tint(COL, 0.93)); doc.roundedRect(L, y, CW, rh, 2, 2, 'F');
     let ry = y + 2.5; for (const m of rl) { doc.setFillColor(...COL); doc.circle(L + 4, ry + m.rows[0].base - 1.1, 0.6, 'F'); MT.draw(doc, m, L + 7, ry); ry += m.h + 0.6; }
     y += rh + 7;
     for (const q of qs) {
-      const before = RS.warnings.length, bl = blocks(q), h = bl.reduce((a, b) => a + b.h, 0);
+      const before = RS.warnings.length, tall = (bs) => bs.reduce((a, b) => a + b.h, 0); let bl = blocks(q), h = tall(bl);
+      if (P.long && y + h > BOTTOM && h < BOTTOM - 28) { // a long problem has its own page: share the spare room among the working boxes
+        const room = (p) => (p.space != null ? p.space : p.marks in SPACE ? SPACE[p.marks] : 48), want = q.parts.filter((p) => room(p) > 0), all = sum(want), spare = BOTTOM - 16 - h - 10;
+        bl = blocks(Object.assign({}, q, { parts: q.parts.map((p) => (room(p) > 0 ? Object.assign({}, p, { space: room(p) + Math.min(24, (spare * p.marks) / all) }) : p)) })); h = tall(bl);
+      }
       if (y + h > BOTTOM && y > 20) {
         // start on this page only if a good part of a long question fits; never leave a heading alone
         let fit = 0, k = 0; while (k < bl.length && y + fit + bl[k].h <= BOTTOM) fit += bl[k++].h;
-        const whole = P.top && h < BOTTOM - 16 && (q.q || q.diagram || P.rank === 2) && q.parts.some((p) => !p.own); // 11+: parts stay with the words and pictures they need
+        const whole = P.top && h < BOTTOM - 16 && (q.q || q.diagram || P.rank === 2 || P.mini === false) && q.parts.some((p) => !p.own); // 11+: parts stay with the words and pictures they need
         if (!k || whole || (fit < h * 0.3 && BOTTOM - y < 90)) { doc.addPage(); y = 16; }
       }
       for (const b of bl) { if (y + b.h > BOTTOM && y > 17) { doc.addPage(); y = 16; } if (y + b.h > BOTTOM + 3) warn('block taller than a page by ' + (y + b.h - BOTTOM).toFixed(0) + 'mm'); b.draw(y); y += b.h; }
@@ -304,7 +318,8 @@
     const page = () => { ans.addPage(); y = 14; };
     for (const q of qs) {
       const names = q.topics.map((t) => { const k = RS.catalogueByCode && RS.catalogueByCode[t]; const tt = RS.topics[t] && RS.topics[t].title; return t + (tt || k ? ' ' + K.plainTitle(tt || k.title) : ''); });
-      const pr = names.length ? lay(ans, 'To practise: ' + names.join(',  '), CW - 6, 8) : { h: 0 };
+      const sch = [...new Set(q.parts.flatMap((p) => p.s || []))].sort(), prac = [names.length ? 'To practise: ' + names.join(',  ') : '', sch.length ? 'Scholarship topics: ' + sch.join(', ') : ''].filter(Boolean).join('.  ');
+      const pr = prac ? lay(ans, prac, CW - 6, 8) : { h: 0 };
       const items = q.parts.map((p, i) => {
         const w = (p.w || []).map(([m, t]) => [m, lay(ans, t, WW, 9)]), a = lay(ans, '**Answer: ' + p.a + '**', WW, 9.5), note = p.note ? lay(ans, p.note, WW, 8.5) : null;
         const h = w.reduce((s, [, l]) => s + l.h, 0) + a.h + (note ? note.h : 0) + (p.ad ? p.ad.h + 3 : 0) + 2;
